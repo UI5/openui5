@@ -120,6 +120,7 @@ sap.ui.define([
 		TextRenderer.renderMaxLines = function(oRm, oText) {
 			oRm.openStart("span", oText.getId() + "-inner");
 			oRm.class("sapMTextMaxLine");
+			oRm.class("sapUiSelectable");
 
 			// check native line clamp support
 			if (oText.canUseNativeLineClamp()) {
