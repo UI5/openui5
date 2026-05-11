@@ -85,6 +85,11 @@
             <copyright>2020 Jeremy Danyow</copyright>
             <pattern>../test/sap/ui/integration/demokit/cardExplorer/webapp/thirdparty/CfWorkerJsonSchemaValidator.js</pattern>
         </lib>
+        <lib name="orca-widget-api" displayName="SAP Analytics Cloud Widget API" npmName="@sap/orca-widget-api" version="0.1.2" id="73554900100200028393">
+            <license url="https://github.com/UI5/openui5/blob/master/LICENSES/Apache-2.0.txt" type="Apache-2.0"></license>
+            <copyright>SAP</copyright>
+            <pattern>sap/ui/integration/thirdparty/orca-widget-api/**</pattern>
+        </lib>
     </thirdparty>
 
     <documentation xmlns="http://www.sap.com/ui5/buildext/documentation"

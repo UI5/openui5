@@ -1,0 +1,13 @@
+{
+  "name": "orca-widget-api",
+  "description": "Downloads @sap/orca-widget-api and copies its dist folder into sap.ui.integration thirdparty/orca-widget-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test index.test.js"
+  },
+  "dependencies": {
+    "pacote": "21.5.0"
+  }
+}

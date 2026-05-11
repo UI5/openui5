@@ -20,5 +20,8 @@
     "@openui5/sap.ui.unified": "1.136.23-SNAPSHOT",
     "@openui5/sap.ui.layout": "1.136.23-SNAPSHOT",
     "@openui5/sap.ui.table": "1.136.23-SNAPSHOT"
+  },
+  "scripts": {
+    "update-orca-widget-api": "cd ../../lib/orca-widget-api && npm install --ignore-scripts && npm start -- --version 0.1.2"
   }
 }
