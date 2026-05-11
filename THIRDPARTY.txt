@@ -452,6 +452,12 @@ License: MIT
 License Text: https://github.com/UI5/openui5/blob/master/LICENSES/MIT.txt
 Contained in: src/sap.ui.integration/test/sap/ui/integration/demokit/cardExplorer/webapp/thirdparty/CfWorkerJsonSchemaValidator.js
 
+Component: SAP Analytics Cloud Widget API, version: 0.1.2
+Copyright: SAP
+License: Apache-2.0
+License Text: https://github.com/UI5/openui5/blob/master/LICENSES/Apache-2.0.txt
+Contained in: src/sap.ui.integration/src/sap/ui/integration/thirdparty/orca-widget-api/**
+
 
 Library: sap.ui.mdc:
 
