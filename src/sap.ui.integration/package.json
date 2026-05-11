@@ -19,5 +19,8 @@
     "@openui5/sap.ui.core": "1.152.2-SNAPSHOT",
     "@openui5/sap.ui.layout": "1.152.2-SNAPSHOT",
     "@openui5/sap.ui.unified": "1.152.2-SNAPSHOT"
+  },
+  "scripts": {
+    "update-orca-widget-api": "cd ../../lib/orca-widget-api && npm install --ignore-scripts && npm start -- --version 0.1.2"
   }
 }
