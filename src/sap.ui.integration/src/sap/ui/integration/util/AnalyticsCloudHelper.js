@@ -30,7 +30,7 @@ sap.ui.define([
 	 * The source for the analytics cloud widget.
 	 * @const
 	 */
-	AnalyticsCloudHelper.WIDGET_SCRIPT_SRC = "https://assets.sapanalytics.cloud/production/api/widget/sac-widget-embed.js";
+	AnalyticsCloudHelper.WIDGET_SCRIPT_SRC = sap.ui.require.toUrl("sap/ui/integration/thirdparty/orca-widget-api/v1/sac-embed.js");
 
 	/**
 	 * Loads the widget code and calls initial setup.

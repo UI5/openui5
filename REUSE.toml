@@ -588,6 +588,13 @@ SPDX-FileCopyrightText = "2020 Jeremy Danyow"
 SPDX-License-Identifier = "MIT"
 SPDX-FileComment = "these files belong to: @cfworker/json-schema"
 
+[[annotations]]
+path = "src/sap.ui.integration/src/sap/ui/integration/thirdparty/orca-widget-api/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "SAP"
+SPDX-License-Identifier = "Apache-2.0"
+SPDX-FileComment = "these files belong to: SAP Analytics Cloud Widget API"
+
 
 # Library: sap.ui.mdc:
 
