@@ -30803,6 +30803,11 @@ sap.ui.define([
 	//
 	// #setAggregation before resolving the ODLB (JIRA: CPOUI5ODATAV4-2408)
 	// Collapse root and then PATCH the kept-alive child (SNOW: DINC0702621)
+	//
+	// If the entity 4 (Mu) is shown via 'deep link' on an object page and the temporary binding is
+	// later replaced when resolving the ODLB, the entity can still be edited, even if it is not
+	// displayed in the list, and the UI is updated accordingly.
+	// JIRA: CPOUI5ODATAV4-3554
 [false, true].forEach(function (bSuspended) {
 	var sTitle = "Recursive Hierarchy: getKeepAliveContext, suspended = " + bSuspended;
 
@@ -30810,6 +30815,7 @@ sap.ui.define([
 		var oContext,
 			oListBinding,
 			oModel = this.createTeaBusiModel({autoExpandSelect : true}),
+			oMu,
 			oTable,
 			sView = '\
 <Table id="list" growing="true" growingThreshold="3" items="{\
@@ -30829,15 +30835,20 @@ sap.ui.define([
 <FlexBox id="form">\
 	<Text id="age" text="{AGE}"/>\
 	<Text id="name" text="{Name}"/>\
+</FlexBox>\
+<FlexBox id="formMu">\
+	<Text id="nameMu" text="{Name}"/>\
 </FlexBox>',
 			that = this;
 
 		// 1 Beta
 		//   2 Kappa
 		//   3 Lambda (getKeepAliveContext)
+		//     4 Mu (2nd getKeepAliveContext)
 
 		this.expectChange("age")
-			.expectChange("name");
+			.expectChange("name")
+			.expectChange("nameMu");
 
 		return this.createView(assert, sView, oModel).then(function () {
 			oTable = that.oView.byId("list");
@@ -30884,6 +30895,36 @@ sap.ui.define([
 		}).then(function (aResults) {
 			assert.strictEqual(aResults[0], "3.0", "ROOM_ID");
 
+			that.expectRequest("EMPLOYEES('4')?$select=ID,ROOM_ID", {
+					"@odata.etag" : "etag4",
+					ID : "4",
+					ROOM_ID : "4.0"
+				});
+
+			oMu = oModel.getKeepAliveContext("/EMPLOYEES('4')", /*bRequestMessages*/false,
+				{$$patchWithoutSideEffects : true});
+
+			// code under test
+			oMu.setProperty("Name", "Mu (pending)", "update");
+
+			return Promise.all([
+				oMu.requestProperty("ROOM_ID"), // addt'l GET to be merged
+				that.waitForChanges(assert, "Mu w/ pending PATCH")
+			]);
+		}).then(function () {
+			assert.deepEqual(oMu.getObject(), {
+				"@odata.etag" : "etag4",
+				ID : "4",
+				Name : "Mu (pending)",
+				ROOM_ID : "4.0"
+			});
+
+			that.expectChange("nameMu", "Mu (pending)");
+
+			that.oView.byId("formMu").setBindingContext(oMu);
+
+			return that.waitForChanges(assert, "show Mu in formMu");
+		}).then(function () {
 			that.expectRequest("EMPLOYEES?$apply=com.sap.vocabularies.Hierarchy.v1.TopLevels("
 					+ "HierarchyNodes=$root/EMPLOYEES,HierarchyQualifier='OrgChart'"
 					+ ",NodeProperty='ID',Levels=2)"
@@ -30933,12 +30974,13 @@ sap.ui.define([
 			checkTable("after request nodes", assert, oTable, [
 				"/EMPLOYEES('1')",
 				"/EMPLOYEES('2')",
-				"/EMPLOYEES('3')"
+				"/EMPLOYEES('3')",
+				oMu
 			], [
 				[true, 1, "1", "", "Beta"],
 				[undefined, 2, "2", "1", "Kappa"],
 				[undefined, 2, "3", "1", "Lambda"]
-			]);
+			], 3);
 			assert.strictEqual(oListBinding.getAllCurrentContexts()[2], oContext, "reused");
 			assert.strictEqual(oContext.isKeepAlive(), true, "still kept alive");
 			assert.deepEqual(oContext.getObject(), {
@@ -30959,7 +31001,27 @@ sap.ui.define([
 						}]
 					}
 				}, "merged");
+			assert.deepEqual(oMu.getObject(), {
+				"@odata.etag" : "etag4",
+				ID : "4",
+				Name : "Mu (pending)",
+				ROOM_ID : "4.0"
+			});
 
+			that.expectChange("nameMu", "Mu (pending*)");
+
+			// code under test (JIRA: CPOUI5ODATAV4-3554)
+			oMu.setProperty("Name", "Mu (pending*)", "update");
+
+			return that.waitForChanges(assert, "Update Mu after list caches have been merged");
+		}).then(function () {
+			that.expectChange("nameMu", null);
+
+			// code under test (JIRA: CPOUI5ODATAV4-3554)
+			that.oView.byId("formMu").setBindingContext(null);
+
+			return that.waitForChanges(assert, "formMu no longer needed");
+		}).then(function () {
 			//TODO what a stupid request :-(
 			that.expectRequest("EMPLOYEES('5')?$select=ID", {
 					ID : "5"
@@ -30976,6 +31038,7 @@ sap.ui.define([
 		}).then(function () {
 			checkTable("after collapse", assert, oTable, [
 				"/EMPLOYEES('1')",
+				oMu,
 				"/EMPLOYEES('5')",
 				"/EMPLOYEES('3')"
 			], [
