@@ -1,0 +1,69 @@
+/* Shared styles for the sap.ui.core.tooltip.Tooltip showcase and visual-test
+   pages. Both ../Tooltip.html (visual test) and ./Tooltip.html (manual
+   showcase) link this file and the same Tooltip.js module, so they render
+   identically and cannot drift. */
+html, body { height: 100%; }
+
+.fakeButton {
+	font: inherit;
+	height: 2.25rem;
+	padding: 0 0.9rem;
+	margin-right: 0.75rem;
+	cursor: pointer;
+	border: 1px solid #b3b3b3;
+	border-radius: 0.5rem;
+	background: #fff;
+}
+
+.fakeButton:hover {
+	background: #f5f5f5;
+}
+
+.fakeButton:focus,
+.fakeText:focus,
+.fakeLink:focus,
+.fakeMultiTargetItem:focus {
+	outline: 2px solid #000;
+	outline-offset: -2px;
+}
+
+.fakeText {
+	color: inherit;
+	margin-right: 0.75rem;
+}
+/* Outlines for the focus-outline auto-gap panel. Painted OUTSIDE the
+   border box with a non-negative offset, so they stick outward and are
+   ignored by getBoundingClientRect; the tooltip must measure them and
+   widen its opener gap so the arrow clears the outline. */
+/* Permanent: always 4px outward. */
+#vtOutlinePermanent {
+	outline: 4px solid #0070f2;
+	outline-offset: 0;
+}
+/* Focus-only: 6px outward plus a 2px offset (8px total extent), painted
+   only while focused. A dedicated rule so the page-wide inset ring
+   (.fakeButton:focus, outline-offset:-2px) does not win on this anchor. */
+#vtOutlineFocus:focus,
+#vtOutlineFocus:focus-visible {
+	outline: 6px solid #0070f2;
+	outline-offset: 2px;
+}
+/* Outline on the wrapper; the tooltip anchors to the inner button. The
+   wrapper hugs the inner so they share edges and the tooltip's
+   ancestor walk reserves the wrapper's outline. */
+#vtOutlineAncestorWrap {
+	display: inline-flex;
+	outline: 4px solid #0070f2;
+}
+
+.fakeLink {
+	color: #0a6ed1;
+	margin-right: 0.75rem;
+}
+/* Distinguish the sample's activation/long-press toast from the tooltip. */
+.sapMMessageToast {
+	background: #e5f0fa !important;
+	color: #0a3d6e !important;
+	border: 1px solid #0070f2 !important;
+	box-shadow: none;
+}

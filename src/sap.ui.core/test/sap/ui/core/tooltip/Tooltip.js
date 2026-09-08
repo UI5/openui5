@@ -202,6 +202,40 @@ sap.ui.require([
 		}).addStyleClass("sapUiTinyMarginEnd sapUiTinyMarginBottom");
 	}
 
+	// --- Focus-outline auto-gap (deterministic, for visual testing) ---
+	// Anchors carry a CSS outline (painted outside the border box, ignored by getBoundingClientRect);
+	// the tooltip reserves it in the gap so the arrow clears the outline, whether the
+	// outline is permanent or painted only on focus.
+	const oOutlineTooltip = new Tooltip("vtOutlineTooltip", { text: SHORT_TOOLTIP, placement: PopoverPlacement.Bottom });
+	// Permanent 4px outward outline.
+	const oOutlineAnchorPermanent = new PlainButton("vtOutlinePermanent", { text: "Permanent outline" });
+	// 6px outward outline painted only on focus.
+	const oOutlineAnchorFocus = new PlainButton("vtOutlineFocus", { text: "Focus outline" });
+	// Outline on a WRAPPER, tooltip anchors to the inner button (mirrors a focusable
+	// sap.m.Title: outline on the root, tooltip on the inner text span).
+	const oOutlineAnchorInner = new PlainButton("vtOutlineAncestorInner", { text: "Inner (outline on wrapper)" });
+	const oOutlineAncestorWrap = new HBox("vtOutlineAncestorWrap", {
+		justifyContent: "Center",
+		items: [oOutlineAnchorInner]
+	});
+
+	// Opens the outline tooltip on an anchor with an explicit placement. When
+	// bFocusAnchor is set, the anchor is focused first so a focus-only outline is
+	// painted before the tooltip measures and positions against it.
+	function outlineButton(sId, sLabel, oAnchor, sPlacement, bFocusAnchor) {
+		return new Button(sId, {
+			text: sLabel,
+			press: function () {
+				oOutlineTooltip.close(0);
+				if (bFocusAnchor && oAnchor.getDomRef()) {
+					oAnchor.getDomRef().focus();
+				}
+				oOutlineTooltip.setPlacement(sPlacement);
+				oOutlineTooltip.openBy(oAnchor, 0);
+			}
+		}).addStyleClass("sapUiTinyMarginEnd sapUiTinyMarginBottom");
+	}
+
 	const oAlignPanel = panel("Cross-axis alignment: horizontalAlign / verticalAlign (deterministic, for visual testing)", [
 		new Text({
 			text: "Alignment only applies to the CROSS axis of the resolved placement. " +
@@ -269,6 +303,34 @@ sap.ui.require([
 			wrapButton("vtWrapEnd", "Start anchor + End (flips)", oWrapStartAnchor, PopoverHorizontalAlign.End),
 			wrapButton("vtWrapCenter", "End anchor + Center (reference)", oWrapEndAnchor, PopoverHorizontalAlign.Center),
 			new Button("vtWrapClose", { text: "Close", press: () => oWrapTooltip.close(0) }).addStyleClass("sapUiTinyMarginBottom")
+		])
+	]);
+
+	// One row of Top/Bottom/Begin/End open buttons for one outlined anchor.
+	function outlineDirectionRow(sIdPrefix, sAnchorLabel, oAnchor, bFocusAnchor) {
+		return row([
+			outlineButton(sIdPrefix + "Top", sAnchorLabel + " Top", oAnchor, PopoverPlacement.Top, bFocusAnchor),
+			outlineButton(sIdPrefix + "Bottom", sAnchorLabel + " Bottom", oAnchor, PopoverPlacement.Bottom, bFocusAnchor),
+			outlineButton(sIdPrefix + "Begin", sAnchorLabel + " Begin", oAnchor, PopoverPlacement.Begin, bFocusAnchor),
+			outlineButton(sIdPrefix + "End", sAnchorLabel + " End", oAnchor, PopoverPlacement.End, bFocusAnchor)
+		]);
+	}
+
+	const oOutlinePanel = panel("Focus-outline auto-gap (deterministic, for visual testing)", [
+		new Text({ text: "The anchors carry a visible CSS outline sticking outward from the border box. A CSS outline is painted outside the border box and is ignored by getBoundingClientRect, so the tooltip must measure it and widen its opener gap accordingly — the arrow clears the outline instead of overlapping it. The permanent anchor always shows a 4px outline; the focus anchor shows a 6px outline (with a 2px offset) only while focused. Open a tooltip on each anchor in every direction (Top, Bottom, Begin, End) and check the arrow clears the outline on every side." }).addStyleClass("sapUiTinyMarginBottom"),
+		new HBox({
+			justifyContent: "Center",
+			items: [oOutlineAnchorPermanent.addStyleClass("sapUiMediumMarginEnd"), oOutlineAnchorFocus]
+		}).addStyleClass("sapUiMediumMarginTop sapUiMediumMarginBottom").setWidth("100%"),
+		new Text({ text: "Permanent outline (4px, always visible):" }).addStyleClass("sapUiTinyMarginBottom"),
+		outlineDirectionRow("vtOutlineShowPermanent", "Permanent", oOutlineAnchorPermanent, false),
+		new Text({ text: "Focus outline (6px, painted on focus only):" }).addStyleClass("sapUiTinyMarginTop sapUiTinyMarginBottom"),
+		outlineDirectionRow("vtOutlineShowFocus", "Focus", oOutlineAnchorFocus, true),
+		new Text({ text: "Outline on wrapper (tooltip anchors to inner element):" }).addStyleClass("sapUiTinyMarginTop sapUiTinyMarginBottom"),
+		oOutlineAncestorWrap.addStyleClass("sapUiTinyMarginBottom"),
+		outlineDirectionRow("vtOutlineShowAncestor", "Ancestor", oOutlineAnchorInner, false),
+		row([
+			new Button("vtOutlineClose", { text: "Close", press: () => oOutlineTooltip.close(0) }).addStyleClass("sapUiTinyMarginBottom")
 		])
 	]);
 
@@ -546,6 +608,7 @@ sap.ui.require([
 					oVtPanel,
 					oAlignPanel,
 					oWrapPanel,
+					oOutlinePanel,
 					oFlipPanel,
 					oDialogPanel,
 					oTextPanel,

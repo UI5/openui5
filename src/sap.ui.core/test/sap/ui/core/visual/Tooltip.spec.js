@@ -80,8 +80,32 @@ describe("sap.ui.core.Tooltip", function () {
 		});
 	});
 
+	// --- Focus-outline auto-gap: the tooltip clears the opener's CSS outline in every direction ---
+	[
+		{ id: "vtOutlineShowPermanentTop", name: "outline-gap-permanent-top" },
+		{ id: "vtOutlineShowPermanentBottom", name: "outline-gap-permanent-bottom" },
+		{ id: "vtOutlineShowPermanentBegin", name: "outline-gap-permanent-begin" },
+		{ id: "vtOutlineShowPermanentEnd", name: "outline-gap-permanent-end" },
+		{ id: "vtOutlineShowFocusTop", name: "outline-gap-focus-top" },
+		{ id: "vtOutlineShowFocusBottom", name: "outline-gap-focus-bottom" },
+		{ id: "vtOutlineShowFocusBegin", name: "outline-gap-focus-begin" },
+		{ id: "vtOutlineShowFocusEnd", name: "outline-gap-focus-end" },
+		{ id: "vtOutlineShowAncestorTop", name: "outline-gap-ancestor-top" },
+		{ id: "vtOutlineShowAncestorBottom", name: "outline-gap-ancestor-bottom" },
+		{ id: "vtOutlineShowAncestorBegin", name: "outline-gap-ancestor-begin" },
+		{ id: "vtOutlineShowAncestorEnd", name: "outline-gap-ancestor-end" }
+	].forEach(function (oCase) {
+		it("should open tooltip clearing the opener outline: " + oCase.name, function () {
+			element(by.id("vtOutlineClose")).click();
+			element(by.id(oCase.id)).click();
+			settle();
+			expect(takeScreenshot()).toLookAs(oCase.name);
+		});
+	});
+
 	// --- Auto-flip near the viewport edges ---
 	it("should reveal the viewport-edge anchors", function () {
+		element(by.id("vtOutlineClose")).click();
 		element(by.id("vtClose")).click();
 		// Tick the checkbox once so the fixed-position anchors are rendered
 		// before any flip button opens a tooltip on them.

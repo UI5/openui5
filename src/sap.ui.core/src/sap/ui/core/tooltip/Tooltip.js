@@ -179,6 +179,49 @@ sap.ui.define([
 			}) || "0.75rem");
 		};
 
+		/**
+		 * Returns the outward extent of the opener's focus outline in px.
+		 *
+		 * The opener paints its focus outline on the same element the tooltip
+		 * anchors to, so its outline is measured directly. A CSS outline is drawn
+		 * outside the border box and is ignored by <code>getBoundingClientRect</code>,
+		 * hence the extent (<code>outline-width</code> plus <code>outline-offset</code>,
+		 * clamped at 0) has to be folded into the opener gap separately.
+		 *
+		 * @returns {number} The outline extent in px, or 0 when there is no opener
+		 *   or no visible outward outline.
+		 * @private
+		 */
+		Tooltip.prototype._getOpenerOutlineWidth = function () {
+			const oHost = this._oHostForArrow;
+			const oWin = oHost && oHost.ownerDocument && oHost.ownerDocument.defaultView;
+			if (!oWin) {
+				return 0;
+			}
+
+			const oStyle = oWin.getComputedStyle(oHost);
+			const iWidth = parseFloat(oStyle.outlineWidth);
+			if (oStyle.outlineStyle === "none" || !Number.isFinite(iWidth) || iWidth === 0) {
+				return 0;
+			}
+
+			const iOffset = parseFloat(oStyle.outlineOffset);
+			const iExtent = iWidth + (Number.isFinite(iOffset) ? iOffset : 0);
+			return iExtent > 0 ? iExtent : 0;
+		};
+
+		/**
+		 * Returns the perpendicular opener-to-tooltip gap in px: the arrow
+		 * protrusion plus the opener's outline extent, so the arrow clears the
+		 * opener's focus outline.
+		 *
+		 * @returns {number} The gap in px.
+		 * @private
+		 */
+		Tooltip.prototype._getGap = function () {
+			return this._arrowProtrusion + this._getOpenerOutlineWidth();
+		};
+
 		Tooltip.prototype._ensurePopup = function () {
 			if (this._oPopup) {
 				return this._oPopup;
@@ -252,7 +295,7 @@ sap.ui.define([
 
 					const oAnchor = Positioning.computeAnchor({
 						side: sSide,
-						arrowSize: oTooltip._arrowProtrusion,
+						arrowSize: oTooltip._getGap(),
 						mirror: false,
 						horizontalAlign: oResolved.horizontalAlign,
 						verticalAlign: oResolved.verticalAlign
@@ -370,7 +413,7 @@ sap.ui.define([
 					bottom: EDGE_MARGIN_PX,
 					left: EDGE_MARGIN_PX
 				},
-				arrowSize: this._arrowProtrusion,
+				arrowSize: this._getGap(),
 				horizontalAlign: this.getHorizontalAlign(),
 				verticalAlign: this.getVerticalAlign(),
 				edgeMargin: EDGE_MARGIN_PX
@@ -622,7 +665,7 @@ sap.ui.define([
 			}));
 			const oAnchor = Positioning.computeAnchor({
 				side: sProvisionalSide,
-				arrowSize: this._arrowProtrusion,
+				arrowSize: this._getGap(),
 				mirror: false,
 				horizontalAlign: this.getHorizontalAlign(),
 				verticalAlign: this.getVerticalAlign()
@@ -674,7 +717,7 @@ sap.ui.define([
 				withinAreaRef: oWithinRef,
 				side: oLogicalSide,
 				openerRef: this._oHostForArrow,
-				arrowSize: this._arrowProtrusion,
+				arrowSize: this._getGap(),
 				horizontalAlign: this._getEffectiveHorizontalAlign(),
 				verticalAlign: this._getEffectiveVerticalAlign(),
 				edgeMargin: EDGE_MARGIN_PX
@@ -704,7 +747,7 @@ sap.ui.define([
 						withinAreaRef: oWithinRef,
 						side: oLogicalSide,
 						openerRef: this._oHostForArrow,
-						arrowSize: this._arrowProtrusion,
+						arrowSize: this._getGap(),
 						reservedHeight: iPadY
 					}).maxHeight,
 					Math.max(iMaxHeight - iPadY, 0)
@@ -725,7 +768,7 @@ sap.ui.define([
 				withinAreaRef: oWithinRef,
 				side: oLogicalSide,
 				openerRef: this._oHostForArrow,
-				arrowSize: this._arrowProtrusion
+				arrowSize: this._getGap()
 			});
 
 			// The clamp is alignment-blind: on the cross axis it would pin an
@@ -771,6 +814,7 @@ sap.ui.define([
 				side: sSide,
 				openerRef: oHost,
 				popoverRef: oDomRef,
+				// Along-edge offset only; the outline gap is perpendicular, so raw protrusion here.
 				arrowSize: this._arrowProtrusion,
 				arrowWidth: this._arrowContainerSize,
 				arrowHeight: this._arrowContainerSize,
