@@ -8,9 +8,7 @@
 	xmlns:form="sap.ui.layout.form"
 	xmlns:smartField="sap.ui.comp.smartfield"
 	xmlns:smartLink="sap.ui.comp.navpopover"
-	xmlns:html="http://www.w3.org/1999/xhtml"
-	controllerName="sap.ui.rta.rtaReload.Page"
->
+	controllerName="sap.ui.rta.rtaReload.Page">
 
 	<App id="app">
 		<Page title="RTA Reload" id="page" enableScrolling="false">

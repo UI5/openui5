@@ -2,8 +2,8 @@
 		xmlns:mvc="sap.ui.core.mvc"
 		xmlns="sap.uxap"
 		xmlns:m="sap.m"
+		xmlns:html="sap.html"
 		xmlns:core="sap.ui.core"
-		xmlns:html="http://www.w3.org/1999/xhtml"
 		height="100%"
 		core:require="{formatMessage:'sap/base/strings/formatMessage'}"  
 		>
@@ -18,10 +18,10 @@
 			<!-- simple binding -->
 			<ObjectPageSection id="section1" title="{/sections/0/title}">
 				<ObjectPageSubSection title="first subsection">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContent7&quot; /&gt;" />
+					<html:div class="dummyBlockContent7"/>
 				</ObjectPageSubSection>
 				<ObjectPageSubSection title="second subsection">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContent7&quot; /&gt;" />
+					<html:div class="dummyBlockContent7"/>
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
@@ -31,10 +31,10 @@
 				formatter : 'formatMessage'
 			}">
 				<ObjectPageSubSection title="second section first">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA"/>
 				</ObjectPageSubSection>
 				<ObjectPageSubSection title="second section second">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA"/>
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
@@ -44,17 +44,17 @@
 					<m:Button text="my third section"/>
 				</customAnchorBarButton>
 				<ObjectPageSubSection>
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentC&quot; /&gt;" />
+					<html:div class="dummyBlockContentC"/>
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<!-- no title -->
 			<ObjectPageSection id="section4">
 				<ObjectPageSubSection>
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentF&quot; /&gt;" />
+					<html:div class="dummyBlockContentF"/>
 				</ObjectPageSubSection>
 				<ObjectPageSubSection>
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentF&quot; /&gt;" />
+					<html:div class="dummyBlockContentF"/>
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 		</sections>

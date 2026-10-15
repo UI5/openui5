@@ -1,4 +1,4 @@
-<mvc:View xmlns:html="http://www.w3.org/1999/xhtml" xmlns:mvc="sap.ui.core.mvc"
+<mvc:View xmlns:html="sap.html" xmlns:mvc="sap.ui.core.mvc"
 		  xmlns:uxap="sap.uxap"
 		  xmlns:sample="sap.uxap.sample.BlockBaseBlockInBlock.controller.blocks"
 		  xmlns="sap.m">
