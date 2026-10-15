@@ -10,6 +10,13 @@
 		<Page
 			title="ACC Test Page for sap.m.Tree"
 			titleLevel="H1">
+			<landmarkInfo>
+				<PageAccessibleLandmarkInfo
+					rootRole="None"
+					contentRole="Main"
+					headerRole="Region"
+					headerLabel="ACC Test Page for sap.m.Tree Header"/>
+			</landmarkInfo>
 			<content>
 				<core:Fragment fragmentName="sap.m.acc.tree.fragment.Config" type="XML"/>
 				<Tree

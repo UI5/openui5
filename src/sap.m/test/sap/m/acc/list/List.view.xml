@@ -12,6 +12,13 @@
 				id="overviewPage"
 				title="ACC Test Page for sap.m.List"
 				titleLevel="H1">
+				<landmarkInfo>
+					<PageAccessibleLandmarkInfo
+						rootRole="None"
+						contentRole="Main"
+						headerRole="Region"
+						headerLabel="ACC Test Page for sap.m.List Header"/>
+				</landmarkInfo>
 				<content>
 					<List
 						id="standardListItemList"
