@@ -10,9 +10,14 @@ sap.ui.define([], function() {
 
 	ContactDetailsRenderer.render = function(oRenderManager, oContactDetails) {
 		const oContent = oContactDetails.getAggregation("_content");
+		const oAriaLabelText = oContactDetails.getAggregation("_ariaLabelText");
 
 		oRenderManager.openStart("div", oContactDetails);
 		oRenderManager.openEnd();
+
+		if (oAriaLabelText) {
+			oRenderManager.renderControl(oAriaLabelText);
+		}
 
 		oRenderManager.renderControl(oContent);
 

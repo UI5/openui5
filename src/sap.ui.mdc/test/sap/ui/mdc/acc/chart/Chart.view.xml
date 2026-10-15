@@ -6,6 +6,13 @@
 
 	<m:App id="MyApp" defaultTransitionName="show">
 		<m:Page id="P0" title="Chart Sample" titleLevel="H1">
+			<m:landmarkInfo>
+				<m:PageAccessibleLandmarkInfo
+					rootRole="None"
+					contentRole="Main"
+					headerRole="Region"
+					headerLabel="Chart Sample Header"/>
+			</m:landmarkInfo>
 			<mdc:Chart id="C1">
 			</mdc:Chart>
 		</m:Page>

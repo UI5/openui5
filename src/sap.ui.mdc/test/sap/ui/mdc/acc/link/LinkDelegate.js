@@ -143,11 +143,19 @@ sap.ui.define([
 		return Promise.resolve(aAdditionalContent);
 	};
 	SampleLinkDelegate._getLabelledByControl = function(oPanel) {
-		const oContactDetails = oPanel?._getAdditionalContentArea()?.getItems()[0];
-		// ContactDetails -> hidden _content VBox -> first SimpleForm -> inner Form -> rendered sap.m.Title
-		const oSimpleForm = oContactDetails?.getAggregation("_content")?.getItems()[0];
-		const oForm = oSimpleForm?.getAggregation("form");
-		return oForm?.getAggregation("_renderingTitle");
+		// Reference a text-bearing element so the popover dialog gets a real accessible
+		// name. On desktop the popover header is hidden (showHeader: Device.system.phone),
+		// so setTitle() does not name the dialog — sap.m.Popover ignores its `title`
+		// property when the header is not shown, and the aria-labelledby association is
+		// then the only name source. The ContactDetails wrapper <div> has no text of its
+		// own, so reference its dedicated aria-label control (an InvisibleText rendered
+		// with a stable id that carries the section title). Drilling down to the
+		// SimpleForm's sap/ui/core/Title must be avoided: as the FormContainer title it is
+		// not rendered with its own id, which would produce an invalid aria-labelledby id
+		// such as "__title0".
+		const aAdditionalContent = oPanel._getAdditionalContentArea().getItems();
+		const oAdditionalContent = aAdditionalContent[0];
+		return oAdditionalContent.getAriaLabelControl?.() ?? oAdditionalContent;
 	};
 	SampleLinkDelegate.fetchPopoverTitle = function(oLink, oPanel) {
 		if (!oLink) {
