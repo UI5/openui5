@@ -250,8 +250,10 @@ sap.ui.define([
 	var oPage = new Page("toolbar-page", {
 		landmarkInfo: new PageAccessibleLandmarkInfo({
 			headerRole: AccessibleLandmarkRole.Search,
+			headerLabel: "Toolbar Test Page Search Bar",
 			rootRole: AccessibleLandmarkRole.Main,
 			footerRole: AccessibleLandmarkRole.Navigation,
+			footerLabel: "Toolbar Test Page Navigation",
 			contentRole: AccessibleLandmarkRole.None
 
 		}),

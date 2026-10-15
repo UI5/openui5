@@ -1,8 +1,9 @@
 sap.ui.define([
 	"util/DynamicPageUtility",
 	"sap/m/App",
-	"sap/m/Button"
-], function(oDynamicPageUtil, App, Button) {
+	"sap/m/Button",
+	"sap/f/DynamicPageAccessibleLandmarkInfo"
+], function(oDynamicPageUtil, App, Button, DynamicPageAccessibleLandmarkInfo) {
 	"use strict";
 
 	var fnToggleFooter = function () {
@@ -20,6 +21,7 @@ sap.ui.define([
 	var oFooter = oDynamicPageUtil.getFooter();
 
 	var oPage = oDynamicPageUtil.getDynamicPage(false, oTitle, oHeader, oContent, oFooter);
+	oPage.setLandmarkInfo(new DynamicPageAccessibleLandmarkInfo({ contentRole: "Main" }));
 
 	var oApp = new App("myApp");
 	oApp.addPage(oPage).placeAt("body");

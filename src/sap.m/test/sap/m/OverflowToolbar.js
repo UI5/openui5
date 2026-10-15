@@ -41,7 +41,8 @@ sap.ui.define([
 	"sap/m/NavContainer",
 	"sap/m/HBox",
 	"sap/m/App",
-	"sap/ui/thirdparty/jquery"
+	"sap/ui/thirdparty/jquery",
+	"sap/m/PageAccessibleLandmarkInfo"
 ], function(
 	Toolbar,
 	OverflowToolbar,
@@ -85,7 +86,8 @@ sap.ui.define([
 	NavContainer,
 	HBox,
 	App,
-	jQuery
+	jQuery,
+	PageAccessibleLandmarkInfo
 ) {
 	"use strict";
 
@@ -1077,6 +1079,11 @@ sap.ui.define([
 		title : "Overflow Toolbar - the buttons that do not fit go to an action sheet",
 		titleLevel: "H1",
 		enableScrolling : true,
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "OverflowToolbar Test Page Header",
+			footerRole: "Region", footerLabel: "OverflowToolbar Test Page Footer"
+		}),
 		subHeader: aAllToolbars[0],
 		content: [
 			new Slider({

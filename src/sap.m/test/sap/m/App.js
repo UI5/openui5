@@ -6,8 +6,9 @@ sap.ui.define([
 	"sap/m/Bar",
 	"sap/m/MessageToast",
 	"sap/m/SearchField",
-	"sap/ui/core/HTML"
-], function(InvisibleText, App, Page, Button, Bar, MessageToast, SearchField, HTML) {
+	"sap/ui/core/HTML",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(InvisibleText, App, Page, Button, Bar, MessageToast, SearchField, HTML, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	new InvisibleText("SF_AD", {text: "Sample Accessible Name"}).toStatic();
@@ -17,6 +18,11 @@ sap.ui.define([
 	var page1 = new Page("page1", {
 		title: "Page 1",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "App Test Page 1 Header",
+			footerRole: "Region", footerLabel: "App Test Page 1 Footer"
+		}),
 		content : [
 			new Button({
 				id : "show-footer-btn",
@@ -72,6 +78,10 @@ sap.ui.define([
 	var page2 = new Page("page2", {
 		title: "Page 2",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "App Test Page 2 Header"
+		}),
 		backgroundDesign:"Standard",
 		showNavButton: true,
 		navButtonPress: function(){ app.back(); },

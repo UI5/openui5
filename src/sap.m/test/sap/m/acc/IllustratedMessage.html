@@ -20,6 +20,10 @@
 			oPage = new sap.m.Page("myPage", {
 					title: "sap.m.IllustratedMessage Test Page",
 					titleLevel: "H1",
+					landmarkInfo: new sap.m.PageAccessibleLandmarkInfo({
+						rootRole: "None", contentRole: "Main",
+						headerRole: "Region", headerLabel: "IllustratedMessage Accessibility Test Page Header"
+					}),
 					content: [
 						new sap.m.IllustratedMessage({
 							illustrationType: "sapIllus-NoActivities",

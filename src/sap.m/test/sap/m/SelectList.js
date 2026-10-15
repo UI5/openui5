@@ -4,8 +4,9 @@ sap.ui.define([
 	"sap/m/SelectList",
 	"sap/m/App",
 	"sap/m/Page",
-	"sap/base/Log"
-], function(JSONModel, ListItem, SelectList, App, Page, Log) {
+	"sap/base/Log",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(JSONModel, ListItem, SelectList, App, Page, Log, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	var oModel = new JSONModel();
@@ -555,6 +556,10 @@ sap.ui.define([
 			new Page({
 				title: "SelectList Control demo page",
 				titleLevel: "H1",
+				landmarkInfo: new PageAccessibleLandmarkInfo({
+					rootRole: "None", contentRole: "Main",
+					headerRole: "Region", headerLabel: "SelectList Test Page Header"
+				}),
 				content: [ oSelectList ]
 			})
 		]

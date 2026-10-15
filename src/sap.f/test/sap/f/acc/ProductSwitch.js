@@ -4,8 +4,9 @@ sap.ui.define([
 	"sap/f/ProductSwitchItem",
 	"sap/ui/model/json/JSONModel",
 	"sap/m/Page",
+	"sap/m/PageAccessibleLandmarkInfo",
 	"sap/m/MessageToast"
-], function(App, ProductSwitch, ProductSwitchItem, JSONModel, Page, MessageToast) {
+], function(App, ProductSwitch, ProductSwitchItem, JSONModel, Page, PageAccessibleLandmarkInfo, MessageToast) {
 	"use strict";
 
 	var oModel = new JSONModel();
@@ -103,6 +104,7 @@ sap.ui.define([
 	var oPage = new Page("page", {
 		title: "Test Page for sap.f.ProductSwitch",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({ rootRole: "None", contentRole: "Main", headerRole: "Region", headerLabel: "ProductSwitch Test Page Header" }),
 		content: [ productSwitch ]
 	}).addStyleClass("sapUiContentPadding");
 

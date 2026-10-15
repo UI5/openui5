@@ -3,8 +3,9 @@ sap.ui.define([
 	"sap/m/CheckBox",
 	"sap/m/Page",
 	"sap/ui/core/library",
-	"sap/ui/util/Mobile"
-], function(App, CheckBox, Page, coreLibrary, Mobile) {
+	"sap/ui/util/Mobile",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(App, CheckBox, Page, coreLibrary, Mobile, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	// shortcut for sap.ui.core.TextDirection
@@ -203,6 +204,10 @@ sap.ui.define([
 			new Page({
 				title: "sap.m.CheckBox",
 				titleLevel: "H1",
+				landmarkInfo: new PageAccessibleLandmarkInfo({
+					rootRole: "None", contentRole: "Main",
+					headerRole: "Region", headerLabel: "CheckBox Accessibility Test Page Header"
+				}),
 				content : [
 					createContent()
 				]
