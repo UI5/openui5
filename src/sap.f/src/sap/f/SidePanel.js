@@ -14,9 +14,11 @@ sap.ui.define([
 	'sap/ui/core/delegate/ItemNavigation',
 	"sap/ui/dom/containsOrEquals",
 	"sap/m/Title",
+	"sap/m/Text",
 	"sap/m/Button",
 	"sap/m/Menu",
 	"sap/m/MenuItem",
+	"sap/m/BadgeCustomData",
 	"sap/ui/core/InvisibleMessage",
 	"./SidePanelItem",
 	"./SidePanelRenderer",
@@ -38,9 +40,11 @@ sap.ui.define([
 	ItemNavigation,
 	containsOrEquals,
 	Title,
+	Text,
 	Button,
 	Menu,
 	MenuItem,
+	BadgeCustomData,
 	InvisibleMessage,
 	SidePanelItem,
 	SidePanelRenderer,
@@ -83,6 +87,7 @@ sap.ui.define([
 	 *
 	 * <code>SidePanel</code> is a layout control that allows primary and additional content to be
 	 * displayed by choosing the action items from its action bar.
+	 * Action items can display badges. For details, see {@link sap.f.SidePanelItem}.
 	 *
 	 * <h3>Usage</h3>
 	 *
@@ -380,6 +385,19 @@ sap.ui.define([
 		this._detachScrollHandler();
 		this._detachMainFocusOutHandler();
 		this._detachResizableHandlers();
+		this._resetOverflowItemsMap();
+	};
+
+	/**
+	 * Clears the map of the items placed in the overflow menu and stops listening to their badge updates.
+	 *
+	 * @private
+	 */
+	SidePanel.prototype._resetOverflowItemsMap = function() {
+		Object.values(this._mOverflowItemsMap).forEach((oItem) => {
+			oItem.detachEvent("_badgeUpdate", this._updateOverflowItemBadge, this);
+		});
+		this._mOverflowItemsMap = {};
 	};
 
 	/**
@@ -465,10 +483,10 @@ sap.ui.define([
 	};
 
 	SidePanel.prototype.onAfterRendering = function() {
-		var oArrowButton = this._isSingleItem() && this.getActionBarExpanded()
+		const oArrowButton = this._isSingleItem() && this.getActionBarExpanded()
 			? this.getAggregation("_closeButton")
-			: this.getAggregation("_arrowButton"),
-			oArrowDomRef;
+			: this.getAggregation("_arrowButton");
+		let oArrowDomRef;
 
 		if (!Device.system.phone) {
 			oArrowDomRef = oArrowButton.getDomRef();
@@ -484,6 +502,7 @@ sap.ui.define([
 			if (!this._isSingleItem() && this._iVisibleItems > 0) {
 				this._initItemNavigation();
 			}
+			this._updateOverflowItemBadge();
 			if (this._getSideContentExpanded()) {
 				this.getItems().length && this._fixSidePanelWidth();
 			}
@@ -492,6 +511,8 @@ sap.ui.define([
 				this.setActionBarExpanded(true);
 			}
 		}
+
+		this._renderItemsBadges();
 
 		if (!this._sSidePanelWidth) {
 			this._sSidePanelWidth = this._getSidePanelWidth();
@@ -805,7 +826,7 @@ sap.ui.define([
 		} else {
 			oRootDomRef = aItems[0].getDomRef().parentElement;
 			oOverflowMenu.destroyItems();
-			this._mOverflowItemsMap = {};
+			this._resetOverflowItemsMap();
 		}
 
 		// find a collection of all action items
@@ -826,6 +847,7 @@ sap.ui.define([
 				});
 				oOverflowMenu.addItem(oMenuItem);
 				this._mOverflowItemsMap[oMenuItem.getId()] = oItem;
+				oItem.attachEvent("_badgeUpdate", this._updateOverflowItemBadge, this);
 			}
 		}.bind(this));
 
@@ -915,6 +937,7 @@ sap.ui.define([
 		if (!this._isSingleItem() && this._iVisibleItems > 0) {
 			this._initItemNavigation();
 		}
+		this._updateOverflowItemBadge();
 
 		if (this._getSideContentExpanded()) {
 			this._fixSidePanelWidth();
@@ -983,6 +1006,156 @@ sap.ui.define([
 		return sAriaLabel ? sAriaLabel : oResourceBundle.getText("SIDEPANEL_DEFAULT_ARIA_LABEL");
 	};
 
+	/**
+	 * (Re)attaches the badge DOM elements of all action items and of the overflow item after rendering,
+	 * so that badges set before rendering (or lost on re-render) become visible.
+	 *
+	 * @private
+	 */
+	SidePanel.prototype._renderItemsBadges = function() {
+		this.getItems().forEach((oItem) => oItem._renderBadge());
+
+		if (!Device.system.phone) {
+			this.getAggregation("_overflowItem")._renderBadge();
+		}
+	};
+
+	/**
+	 * Updates the aggregated badge shown on the overflow item. The overflow item displays a badge when at
+	 * least one of the action items currently placed in the overflow menu has a visible badge.
+	 *
+	 * @private
+	 */
+	SidePanel.prototype._updateOverflowItemBadge = function() {
+		const oOverflowItem = this.getAggregation("_overflowItem");
+
+		if (Device.system.phone || !oOverflowItem) {
+			return;
+		}
+
+		this._updateOverflowMenuItemBadges();
+
+		const oOverflowBadge = oOverflowItem.getBadgeCustomData(),
+			bShowBadge = this._hasOverflowItemWithBadge();
+
+		if (bShowBadge) {
+			if (oOverflowBadge) {
+				oOverflowBadge.setVisible(true);
+			} else {
+				oOverflowItem.addCustomData(new BadgeCustomData({ visible: true }));
+			}
+		} else if (oOverflowBadge && oOverflowBadge.getVisible()) {
+			oOverflowBadge.setVisible(false);
+		}
+	};
+
+	/**
+	 * Updates overflow menu item end content badges so each overflow entry mirrors the
+	 * corresponding action item's badge state.
+	 *
+	 * @private
+	 */
+	SidePanel.prototype._updateOverflowMenuItemBadges = function() {
+		const oOverflowItemsMap = this._mOverflowItemsMap || {};
+
+		Object.keys(oOverflowItemsMap).forEach((sMenuItemId) => {
+			const oMenuItem = Element.getElementById(sMenuItemId);
+
+			if (oMenuItem) {
+				this._syncOverflowMenuItemBadge(oOverflowItemsMap[sMenuItemId], oMenuItem);
+			}
+		});
+	};
+
+	/**
+	 * Mirrors the badge state of an action item to the end content of its overflow menu item.
+	 *
+	 * @param {sap.f.SidePanelItem} oItem The action item
+	 * @param {sap.m.MenuItem} oMenuItem The corresponding overflow menu item
+	 * @private
+	 */
+	SidePanel.prototype._syncOverflowMenuItemBadge = function(oItem, oMenuItem) {
+		const oBadge = oItem?.getBadgeCustomData?.();
+
+		if (!oBadge || (!oBadge.getVisible() && !oBadge.getValue())) {
+			oMenuItem.destroyEndContent();
+			return;
+		}
+
+		const sValue = oBadge.getValue() || "",
+			bShowDot = !oItem._isBadgeDotHidden?.(),
+			bFullAnimation = oBadge.getAnimation() === mLibrary.BadgeAnimationType.Full,
+			oEndContent = this._getOrCreateBadgeTextControl(oMenuItem);
+
+		this._updateBadgeDotAnimation(oEndContent, bShowDot, bFullAnimation);
+
+		oEndContent.toggleStyleClass("sapMBadgeAnimationTypeFull", bFullAnimation);
+		oEndContent.toggleStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot", !bShowDot);
+		oEndContent.setText(sValue ? `(${sValue})` : "");
+	};
+
+	/**
+	 * Returns the badge text control of an overflow menu item, creating it if needed.
+	 *
+	 * @param {sap.m.MenuItem} oMenuItem The overflow menu item
+	 * @returns {sap.m.Text} The badge text control
+	 * @private
+	 */
+	SidePanel.prototype._getOrCreateBadgeTextControl = function(oMenuItem) {
+		let oEndContent = oMenuItem.getEndContent()[0];
+
+		if (!oEndContent || !oEndContent.isA("sap.m.Text")) {
+			oMenuItem.destroyEndContent();
+			oEndContent = new Text({
+				wrapping: false
+			}).addStyleClass("sapFSPSidePanelMenuItemBadgeTextControl");
+			oEndContent.attachBrowserEvent("animationend", function() {
+				this.removeStyleClass("sapFSPSidePanelMenuItemBadgeDotHiding");
+			});
+			oMenuItem.addEndContent(oEndContent);
+		}
+
+		return oEndContent;
+	};
+
+	/**
+	 * Starts or stops the dot hiding animation of an overflow menu item badge.
+	 * Must be called before the dot state style class is updated.
+	 *
+	 * @param {sap.m.Text} oEndContent The badge text control
+	 * @param {boolean} bShowDot Whether the dot should be shown
+	 * @param {boolean} bFullAnimation Whether the badge uses the <code>Full</code> animation type
+	 * @private
+	 */
+	SidePanel.prototype._updateBadgeDotAnimation = function(oEndContent, bShowDot, bFullAnimation) {
+		const bAnimationOn = document.documentElement.getAttribute("data-sap-ui-animation") === "on";
+
+		if (!bShowDot && !oEndContent.hasStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot")
+			&& oEndContent.getDomRef() && bFullAnimation && bAnimationOn) {
+			oEndContent.addStyleClass("sapFSPSidePanelMenuItemBadgeDotHiding");
+		} else if (bShowDot || !bFullAnimation) {
+			oEndContent.removeStyleClass("sapFSPSidePanelMenuItemBadgeDotHiding");
+		}
+	};
+
+	/**
+	 * Checks whether any action item currently placed in the overflow menu has a visible badge dot.
+	 *
+	 * @returns {boolean} Whether an item with a visible badge dot resides in the overflow menu
+	 * @private
+	 */
+	SidePanel.prototype._hasOverflowItemWithBadge = function() {
+		const oOverflowItemsMap = this._mOverflowItemsMap || {};
+
+		return Object.keys(oOverflowItemsMap).some(function(sMenuItemId) {
+			const oItem = oOverflowItemsMap[sMenuItemId],
+				oBadge = oItem.getBadgeCustomData && oItem.getBadgeCustomData(),
+				bDotHidden = oItem._isBadgeDotHidden && oItem._isBadgeDotHidden();
+
+			return !!(oBadge && oBadge.getVisible() && !bDotHidden);
+		});
+	};
+
 	SidePanel.prototype._getOverflowItemText = function () {
 		return this._bOverflowMenuOpened ? oResourceBundle.getText("SIDEPANEL_SHOW_LESS_TEXT") : oResourceBundle.getText("SIDEPANEL_MORE_ACTIONS_TEXT");
 	};
@@ -996,12 +1169,10 @@ sap.ui.define([
 	};
 
 	SidePanel.prototype._toggleItemSelection = function(oItem) {
-		var oNewSelectedItem,
-			oSelectedItem = this.getSelectedItem(),
+		const oSelectedItem = this.getSelectedItem(),
 			oItemDomRef = oItem.getDomRef(),
-			bToggleDifferent = oItem.getId() !== oSelectedItem,
-			bExpanded,
-			bSkipPrevent = true;
+			bToggleDifferent = oItem.getId() !== oSelectedItem;
+		let bSkipPrevent = true;
 
 		if (oItemDomRef && oItemDomRef.classList.contains("sapFSPOverflowItem")) {
 			this._toggleOverflowMenu(oItemDomRef);
@@ -1014,7 +1185,7 @@ sap.ui.define([
 		}
 
 		// fire 'toggle' event for collapsed action item
-		if (oSelectedItem && (!bExpanded || bToggleDifferent)) {
+		if (oSelectedItem) {
 			bSkipPrevent = this._fireToggle({
 				item: bToggleDifferent ? Element.getElementById(oSelectedItem) : oItem,
 				expanded: false
@@ -1027,8 +1198,8 @@ sap.ui.define([
 		}
 
 		// toggle item select
-		oNewSelectedItem = bToggleDifferent ? oItem : null;
-		bExpanded = !!oNewSelectedItem;
+		const oNewSelectedItem = bToggleDifferent ? oItem : null,
+			bExpanded = !!oNewSelectedItem;
 		this.setAssociation("selectedItem", oNewSelectedItem);
 
 		// fire 'toggle' event for expanded action item
@@ -1044,6 +1215,9 @@ sap.ui.define([
 				this._setSideContentExpanded(false);
 				return;
 			}
+
+			// start hiding the badge of the selected item (disabled while the auto-hide delay is 0)
+			oNewSelectedItem._startBadgeHiding();
 		}
 
 		// collapse action bar

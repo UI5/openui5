@@ -212,18 +212,18 @@
 			display: flex;
 			flex-direction: column;
 			align-items: start;
-			margin-top: 4.25rem;
-			margin-bottom: 0.5rem;
-			gap: 2rem;
+			margin-top: 3.9375rem;
+			margin-bottom: 0.1875rem;
+			gap: 1.375rem;
 
 			.sapFSPItem {
 				box-sizing: border-box;
 				display: flex;
 				align-items: center;
 				position: relative;
-				height: 3.125rem;
+				height: 3.75rem;
 				width: 100%;
-				padding: 0.1875rem 0.75rem;
+				padding: 0.5rem 0.75rem;
 				gap: 0.75rem;
 				cursor: pointer;
 
@@ -236,6 +236,62 @@
 					overflow: hidden;
 					text-overflow: ellipsis;
 					white-space: nowrap;
+				}
+
+				.sapFSPItemBadgeHolder {
+					position: relative;
+					display: flex;
+					flex-shrink: 0;
+					align-items: center;
+					justify-content: center;
+
+					.sapMBadgeAttention {
+						top: -0.1875rem;
+						right: 0.1875rem;
+						background-color: transparent;
+						border-color: transparent;
+						animation: none;
+					}
+
+					.sapMBadgeAttention::before {
+						content: '';
+						position: absolute;
+						inset: -0.125rem;
+						border-radius: inherit;
+						background-color: var(--_sap_m_Badge_AttentionBackgroundColor);
+						border: 0.125rem solid var(--sapObjectHeader_Background);
+					}
+
+					.sapMBadgeAttention::after {
+						content: attr(data-badge);
+						position: absolute;
+						left: 0.5625rem;
+						top: -0.125rem;
+						background-color: transparent;
+						color: var(--sapContent_LabelColor);
+						font-size: 0.75rem;
+						font-family: var(--sapFontFamily);
+						font-weight: 500;
+						line-height: 1;
+						white-space: nowrap;
+					}
+
+					.sapMBadgeAttention.sapFSPBadgeDotHidden::before,
+					.sapMBadgeAttention.sapMBadgeAnimationRemove::before {
+						transform: scale(0);
+					}
+
+					.sapMBadgeAttention[data-badge='']::after {
+						content: none;
+					}
+
+					.sapMBadgeAttention.sapFSPBadgeValueRemove::after {
+						content: none;
+					}
+
+					html[data-sap-ui-animation='on'] &.sapMBadgeAnimationTypeFull .sapMBadgeAttention.sapFSPBadgeValueRemove::after {
+						content: attr(data-badge-removing);
+					}
 				}
 
 				.sapUiIcon {
@@ -330,10 +386,6 @@
 						border-color: var(--sapContent_Selected_ForegroundColor);
 						background-color: var(--sapContent_Selected_ForegroundColor);
 						color: var(--sapContent_ContrastIconColor);
-					}
-
-					&:focus-visible::after {
-						border-left-color: transparent;
 					}
 				}
 			}
@@ -448,10 +500,6 @@ html.sap-desktop .sapFSP .sapFSPSide .sapFSPActionBarList .sapFSPItem:focus::aft
 	pointer-events: none;
 }
 
-html.sap-desktop .sapFSP .sapFSPSide .sapFSPActionBarList .sapFSPItem.sapFSPSelected:focus::after {
-	border-left-color: transparent;
-}
-
 .sapFSPOverflowMenu .sapMMenuItem {
 	.sapMMenuItemIcon {
 		color: var(--sapContent_Selected_ForegroundColor);
@@ -494,11 +542,16 @@ html.sap-desktop .sapFSP .sapFSPSide .sapFSPActionBarList .sapFSPItem.sapFSPSele
 			.sapFSPActionBarList {
 
 				.sapFSPItem {
-					height: 2.375rem;
-					padding: 0.1875rem 1rem;
+					height: 3rem;
+					padding: 0.5rem 1rem;
 
 					&.sapFSPSelected::before {
 						height: 2.375rem;
+					}
+
+					.sapFSPItemBadgeHolder .sapMBadgeAttention {
+						top: -0.3125rem;
+						right: -0.0625rem;
 					}
 
 					.sapUiIcon {
@@ -909,4 +962,69 @@ html.sap-phone {
 			}
 		}
 	}
+}
+
+html[data-sap-ui-animation='on'] {
+
+	.sapFSPItemBadgeHolder.sapMBadgeAnimationTypeFull {
+
+		.sapMBadgeAttention.sapFSPBadgeDotAdd:not(.sapFSPBadgeDotHidden)::before {
+			animation: sapMBadgeAppearMotion 0.5s;
+		}
+
+		.sapMBadgeAttention.sapFSPBadgeDotRemove::before {
+			animation: sapMBadgeDisappear 0.1s forwards;
+		}
+
+		.sapMBadgeAttention.sapFSPBadgeValueAdd[data-badge]:not([data-badge=''])::after {
+			animation: sapFSPBadgeCounterAppear 0.5s;
+		}
+
+		.sapMBadgeAttention.sapFSPBadgeValueRemove::after {
+			animation: sapMBadgeDisappear 0.1s forwards;
+		}
+	}
+
+	.sapFSPSidePanelMenuItemBadgeTextControl.sapMBadgeAnimationTypeFull.sapFSPSidePanelMenuItemBadgeDotHiding::after {
+		animation: sapMBadgeDisappear 0.1s forwards;
+	}
+
+	.sapFSPItemBadgeHolder:not(.sapMBadgeAnimationTypeNone) {
+
+		.sapMBadgeAttention.sapFSPBadgeValueUpdate[data-badge]:not([data-badge=''])::after {
+			animation: sapMBadgeUpdate 0.1s;
+		}
+	}
+}
+
+.sapMText.sapFSPSidePanelMenuItemBadgeTextControl {
+	display: inline-block;
+	color: var(--sapContent_LabelColor);
+	font-size: var(--sapFontSize);
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.sapMText.sapFSPSidePanelMenuItemBadgeTextControl::after {
+	content: "";
+	display: inline-block;
+	vertical-align: top;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background-color: var(--sapContent_BadgeBackground);
+	border: 0.0625rem solid var(--sapObjectHeader_Background);
+	box-sizing: border-box;
+}
+
+.sapMText.sapFSPSidePanelMenuItemBadgeTextControl.sapFSPSidePanelMenuItemBadgeTextControlNoDot::after {
+	transform: scale(0);
+}
+
+@keyframes sapFSPBadgeCounterAppear {
+	from { transform: scale(0.25); }
+
+	20% { transform: scale(1.25); }
+
+	40%, to { transform: scale(1); }
 }

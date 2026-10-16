@@ -1,0 +1,54 @@
+<mvc:View
+	xmlns="sap.m"
+	xmlns:f="sap.f"
+	xmlns:mvc="sap.ui.core.mvc"
+	height="100%"
+	controllerName="sap.f.sample.SidePanelBadges.Page">
+
+	<Page>
+		<content>
+			<f:SidePanel id="sidePanel">
+				<f:mainContent>
+					<VBox class="sapUiSmallMargin">
+						<Title text="Badge and Count" level="H2" class="sapUiSmallMarginBottom" />
+						<Text text="Dot-only and dot+number variants are controlled by badge value: empty value keeps dot-only, non-empty value shows count." class="sapUiSmallMarginBottom" />
+						<Text text="Count is rendered as separate text, vertically centered to the badge dot." class="sapUiSmallMarginBottom" />
+						<Text text="Values greater than 99 are displayed as &quot;9+&quot;." class="sapUiSmallMarginBottom" />
+						<Text text="Select an item with a badge to see its badge dot auto-hide after 3 seconds." class="sapUiSmallMarginBottom" />
+
+						<Text text="Add more content here if you want to keep the page scrollable." class="sapUiSmallMarginTop" />
+					</VBox>
+				</f:mainContent>
+				<f:items>
+					<f:SidePanelItem id="itemInbox" icon="sap-icon://inbox" text="Inbox">
+						<VBox>
+							<Text text="Inbox content (dot + number)" class="sapUiSmallMarginBottom" />
+							<Button text="Open message" />
+						</VBox>
+					</f:SidePanelItem>
+
+					<f:SidePanelItem id="itemAlerts" icon="sap-icon://alert" text="Alerts">
+						<VBox>
+							<Text text="Alerts content (dot-only)" class="sapUiSmallMarginBottom" />
+							<Button text="Review alerts" />
+						</VBox>
+					</f:SidePanelItem>
+
+					<f:SidePanelItem id="itemReports" icon="sap-icon://building" text="Reports">
+						<VBox>
+							<Text text="Reports content" />
+						</VBox>
+					</f:SidePanelItem>
+
+					<f:SidePanelItem id="itemActivity" icon="sap-icon://activities" text="Activity" />
+					<f:SidePanelItem id="itemCalendar" icon="sap-icon://calendar" text="Calendar" />
+					<f:SidePanelItem id="itemPeople" icon="sap-icon://employee" text="People" />
+					<f:SidePanelItem id="itemAttachments" icon="sap-icon://attachment" text="Attachments" />
+					<f:SidePanelItem id="itemSettings" icon="sap-icon://action-settings" text="Settings" />
+					<f:SidePanelItem id="itemFavorites" icon="sap-icon://favorite" text="Favorites" />
+					<f:SidePanelItem id="itemHistory" icon="sap-icon://customer-history" text="History" />
+				</f:items>
+			</f:SidePanel>
+		</content>
+	</Page>
+</mvc:View>

@@ -9,14 +9,14 @@ sap.ui.define([
 ], function (Device, IconPool, library) {
 		"use strict";
 
-		var SidePanelRenderer = {
+		const SidePanelRenderer = {
 			apiVersion: 2
 		};
 
 		SidePanelRenderer.render = function(oRm, oControl) {
 
-			var bActionBarExpanded = oControl.getActionBarExpanded();
-			var sPosition = oControl.getSidePanelPosition();
+			const bActionBarExpanded = oControl.getActionBarExpanded(),
+				sPosition = oControl.getSidePanelPosition();
 
 
 			oRm.openStart("div", oControl);
@@ -37,38 +37,47 @@ sap.ui.define([
 		};
 
 		SidePanelRenderer.renderItem = function(oRm, oControl, oItem, iIndex, bActionBarExpanded) {
-			var sSelectedItemId = oControl.getSelectedItem(),
+			const sSelectedItemId = oControl.getSelectedItem(),
 				bSingleItem = oControl._isSingleItem(),
 				bPhone = Device.system.phone,
 				bOverflowItem = iIndex === null,
-				bItemSelected = sSelectedItemId === oItem.getId(),
-				sAriaAttribute = bOverflowItem ? "aria-expanded" : "aria-selected",
-				sItemText = bOverflowItem ? oControl._getOverflowItemText() : oItem.getText();
+				bItemSelected = !bActionBarExpanded && (bOverflowItem ? oControl._bOverflowMenuOpened : sSelectedItemId === oItem.getId()),
+				sItemText = bOverflowItem ? oControl._getOverflowItemText() : oItem.getText(),
+				sTooltip = !bOverflowItem ? oItem.getTooltip_AsString() : null;
 
 			oRm.openStart("li", oItem);
-			!bActionBarExpanded && oRm.attr("title", sItemText);
+			if (sTooltip) {
+				oRm.attr("title", sTooltip);
+			} else if (!bActionBarExpanded) {
+				oRm.attr("title", sItemText);
+			}
 			oRm.class("sapFSPItem");
 
 			if (!oItem.getEnabled()) {
 				oRm.class("sapFSPDisabled");
 			}
 
-			if ((!bOverflowItem && bItemSelected) || (bOverflowItem && oControl._bOverflowMenuOpened)) {
+			if (bItemSelected) {
 				oRm.class("sapFSPSelected");
-				oRm.attr(sAriaAttribute, "true");
-			} else {
-				oRm.attr(sAriaAttribute, "false");
 			}
 
+			oRm.attr("aria-expanded", bItemSelected);
+
 			bOverflowItem && oRm.class("sapFSPOverflowItem") && oRm.attr("aria-haspopup", "menu");
-			oRm.attr("role", bOverflowItem ? "button" : "option"); // listitem (as in spec) + aria-selected doesn't work
+			oRm.attr("role", bOverflowItem ? "button" : "menuitem"); // listitem (as in spec) + aria-selected doesn't work
 			!bOverflowItem && oRm.attr("aria-posinset", iIndex + 1);
+			oRm.openEnd();
+
+			oRm.openStart("span");
+			oRm.class("sapFSPItemBadgeHolder");
 			oRm.openEnd();
 
 			oRm.renderControl(IconPool.createControlByURI({
 				src: iIndex === 0 && bSingleItem && bPhone ? "sap-icon://navigation-up-arrow" : oItem.getIcon(),
 				useIconTooltip: false
 			}));
+
+			oRm.close("span");
 
 			if ((bSingleItem && bPhone)
 				|| (!bSingleItem && bActionBarExpanded)) {
@@ -85,8 +94,8 @@ sap.ui.define([
 		};
 
 		SidePanelRenderer.renderMain = function(oRm, oControl) {
-			var aMain = oControl.getMainContent(),
-				i;
+			const aMain = oControl.getMainContent();
+			let i;
 
 			oRm.openStart("div");
 			oRm.class("sapFSPMain");
@@ -101,7 +110,7 @@ sap.ui.define([
 		};
 
 		SidePanelRenderer.renderSide = function(oRm, oControl) {
-			var bPhone = Device.system.phone,
+			const bPhone = Device.system.phone,
 				bRenderSplitter = oControl._isResizable();
 
 			oRm.openStart("aside");
@@ -126,8 +135,8 @@ sap.ui.define([
 		};
 
 		SidePanelRenderer.renderSideContent = function(oRm, oControl) {
-			var aSide = oControl._getSelectedItem().getContent(),
-				i;
+			const aSide = oControl._getSelectedItem().getContent();
+			let i;
 
 			if (oControl._getSideContentExpanded()) {
 				oRm.openStart("div");
@@ -166,12 +175,12 @@ sap.ui.define([
 		};
 
 		SidePanelRenderer.renderActionBar = function(oRm, oControl) {
-			var aItems = oControl.getItems(),
+			const aItems = oControl.getItems(),
 				bActionBarExpanded = oControl.getActionBarExpanded(),
 				bSingleItem = aItems.length === 1,
 				bPhone = Device.system.phone,
-				oExpandCollapseButton = oControl.getAggregation("_arrowButton"),
-				i;
+				oExpandCollapseButton = oControl.getAggregation("_arrowButton");
+			let i;
 
 			oRm.openStart("div");
 			oRm.class("sapFSPActionBar");
@@ -179,7 +188,7 @@ sap.ui.define([
 
 			if (!bPhone) {
 				// expand/collapse button
-				bSingleItem && oExpandCollapseButton.setTooltip(oControl.getItems()[0].getText());
+				bSingleItem && oExpandCollapseButton.setTooltip(oControl.getItems()[0].getTooltip_AsString() || oControl.getItems()[0].getText());
 				oRm.renderControl(oExpandCollapseButton);
 			}
 
@@ -196,7 +205,8 @@ sap.ui.define([
 				aItems.length < 4 && oRm.class("sapFSPCenteredItems");
 				oRm.attr("aria-multiselectable", "false");
 				oRm.attr("aria-label", "Actions");
-				oRm.attr("role", "listbox");
+				oRm.attr("role", "menubar");
+				oRm.attr("aria-orientation", "vertical");
 				oRm.openEnd();
 
 				if (bPhone || aItems.length > 1) {
