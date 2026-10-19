@@ -7958,15 +7958,18 @@ sap.ui.define([
 		assert.ok(true, 'exception is not thrown');
 	});
 
-	QUnit.test('valueStateMsg z-index', function (assert) {
+	QUnit.test("valueStateMsg is shown in the top layer", function (assert) {
 		this.inputWithSuggestions.setShowValueStateMessage(true);
 		this.inputWithSuggestions.setValueState("Error");
 		this.inputWithSuggestions.getFocusDomRef().focus();
 
 		this.clock.tick(300);
 
-		assert.ok(this.inputWithSuggestions._oValueStateMessage._oPopup, "Value state message is shown");
-		assert.strictEqual(jQuery(this.inputWithSuggestions._oValueStateMessage._oPopup.getContent()).css('z-index'), '1', 'z-index is correct');
+		var oPopup = this.inputWithSuggestions._oValueStateMessage._oPopup;
+		assert.ok(oPopup, "Value state message popup exists");
+
+		var oDomRef = oPopup.getContent();
+		assert.ok(oDomRef.matches(":popover-open"), "Value state message is in the top layer");
 	});
 
 	QUnit.module("Input with Suggestions and Value State and Value State Message - Desktop", {
@@ -8166,7 +8169,7 @@ sap.ui.define([
 		}
 	});
 
-	QUnit.test("valueStateMsg z-index", function (assert) {
+	QUnit.test("valueStateMsg is not hidden by the Dialog", function (assert) {
 		this.dialog.addContent(this.input);
 		this.dialog.open();
 
@@ -8176,10 +8179,19 @@ sap.ui.define([
 		this.input.getFocusDomRef().focus();
 		this.clock.tick(300);
 
-		assert.ok(parseFloat(jQuery(this.input._oValueStateMessage._oPopup.getContent()).css('z-index')) > 1, 'z-index is correct');
+		var oMsgDom = this.input._oValueStateMessage._oPopup.getContent();
+		var oRect = oMsgDom.getBoundingClientRect();
+		var oTopElement = document.elementFromPoint(
+			oRect.left + oRect.width / 2,
+			oRect.top + oRect.height / 2
+		);
+		assert.ok(
+			oMsgDom.contains(oTopElement),
+			"Value state message is the topmost element at its position"
+		);
 	});
 
-	QUnit.test("valueStateMsg z-index inside a parent with position absolute", function (assert) {
+	QUnit.test("valueStateMsg is not hidden by a parent with position absolute", function (assert) {
 
 		// arrange
 		var oToolbar = new Toolbar({
@@ -8200,10 +8212,19 @@ sap.ui.define([
 		// act
 		this.input.getFocusDomRef().focus();
 		this.clock.tick(500);
-		var iValueStateZIndex = jQuery(this.input._oValueStateMessage._oPopup.getContent()).zIndex();
+
+		var oMsgDom = this.input._oValueStateMessage._oPopup.getContent();
+		var oRect = oMsgDom.getBoundingClientRect();
+		var oTopElement = document.elementFromPoint(
+			oRect.left + oRect.width / 2,
+			oRect.top + oRect.height / 2
+		);
 
 		// assert
-		assert.ok(iValueStateZIndex > this.dialog.$().zIndex(), "z-index of the value state message should be higher from all the parents z-indices");
+		assert.ok(
+			oMsgDom.contains(oTopElement),
+			"Value state message is the topmost element at its position despite absolute-positioned parent"
+		);
 	});
 
 	QUnit.module("Value State Handling: Value State Message with links", {

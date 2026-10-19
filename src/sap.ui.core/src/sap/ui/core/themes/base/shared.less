@@ -67,6 +67,21 @@ html[class*='sapUiTheme-'] {
 	cursor: default;
 }
 
+// Reset browser UA styles for popover elements.
+// :where() gives this rule zero specificity so that any control-specific
+// selector (e.g. div.sapUiTbDD) wins without needing extra specificity.
+:where(.sapUiPopup[popover]) {
+	display: initial;
+	inset: unset;
+	overflow: visible;
+	width: initial;
+	height: initial;
+	border: none;
+	padding: 0;
+	margin: 0;
+	background: transparent;
+}
+
 .sapUiBLy {
 	background-color: #CCCCCC;
 	opacity: 0.6;
@@ -77,6 +92,11 @@ html[class*='sapUiTheme-'] {
 	bottom: 0px;
 	position: fixed;
 	outline: 0 none;
+	width: initial;
+	height: initial;
+	border: none;
+	padding: 0;
+	margin: 0;
 }
 
 .sapUiBLyWithin {
@@ -88,6 +108,10 @@ html[class*='sapUiTheme-'] {
 .sapUiBLyBack{
 	/* to prevent HTML page from scrolling if blocked */
 	overflow: hidden;
+}
+
+.sapUiBLyHidden {
+	display: none;
 }
 
 .sapUiPopupShield {

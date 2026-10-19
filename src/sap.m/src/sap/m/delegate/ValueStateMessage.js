@@ -187,16 +187,6 @@ sap.ui.define([
 			this._oPopup.attachClosed(function() {
 				jQuery(document.getElementById(sID)).remove();
 			});
-			this._oPopup.attachOpened(function () {
-				var content = this._oPopup.getContent();
-
-				/* z-index of the popup is not calculated correctly by this._getCorrectZIndex() in IE, causing it
-				to be "under" the "blind layer" and links to be unreachable (unclickable) in IE */
-				if (content) {
-					content.style.zIndex = this._getCorrectZIndex();
-				}
-			}.bind(this));
-
 			return this._oPopup;
 		};
 
@@ -300,35 +290,6 @@ sap.ui.define([
 			}
 
 			this._oControl = null;
-		};
-
-		/**
-		 * Gets the z-index of the popup, so it won't be shown above some other popups.
-		 * @return {int} The correct z-index
-		 * @private
-		 */
-		ValueStateMessage.prototype._getCorrectZIndex = function() {
-
-			var aParents = this._oControl.$().parents().filter(function() {
-				var sZIndex = jQuery(this).css('z-index');
-				return sZIndex && sZIndex !== 'auto' && sZIndex !== '0';
-			});
-
-			if (!aParents.length) {
-				return 1;
-			}
-
-			var iHighestZIndex = 0;
-
-			aParents.each(function () {
-				var iZIndex = parseInt(jQuery(this).css('z-index'));
-
-				if (iZIndex > iHighestZIndex) {
-					iHighestZIndex = iZIndex;
-				}
-			});
-
-			return iHighestZIndex + 1;
 		};
 
 		return ValueStateMessage;

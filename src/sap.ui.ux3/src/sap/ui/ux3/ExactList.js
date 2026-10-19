@@ -1094,6 +1094,7 @@ sap.ui.define([
 						jListContRef.removeClass("sapUiUx3ExactLstExpanded");
 						oList.$("exp").html(ExactListRenderer.getExpanderSymbol(false, false));
 					}, function(jRef){
+						Popup.prototype.close.apply(oList._oPopup, [0]);
 						//Move the list to its original position
 						jRef.detach();
 						jListContRef.removeClass("sapUiShd");
@@ -1107,7 +1108,6 @@ sap.ui.define([
 							jRef.css("bottom", getScrollbarSize().height + "px");
 						}
 						adaptScollBehavior(oList);
-						Popup.prototype.close.apply(oList._oPopup, [0]);
 						if (!bSkipFocus) {
 							oList.getFocusDomRef().focus();
 						}

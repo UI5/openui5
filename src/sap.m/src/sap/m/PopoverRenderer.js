@@ -68,6 +68,13 @@ sap.ui.define([
 				oRm.style("max-height", sMaxHeight);
 			}
 
+			// Render the popover attribute so that the DOM Patcher does not remove it
+			// during re-rendering.
+			var sPopoverAttr = oControl.oPopup?.getPopoverAttribute();
+			if (sPopoverAttr) {
+				oRm.attr("popover", sPopoverAttr);
+			}
+
 			oRm.attr("tabindex", "-1")
 				.accessibilityState(oControl, oControl._getAccessibilityOptions()) // ARIA
 				.openEnd();

@@ -46,6 +46,13 @@ sap.ui.define(["sap/ui/core/ControlBehavior"],
 			oRm.attr("title", oMenu.getTooltip_AsString());
 		}
 
+		// Render the popover attribute so that the DOM Patcher does not remove it
+		// during re-rendering.
+		var sPopoverAttr = oMenu.oPopup?.getPopoverAttribute();
+		if (sPopoverAttr) {
+			oRm.attr("popover", sPopoverAttr);
+		}
+
 		// ARIA
 		if (bAccessible) {
 			oRm.accessibilityState(oMenu, {
