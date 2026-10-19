@@ -10,12 +10,15 @@ sap.ui.define([
 	"sap/m/MessageToast",
 	"sap/ui/base/ManagedObject",
 	"sap/ui/core/BusyIndicator",
+	"sap/ui/core/Element",
 	"sap/ui/core/Lib",
+	"sap/ui/core/StaticArea",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/DOMUtil",
 	"sap/ui/dt/ElementUtil",
 	"sap/ui/dt/Overlay",
 	"sap/ui/dt/Util",
+	"sap/ui/dt/ZIndexConstants",
 	"sap/ui/events/KeyCodes",
 	"sap/ui/fl/apply/api/FlexRuntimeInfoAPI",
 	"sap/ui/fl/initial/_internal/ManifestUtils",
@@ -59,12 +62,15 @@ sap.ui.define([
 	MessageToast,
 	ManagedObject,
 	BusyIndicator,
+	Element,
 	Lib,
+	StaticArea,
 	DesignTime,
 	DOMUtil,
 	ElementUtil,
 	Overlay,
 	DtUtil,
+	ZIndexConstants,
 	KeyCodes,
 	FlexRuntimeInfoAPI,
 	ManifestUtils,
@@ -261,6 +267,7 @@ sap.ui.define([
 			// execution outcome of the last elementModified command survives for consumers of
 			// waitForCommandExecutionResult().
 			this._pLastElementModifiedOutcome = Promise.resolve();
+			this._mOriginalUIAreaStyles = {};
 
 			this.addDependent(new PluginManager(), "pluginManager");
 			this.addDependent(new PopupManager(), "popupManager");
@@ -612,6 +619,11 @@ sap.ui.define([
 				toggleAdaptationBorder(this, this.getMode() === "adaptation");
 			}
 
+			// When we open a popup via navigation mode we want to show a backdrop when we switch
+			// to the UI Adaptation mode, so that it is focused and the user can only interact with the popup
+			// this.getMode() gives us the current active mode of the RTA toolbar
+			this.getPopupManager()._updateAppBackdropOverlay(this.getMode());
+
 			this.fnKeyDown = onKeyDown.bind(this);
 			document.addEventListener("keydown", this.fnKeyDown);
 			this.fnOnPersonalizationChangeCreation = onPersonalizationChangeCreation.bind(this);
@@ -664,6 +676,10 @@ sap.ui.define([
 			Overlay.getOverlayContainer().classList.add("sapUiRta");
 			// RTA Visual Improvements
 			document.body.classList.add("sapUiRtaMode");
+
+			// Set UIArea stacking context for proper z-index handling
+			setUIAreaStackingContext.call(this, true);
+
 			this._oDesignTime.getSelectionManager().attachChange(function(oEvent) {
 				this.fireSelectionChange({ selection: oEvent.getParameter("selection") });
 			}, this);
@@ -691,6 +707,43 @@ sap.ui.define([
 			],
 			emphasizedActionKey: "BTN_UNSAVED_CHANGES_ON_CLOSE_SAVE",
 			showCancel: true
+		});
+	}
+
+	/**
+	 * Sets UIArea stacking context for proper z-index handling
+	 * The UIArea will get the z-Index 0
+	 * Overlays will get z-Index 1
+	 * The toolbar will get z-Index 2
+	 * @param {boolean} bEnable - Whether to enable or disable the stacking context
+	 */
+	function setUIAreaStackingContext(bEnable) {
+		const aUIAreas = document.querySelectorAll("[data-sap-ui-area]");
+		const oStaticArea = StaticArea.getDomRef();
+		aUIAreas.forEach((oUIArea) => {
+			if (oUIArea !== oStaticArea) {
+				const sUIAreaId = oUIArea.id;
+				if (bEnable) {
+					// Save original values before modifying them
+					this._mOriginalUIAreaStyles[sUIAreaId] ||= {
+						isolation: oUIArea.style.isolation || "",
+						zIndex: oUIArea.style.zIndex || ""
+					};
+
+					// Set RTA-specific styles
+					oUIArea.style.isolation = "isolate";
+					oUIArea.style.zIndex = ZIndexConstants.APP_CONTENT_Z_INDEX;
+				} else {
+					// Restore original values instead of setting empty strings
+					const oOriginalStyles = this._mOriginalUIAreaStyles[sUIAreaId];
+					if (oOriginalStyles) {
+						oUIArea.style.isolation = oOriginalStyles.isolation;
+						oUIArea.style.zIndex = oOriginalStyles.zIndex;
+						// Clean up stored values
+						delete this._mOriginalUIAreaStyles[sUIAreaId];
+					}
+				}
+			}
 		});
 	}
 
@@ -758,6 +811,8 @@ sap.ui.define([
 		if (!bExitFailed) {
 			this._sStatus = STOPPED;
 			document.body.classList.remove("sapUiRtaMode");
+
+			setUIAreaStackingContext.call(this, false);
 		}
 	};
 
@@ -853,6 +908,10 @@ sap.ui.define([
 	 * @protected
 	 */
 	RuntimeAuthoring.prototype.destroy = function(...aArgs) {
+		if (this.getPopupManager()) {
+			this.getPopupManager()._removeAppBackdropOverlay();
+		}
+
 		const aDependentKeys = Object.keys(this._dependents);
 		aDependentKeys.forEach(function(sDependentKey) {
 			// Destroy should be called with suppress invalidate = true here to prevent static UI Area invalidation
@@ -879,6 +938,8 @@ sap.ui.define([
 		if (this.getRootControlInstance()) {
 			addOrRemoveStyleClass(this.getRootControlInstance(), false);
 		}
+
+		setUIAreaStackingContext.call(this, false);
 
 		this.setCommandStack(null);
 
@@ -959,7 +1020,7 @@ sap.ui.define([
 	 * @returns {sap.ui.dt.Overlay[]} Selected overlays
 	 * @public
 	 */
-	 RuntimeAuthoring.prototype.getSelection = function() {
+	RuntimeAuthoring.prototype.getSelection = function() {
 		if (this._oDesignTime) {
 			return this._oDesignTime.getSelectionManager().get();
 		}
@@ -1176,7 +1237,6 @@ sap.ui.define([
 		) {
 			this.getToolbar().setColor("contrast");
 		}
-		this.getToolbar().bringToFront();
 	}
 
 	function onPopupClose(oEvent) {

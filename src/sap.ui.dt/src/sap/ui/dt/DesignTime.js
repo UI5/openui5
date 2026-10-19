@@ -25,7 +25,6 @@ sap.ui.define([
 	"sap/ui/dt/SelectionMode",
 	"sap/ui/dt/TaskManager",
 	"sap/ui/dt/TaskRunner",
-	"sap/ui/dt/util/ZIndexManager",
 	"sap/ui/dt/Util"
 ], function(
 	_curry,
@@ -50,7 +49,6 @@ sap.ui.define([
 	SelectionMode,
 	TaskManager,
 	TaskRunner,
-	ZIndexManager,
 	Util
 ) {
 	"use strict";
@@ -453,9 +451,6 @@ sap.ui.define([
 		this._oTaskManager.destroy();
 
 		this._destroyAllOverlays();
-		// ZIndexManager is static and is used in overlays, dt-plugins and rta-toolbar.
-		// Desingtime seems to be the best place for ZIndexManager to be cleared.
-		ZIndexManager.clearState();
 
 		this._aOverlaysCreatedInLastBatch = [];
 		delete this._bDestroyPending;
@@ -617,6 +612,7 @@ sap.ui.define([
 	 * @private
 	 */
 	DesignTime.prototype._createOverlaysForRootElement = function(oRootElement) {
+		const bIsInsidePopover = oRootElement.isA("sap.ui.core.PopupInterface");
 		const iTaskId = this._oTaskManager.add({
 			type: "createOverlay",
 			element: oRootElement,
@@ -625,7 +621,8 @@ sap.ui.define([
 		this.createOverlay({
 			element: ElementUtil.getElementInstance(oRootElement),
 			root: true,
-			visible: this.getEnabled()
+			visible: this.getEnabled(),
+			isInsidePopover: bIsInsidePopover
 		})
 		.then(
 			function(oElementOverlay) {
@@ -636,6 +633,13 @@ sap.ui.define([
 					overlayId: oElementOverlay.getId()
 				}, "overlayId");
 				this._oTaskManager.complete(iTaskId);
+				if (bIsInsidePopover) {
+					const oDomRef = oElementOverlay.getDomRef();
+					// For the root overlay of the popover we need to unset all inherited styles to be
+					// displayed correctly because it is rendered on the top layer
+					oDomRef.style.all = "unset";
+					oDomRef.showPopover();
+				}
 				return oElementOverlay;
 			}.bind(this),
 			function(vError) {
@@ -876,6 +880,7 @@ sap.ui.define([
 			createElementOverlay({
 				element: oElement,
 				isRoot: mParams.root,
+				isInsidePopover: mParams.isInsidePopover,
 				// TODO: check why defaultValue doesn't work if "undefined" specified
 				visible: typeof mParams.visible !== "boolean" || mParams.visible,
 				isPartOfTemplate: mParams.isPartOfTemplate,
@@ -976,9 +981,10 @@ sap.ui.define([
 	 * @returns {Promise} Resolves when whole hierarchy of children for specified ElementOverlay is created
 	 * @private
 	 */
-	DesignTime.prototype._createChildrenForAggregationBindingTemplate = async function(oElementOverlay, sAggregationName) {
+	DesignTime.prototype._createChildrenForAggregationBindingTemplate = async function(oElementOverlay, mParams) {
 		// 1. Wait for DesignTime to be synced
 		await Util.waitForSynced(this)();
+		const sAggregationName = mParams.name;
 
 		const oTemplateRootOverlays = oElementOverlay.getAggregationBindingTemplateOverlays();
 		const mParentAggregationMetadata = oElementOverlay.getDesignTimeMetadata().getData();
@@ -1003,7 +1009,8 @@ sap.ui.define([
 			mParentAggregationMetadata,
 			aTemplateAggregationNames,
 			bHasTemplateAggregation,
-			mAggregationBindingTemplates
+			mAggregationBindingTemplates,
+			mParams
 		);
 
 		// 4. Create new children overlays
@@ -1011,7 +1018,9 @@ sap.ui.define([
 			oElementOverlay,
 			mParentAggregationMetadata,
 			aAggregationNames,
-			false
+			false,
+			undefined,
+			mParams
 		);
 	};
 
@@ -1049,14 +1058,17 @@ sap.ui.define([
 			mParentAggregationMetadata,
 			aTemplateAggregationNames,
 			bIsPartOfTemplate,
-			mAggregationBindingTemplates
+			mAggregationBindingTemplates,
+			mParams
 		)
 		.then(this._createChildrenOverlays.bind(
 			this,
 			oElementOverlay,
 			mParentAggregationMetadata,
 			aAggregationNames,
-			bIsCloneInsideTemplate
+			bIsCloneInsideTemplate,
+			undefined,
+			mParams
 		));
 	};
 
@@ -1065,7 +1077,8 @@ sap.ui.define([
 		mParentAggregationMetadata,
 		aAggregationNames,
 		bIsPartOfTemplate,
-		mAggregationBindingTemplates
+		mAggregationBindingTemplates,
+		mParams = {}
 	) {
 		const bIsTemplateAggregation = !isEmptyObject(mAggregationBindingTemplates);
 		// Nested template inside a clone of another template
@@ -1106,7 +1119,8 @@ sap.ui.define([
 							element: oChildElement,
 							root: false,
 							parentMetadata: mAggregationMetadata,
-							isPartOfTemplate: bIsPartOfTemplate
+							isPartOfTemplate: bIsPartOfTemplate,
+							isInsidePopover: mParams.isInsidePopover
 						})
 						// If creation of one of the children is aborted, we still continue our execution
 						.catch(function(oError) {
@@ -1358,7 +1372,7 @@ sap.ui.define([
 				}
 				break;
 			case "bindAggregation":
-				this._createChildrenForAggregationBindingTemplate(oElementOverlay, oParams.name);
+				this._createChildrenForAggregationBindingTemplate(oElementOverlay, oParams);
 				break;
 			case "unbindAggregation":
 				this._destroyChildrenForAggregationBindingTemplate(oElementOverlay, oParams.name);

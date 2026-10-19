@@ -1,41 +1,45 @@
 /* global QUnit */
 
 sap.ui.define([
-	"sap/ui/fl/write/api/ChangesWriteAPI",
+	"sap/m/Column",
+	"sap/m/Table",
+	"sap/m/Text",
+	"sap/ui/core/Element",
 	"sap/ui/dt/DesignTime",
-	"sap/ui/dt/util/ZIndexManager",
-	"sap/ui/rta/plugin/Resize",
+	"sap/ui/dt/OverlayRegistry",
+	"sap/ui/dt/Util",
+	"sap/ui/dt/ZIndexConstants",
+	"sap/ui/fl/write/api/ChangesWriteAPI",
+	"sap/ui/layout/VerticalLayout",
+	"sap/ui/qunit/utils/nextUIUpdate",
 	"sap/ui/rta/command/CommandFactory",
 	"sap/ui/rta/command/FlexCommand",
 	"sap/ui/rta/command/Resize",
+	"sap/ui/rta/plugin/Resize",
+	"sap/ui/rta/toolbar/Base",
 	"sap/ui/rta/RuntimeAuthoring",
-	"test-resources/sap/ui/rta/qunit/RtaQunitUtils",
-	"sap/ui/dt/OverlayRegistry",
-	"sap/m/Table",
-	"sap/m/Column",
-	"sap/m/Text",
-	"sap/ui/layout/VerticalLayout",
-	"sap/ui/core/Element",
-	"sap/ui/qunit/utils/nextUIUpdate",
-	"sap/ui/thirdparty/sinon-4"
+	"sap/ui/thirdparty/sinon-4",
+	"test-resources/sap/ui/rta/qunit/RtaQunitUtils"
 ], function(
-	ChangesWriteAPI,
+	Column,
+	Table,
+	Text,
+	Element,
 	DesignTime,
-	ZIndexManager,
-	Resize,
+	OverlayRegistry,
+	Util,
+	ZIndexConstants,
+	ChangesWriteAPI,
+	VerticalLayout,
+	nextUIUpdate,
 	CommandFactory,
 	FlexCommand,
 	ResizeCommand,
+	Resize,
+	Base,
 	RuntimeAuthoring,
-	RtaQunitUtils,
-	OverlayRegistry,
-	Table,
-	Column,
-	Text,
-	VerticalLayout,
-	Element,
-	nextUIUpdate,
-	sinon
+	sinon,
+	RtaQunitUtils
 ) {
 	"use strict";
 
@@ -235,9 +239,8 @@ sap.ui.define([
 			assert.strictEqual(aHandle.length, 1, "one handle is created on the overlay");
 			var oHandle = aHandle[0];
 
-			// The ZIndexManager picks new Z indices in steps of 10
-			var iExpectedZIndex = ZIndexManager.getNextZIndex() - 10;
-			assert.strictEqual(parseInt(oHandle.style["z-index"]), iExpectedZIndex, "the handle is created with the expected Z-Index");
+			var iExpectedZIndex = ZIndexConstants.INTERACTIVE_Z_INDEX;
+			assert.strictEqual(oHandle.style["z-index"], iExpectedZIndex, "the handle is created with the expected Z-Index");
 
 			assert.strictEqual(this.oResizePlugin.getHandle(), oHandle, "then the handle is properly set on the plugin");
 

@@ -4,17 +4,17 @@
 
 sap.ui.define([
 	"sap/base/i18n/Localization",
-	"sap/ui/dt/util/ZIndexManager",
 	"sap/ui/dt/Overlay",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/Util",
+	"sap/ui/dt/ZIndexConstants",
 	"sap/ui/rta/plugin/Plugin"
 ], function(
 	Localization,
-	ZIndexManager,
 	Overlay,
 	OverlayRegistry,
 	DtUtil,
+	ZIndexConstants,
 	Plugin
 ) {
 	"use strict";
@@ -60,7 +60,7 @@ sap.ui.define([
 	function createFullScreenDiv() {
 		this._oFullScreenDiv = document.createElement("div");
 		this._oFullScreenDiv.className = FULL_SCREEN_DIV_CLASS_NAME;
-		this._oFullScreenDiv.style["z-index"] = ZIndexManager.getNextZIndex();
+		this._oFullScreenDiv.style.zIndex = ZIndexConstants.INTERACTIVE_Z_INDEX;
 		const oOverlayContainer = Overlay.getOverlayContainer();
 		oOverlayContainer.append(this._oFullScreenDiv);
 	}
@@ -279,7 +279,7 @@ sap.ui.define([
 			oNewHandle.className = HANDLE_CLASS_NAME;
 			oOverlayDomElement.append(oNewHandle);
 			oNewHandle.style[sBeginDirection] = `${oOverlayDomElement.clientWidth - oNewHandle.clientWidth}px`;
-			oNewHandle.style["z-index"] = ZIndexManager.getNextZIndex();
+			oNewHandle.style.zIndex = ZIndexConstants.INTERACTIVE_Z_INDEX;
 			oNewHandle.addEventListener("mousedown", this._onHandleMouseDown.bind(this, oOverlay));
 			this.setHandle(oNewHandle);
 		}

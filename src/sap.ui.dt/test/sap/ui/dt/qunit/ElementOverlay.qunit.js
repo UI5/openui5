@@ -2,66 +2,66 @@
 
 sap.ui.define([
 	"dt/control/SimpleScrollControl",
+	"sap/f/DynamicPage",
+	"sap/f/DynamicPageHeader",
+	"sap/f/DynamicPageTitle",
 	"sap/m/Bar",
 	"sap/m/Button",
 	"sap/m/Label",
 	"sap/m/Panel",
 	"sap/m/TextArea",
-	"sap/m/VBox",
 	"sap/m/Title",
+	"sap/m/VBox",
 	"sap/ui/base/ManagedObject",
 	"sap/ui/core/Element",
-	"sap/ui/core/Popup",
+	"sap/ui/dt/qunit/TestUtil",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/DOMUtil",
 	"sap/ui/dt/ElementDesignTimeMetadata",
 	"sap/ui/dt/ElementOverlay",
 	"sap/ui/dt/ElementUtil",
-	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/Overlay",
+	"sap/ui/dt/OverlayRegistry",
+	"sap/ui/dt/Util",
 	"sap/ui/layout/HorizontalLayout",
 	"sap/ui/layout/VerticalLayout",
+	"sap/ui/qunit/utils/nextUIUpdate",
+	"sap/ui/thirdparty/sinon-4",
 	"sap/uxap/ObjectPageHeader",
 	"sap/uxap/ObjectPageLayout",
 	"sap/uxap/ObjectPageSection",
-	"sap/uxap/ObjectPageSubSection",
-	"sap/f/DynamicPage",
-	"sap/f/DynamicPageTitle",
-	"sap/f/DynamicPageHeader",
-	"sap/ui/dt/qunit/TestUtil",
-	"sap/ui/thirdparty/sinon-4",
-	"sap/ui/qunit/utils/nextUIUpdate"
+	"sap/uxap/ObjectPageSubSection"
 ], function(
 	SimpleScrollControl,
+	DynamicPage,
+	DynamicPageHeader,
+	DynamicPageTitle,
 	Bar,
 	Button,
 	Label,
 	Panel,
 	TextArea,
-	VBox,
 	Title,
+	VBox,
 	ManagedObject,
 	UIElement,
-	Popup,
+	TestUtil,
 	DesignTime,
 	DOMUtil,
 	ElementDesignTimeMetadata,
 	ElementOverlay,
 	ElementUtil,
-	OverlayRegistry,
 	Overlay,
+	OverlayRegistry,
+	Util,
 	HorizontalLayout,
 	VerticalLayout,
+	nextUIUpdate,
+	sinon,
 	ObjectPageHeader,
 	ObjectPageLayout,
 	ObjectPageSection,
-	ObjectPageSubSection,
-	DynamicPage,
-	DynamicPageTitle,
-	DynamicPageHeader,
-	TestUtil,
-	sinon,
-	nextUIUpdate
+	ObjectPageSubSection
 ) {
 	"use strict";
 
@@ -124,7 +124,6 @@ sap.ui.define([
 			assert.ok(this.oElementOverlay.isVisible(), "overlay is visible");
 			assert.deepEqual(Math.ceil(DOMUtil.getOffset(this.oElementOverlay.getDomRef()).top), Math.ceil(DOMUtil.getOffset(this.oButton.getDomRef()).top), "overlay has same top position as a control");
 			assert.deepEqual(Math.ceil(DOMUtil.getOffset(this.oElementOverlay.getDomRef()).left), Math.ceil(DOMUtil.getOffset(this.oButton.getDomRef()).left), "overlay has same left position as a control");
-			assert.equal(window.getComputedStyle(this.oElementOverlay.getDomRef())["z-index"], Popup.getLastZIndex(), "the root overlay has the last z-index provided by the Popup");
 		});
 
 		QUnit.test("when the control gets a new width and the Overlay is rerendered", function(assert) {

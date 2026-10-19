@@ -3,25 +3,25 @@
  */
 
 sap.ui.define([
+	"sap/base/Log",
 	"sap/ui/core/Element",
-	"sap/ui/dt/MutationObserver",
-	"sap/ui/dt/ElementUtil",
-	"sap/ui/dt/OverlayUtil",
 	"sap/ui/dt/DOMUtil",
+	"sap/ui/dt/ElementUtil",
+	"sap/ui/dt/MutationObserver",
+	"sap/ui/dt/OverlayUtil",
 	"sap/ui/dt/ScrollbarSynchronizer",
 	"sap/ui/dt/Util",
-	"sap/base/Log",
-	"sap/ui/dt/util/ZIndexManager"
+	"sap/ui/dt/ZIndexConstants"
 ], function(
+	Log,
 	Element,
-	MutationObserver,
-	ElementUtil,
-	OverlayUtil,
 	DOMUtil,
+	ElementUtil,
+	MutationObserver,
+	OverlayUtil,
 	ScrollbarSynchronizer,
 	Util,
-	Log,
-	ZIndexManager
+	ZIndexConstants
 ) {
 	"use strict";
 
@@ -80,6 +80,11 @@ sap.ui.define([
 				 * Whether overlay is part of an aggregation binding template
 				 */
 				isPartOfTemplate: {
+					type: "boolean",
+					defaultValue: false
+				},
+
+				isInsidePopover: {
 					type: "boolean",
 					defaultValue: false
 				}
@@ -290,6 +295,7 @@ sap.ui.define([
 	Overlay.getOverlayContainer = function() {
 		if (!oOverlayContainer) {
 			oOverlayContainer = document.createElement("div");
+			oOverlayContainer.style.zIndex = ZIndexConstants.OVERLAY_Z_INDEX;
 			oOverlayContainer.id = OVERLAY_CONTAINER_ID;
 			document.body.append(oOverlayContainer);
 		}
@@ -391,6 +397,14 @@ sap.ui.define([
 			this.fireAfterRendering({
 				domRef: this._oDomRef
 			});
+		}
+
+		if (this.getIsInsidePopover()) {
+			const oDomRef = this.getDomRef();
+			if (oDomRef && this.isRoot()) {
+				// we need to set this attribute to manual so we can control popover opening/closing and not some browser events
+				oDomRef.setAttribute("popover", "manual");
+			}
 		}
 
 		return this._oDomRef;
@@ -636,8 +650,8 @@ sap.ui.define([
 
 	Overlay.prototype._applySizes = function(oGeometry, oRenderingParent, bForceScrollbarSync) {
 		this._setPosition(this.getDomRef(), oGeometry, oRenderingParent, bForceScrollbarSync);
-		if (oGeometry.domRef) {
-			this._setZIndex(oGeometry, this.getDomRef());
+		if (oGeometry.domRef && this.isRoot()) {
+			this.getDomRef().style.zIndex = ZIndexConstants.OVERLAY_Z_INDEX;
 		}
 		// We need to know when all our children have correct positions
 		const aPromises = this.getChildren()
@@ -653,25 +667,6 @@ sap.ui.define([
 			});
 		});
 		return Promise.all(aPromises);
-	};
-
-	/**
-	 * Sets z-index to specified DOM element.
-	 * If no pre-existing z-index value exists for a root element,
-	 * then ZIndexManager is used to calculate a z-index value lower than open popups and higher than other controls.
-	 * @see sap.ui.core.util.ZIndexManager
-	 * @param {object} oGeometry - Geometry object to get reference z-index from
-	 * @param {HTMLObject} oOverlayDomRef - DOM element to receive the z-index
-	 */
-	Overlay.prototype._setZIndex = function(oGeometry, oOverlayDomRef) {
-		const oOriginalDomRef = oGeometry.domRef;
-		const iZIndex = DOMUtil.getZIndex(oOriginalDomRef);
-		if (Util.isInteger(iZIndex)) {
-			oOverlayDomRef.style.zIndex = iZIndex;
-		} else if (this.isRoot()) {
-			this._iZIndex ||= ZIndexManager.getZIndexBelowPopups();
-			oOverlayDomRef.style.zIndex = this._iZIndex;
-		}
 	};
 
 	/**
