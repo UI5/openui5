@@ -339,6 +339,56 @@ sap.ui.define([
 	};
 
 	/**
+	 * Resets the navigation state before the enclosing container is opened.
+	 *
+	 * Clears the item-count tracker so that the next <code>onBeforeRendering</code>
+	 * treats the upcoming render as a fresh presentation. For a single navigable
+	 * item this makes <code>onBeforeRendering</code> perform a real forward
+	 * navigation via <code>_fnHandleForwardNavigation</code>, which both moves the
+	 * NavContainer to the details page and refreshes its content (title, subtitle,
+	 * description, icon) with the latest message data - restoring the documented
+	 * default single-item behaviour on every open.
+	 *
+	 * We intentionally do <b>not</b> forward the NavContainer here ourselves: a
+	 * bare <code>NavContainer.to()</code> only swaps the visible page and leaves
+	 * the previously rendered details content in place, so a message received
+	 * while the container was closed would still show the stale title on reopen.
+	 * See GitHub issue #4334.
+	 *
+	 * @private
+	 */
+	MessageView.prototype._resetNavigationState = function () {
+		this._iLastRenderedItemCount = undefined;
+	};
+
+	/**
+	 * Registers a <code>beforeOpen</code> hook on the nearest ancestor
+	 * container that supports it (Popover, ResponsivePopover, Dialog). The hook
+	 * resets the navigation state so that the next rendering treats the
+	 * current data as fresh - restoring the default single-item auto-navigate
+	 * to details each time the container is opened.
+	 *
+	 * @private
+	 */
+	MessageView.prototype._ensureContainerHook = function () {
+		if (this._oHookedContainer && !this._oHookedContainer.bIsDestroyed) {
+			return;
+		}
+
+		var oParent = this.getParent();
+		while (oParent
+			&& !(oParent.isA && oParent.isA(["sap.m.Popover", "sap.m.ResponsivePopover", "sap.m.Dialog"]))) {
+			oParent = oParent.getParent && oParent.getParent();
+		}
+		if (!oParent) {
+			return;
+		}
+
+		this._oHookedContainer = oParent;
+		oParent.attachBeforeOpen(this._resetNavigationState, this);
+	};
+
+	/**
 	 * Restores the focus after navigation
 	 *
 	 * @private
@@ -401,6 +451,8 @@ sap.ui.define([
 			aListItems,
 			aItems = this.getItems();
 
+		this._ensureContainerHook();
+
 		this._bAutoForwarded = false;
 
 		this._clearLists();
@@ -429,10 +481,16 @@ sap.ui.define([
 			return oItem.isA("sap.m.MessageListItem");
 		});
 
-		if (aListItems.length === 1 && aListItems[0].getType()  === ListType.Navigation) {
+		// Auto-navigate to the details page only when the number of list items
+		// transitions to 1 (initial render, or a data update reducing to a single
+		// item). On plain re-renders triggered by resize/invalidate where the count
+		// stays the same we must not re-forward - see GitHub issue #4334.
+		var iPreviousItemCount = this._iLastRenderedItemCount;
+		this._iLastRenderedItemCount = aListItems.length;
 
-			if (!this._bAutoForwarded) {
-				this._bAutoForwarded = true;
+		if (aListItems.length === 1 && aListItems[0].getType() === ListType.Navigation) {
+
+			if (iPreviousItemCount !== 1 && this._navContainer.getCurrentPage() !== this._detailsPage) {
 				this._fnHandleForwardNavigation(aListItems[0], "show");
 
 				// TODO: adopt this to NavContainer's public API once a parameter for back navigation transition name is available
@@ -515,6 +573,12 @@ sap.ui.define([
 		this._listPage = null;
 		this._detailsPage = null;
 		this._sCurrentList = null;
+
+		if (this._oHookedContainer && !this._oHookedContainer.bIsDestroyed) {
+			this._oHookedContainer.detachBeforeOpen(this._resetNavigationState, this);
+		}
+		this._oHookedContainer = null;
+		this._iLastRenderedItemCount = undefined;
 	};
 
 	/**

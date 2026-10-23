@@ -1695,4 +1695,176 @@ sap.ui.define([
 		// assert
 		assert.strictEqual(this.oMessagePopover.getDomRef().getAttribute('aria-modal'), "false", 'aria-modal attribute is false');
 	});
+
+	//================================================================================
+	// GitHub issue #4334 - MessagePopover with a single item should not jump from
+	// list back to details view when resizing.
+	//================================================================================
+
+	QUnit.module("Single-item auto-navigation (issue #4334)", {
+		beforeEach: function () {
+			this.oButton = new Button({ text: "Open" }).placeAt("qunit-fixture");
+			this.oMessagePopover = new MessagePopover({
+				items: [
+					new MessageItem({ title: "Only Item", description: "Only description" })
+				]
+			});
+			Core.applyChanges();
+		},
+		afterEach: function () {
+			this.oMessagePopover.close();
+			this.oMessagePopover.destroy();
+			this.oButton.destroy();
+		}
+	});
+
+	QUnit.test("Resize after navigateBack keeps the list view visible", function (assert) {
+		// Arrange: open and navigate back to the list page
+		this.clock = sinon.useFakeTimers();
+		this.oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+
+		var oMessageView = this.oMessagePopover._oMessageView;
+
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._detailsPage.getId(),
+			"Precondition: details page is initial for a single item"
+		);
+
+		oMessageView.navigateBack();
+		Core.applyChanges();
+		this.clock.tick(500);
+
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._listPage.getId(),
+			"Precondition: user is on the list page"
+		);
+
+		// Act: simulate a resize by invalidating the popover (rerender)
+		var oSpy = this.spy(oMessageView, "_fnHandleForwardNavigation");
+		this.oMessagePopover._oPopover.invalidate();
+		Core.applyChanges();
+
+		// Assert: list view is preserved
+		assert.strictEqual(oSpy.callCount, 0, "_fnHandleForwardNavigation is not called on a resize/invalidate");
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._listPage.getId(),
+			"List page is preserved after a resize"
+		);
+
+		this.clock.restore();
+	});
+
+	QUnit.test("Close and reopen shows details view for single item", function (assert) {
+		// Arrange
+		this.clock = sinon.useFakeTimers();
+		this.oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+
+		var oMessageView = this.oMessagePopover._oMessageView;
+
+		// User goes back to the list, then popover is closed
+		oMessageView.navigateBack();
+		Core.applyChanges();
+
+		this.oMessagePopover.close();
+		this.clock.tick(500);
+
+		// Act: reopen the popover
+		this.oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+		Core.applyChanges();
+
+		// Assert: default single-item behaviour is restored on reopen
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._detailsPage.getId(),
+			"Details page is shown again on reopen for a single item"
+		);
+
+		this.clock.restore();
+	});
+
+	QUnit.test("Adding a message so the count transitions to 1 auto-navigates to details", function (assert) {
+		// Arrange: start with zero items so the list page is shown
+		this.clock = sinon.useFakeTimers();
+		var oMessagePopover = new MessagePopover();
+		oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+
+		var oMessageView = oMessagePopover._oMessageView;
+
+		// Precondition
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._listPage.getId(),
+			"Precondition: list page is shown when there are no items"
+		);
+
+		// Act: add a single item
+		oMessagePopover.addItem(new MessageItem({ title: "New Item", description: "desc" }));
+		Core.applyChanges();
+		this.clock.tick(500);
+
+		// Assert
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._detailsPage.getId(),
+			"Details page is shown after the count transitions from 0 to 1"
+		);
+
+		oMessagePopover.close();
+		oMessagePopover.destroy();
+		this.clock.restore();
+	});
+
+	QUnit.test("Details page title reflects the latest message when a new message arrives while closed", function (assert) {
+		// Arrange: single-item popover, open once so the details page is shown
+		this.clock = sinon.useFakeTimers();
+		this.oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+		Core.applyChanges();
+
+		var oMessageView = this.oMessagePopover._oMessageView;
+
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._detailsPage.getId(),
+			"Precondition: details page is shown initially for a single item"
+		);
+
+		// Close the popover
+		this.oMessagePopover.close();
+		this.clock.tick(500);
+		Core.applyChanges();
+
+		// Act: while the popover is closed, replace the single item with a new message
+		this.oMessagePopover.getItems()[0].destroy();
+		this.oMessagePopover.addItem(new MessageItem({ title: "Brand New Message", description: "New description" }));
+		Core.applyChanges();
+
+		// Reopen the popover
+		this.oMessagePopover.openBy(this.oButton);
+		this.clock.tick(500);
+		Core.applyChanges();
+
+		// Assert: the details page title is refreshed with the latest message (not the stale one)
+		assert.strictEqual(
+			oMessageView._navContainer.getCurrentPage().getId(),
+			oMessageView._detailsPage.getId(),
+			"Details page is shown on reopen for a single item"
+		);
+		var oContentTitle = Core.byId(oMessageView.getId() + "MessageTitleText");
+		assert.ok(oContentTitle, "Details page title control exists");
+		assert.strictEqual(
+			oContentTitle.getText(),
+			"Brand New Message",
+			"Details page title is updated to the latest message received while the popover was closed"
+		);
+
+		this.clock.restore();
+	});
 });
