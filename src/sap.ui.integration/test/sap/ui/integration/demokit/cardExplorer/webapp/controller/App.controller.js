@@ -155,7 +155,8 @@ sap.ui.define([
 					break;
 				case "integrate":
 					this.getRouter().navTo("integrate", {
-						topic: aParts[1]
+						topic: aParts[1],
+						subTopic: aParts[2]
 					});
 					break;
 				case "designtime":

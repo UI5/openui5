@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Generative UI — OpenUI</title>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<script src="../../../scripts/boot.js"></script>
+</head>
+
+<body class="sapUiBody topicBody">
+	<div class="topic">
+		<div class="content">
+			<h1 id="openui">OpenUI</h1>
+
+			<p>
+				<a href="https://www.openui.com/" target="_blank" rel="noopener noreferrer">OpenUI</a>
+				by Thesys renders a compact, streaming language called OpenUI Lang rather than JSON. The host defines a component
+				library, and a UI Integration Card is registered as one component in it.
+			</p>
+
+			<h2 id="spec">The language</h2>
+			<p>
+				The model emits OpenUI Lang: named statements that call components. A card statement passes the manifest
+				as an inline object literal. The manifest keys contain dots (<code>sap.app</code>, <code>sap.card</code>),
+				so each key is quoted; the parser reads the quoted keys as literal names rather than property paths. There
+				is no need to serialize the manifest to a string. OpenUI Lang evaluates the object literal to a plain
+				object before it reaches the card. The card below requests its data from a destination and renders a list
+				with an item template, so the card manifest works fully integrated into the protocol.
+			</p>
+			<pre class="lang-text">
+card1 = UiIntegrationCard({
+	"sap.app": { "id": "my.card", "type": "card" },
+	"sap.card": {
+		"type": "List",
+		"configuration": { "destinations": { "northwind": { "name": "Northwind_V4" } } },
+		"data": { "request": { "url": "{{destinations.northwind}}/Products" }, "path": "/value" },
+		"header": { "title": "Products" },
+		"content": { "item": { "title": "{ProductName}", "description": "{UnitPrice} USD" } }
+	}
+})
+root = Stack([card1])</pre>
+
+			<h2 id="catalog">Defining the card in the catalog</h2>
+			<p>
+				<code>defineComponent</code> declares the name, schema, and implementation together, and
+				<code>createLibrary</code> assembles the library. The <code>manifest</code> property can be defined as
+				<code>z.any()</code> to pass through any manifest unchanged, or it can be declared with a stricter schema
+				based on the card's own
+				<a href="https://github.com/UI5/manifest/blob/9bebbefd3280e95ed69e652d507c6cae4d6b8994/schema.json#L2090" target="_blank" rel="noopener noreferrer">JSON schema</a>.
+			</p>
+			<pre class="lang-js">
+import { defineComponent, createLibrary, Renderer } from "@openuidev/react-lang";
+import { z } from "zod";
+
+const UiIntegrationCard = defineComponent({
+	name: "UiIntegrationCard",
+	description: "A UI Integration Card rendered from a sap.card manifest.",
+	props: z.object({ manifest: z.any() }),
+	component: ({ props }) =&gt; {
+		// mounts the ui-integration-card custom element with props.manifest
+	}
+});
+
+const library = createLibrary({ components: [UiIntegrationCard /* , native components */], root: "Stack" });
+
+function App() {
+	return &lt;Renderer response={langProgram} library={library} /&gt;;
+}</pre>
+			<h2 id="data">Data handling</h2>
+			<p>
+				There are three options for how the card gets its data:
+			</p>
+			<ul>
+				<li>The card uses its own data request mechanism, for example a request to a destination.</li>
+				<li>The data is inlined in the card definition as static JSON.</li>
+				<li>An OpenUI Lang statement supplies the data, and the manifest references it by name.</li>
+			</ul>
+			<p>
+				State data is supplied as a Lang statement that the manifest references by name, and the renderer
+				resolves it before the card mounts.
+			</p>
+			<p>
+				Set the card's <code>dataMode</code> to <code>Active</code> before assigning the manifest. The default is
+				<code>Auto</code>, which defers rendering until the card scrolls into view, so a card below the fold would
+				otherwise stay empty.
+			</p>
+
+			<h2 id="actions">User actions</h2>
+			<p>
+				There are two options for how card actions are handled:
+			</p>
+			<ul>
+				<li>The card handles its actions for cases where the default behavior is needed.</li>
+				<li>The component that mounts the card listens for the <code>action</code> event and routes the actions as
+					needed. For example, a submit can be forwarded with its payload directly to the model that produces
+					the UI.</li>
+			</ul>
+			<pre class="lang-js">
+el.addEventListener("action", (oEvent) =&gt; {
+	const { type, parameters } = oEvent.detail;
+	if (type === "Submit") {
+		// forward parameters (the form values) to the model
+	}
+});</pre>
+
+			<h2 id="sample">Sample</h2>
+			<p>
+				A runnable sample with inline-data, state-data, destination-request, list-navigation, and submit cards is available in the
+				<a href="https://github.com/SAP-samples/ui-integration-cards-openui" target="_blank" rel="noopener noreferrer">ui-integration-cards-openui</a>
+				repository.
+			</p>
+		</div>
+	</div>
+</body>
+
+</html>

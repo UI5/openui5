@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Generative UI</title>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<script src="../../scripts/boot.js"></script>
+</head>
+
+<body class="sapUiBody topicBody">
+	<div class="topic">
+		<div class="content">
+			<h1 id="generativeUI">Generative UI</h1>
+
+			<p>
+				Generative UI protocols let an AI model describe a user interface as data. The model produces a
+				declarative description. The host renders it from a catalog of components registered by the host,
+				and the model may only use the components and properties that catalog declares. This keeps generated
+				interfaces predictable and safe.
+			</p>
+			<p>
+				A UI Integration Card is itself a declarative, JSON-defined UI, so it fits generative UI naturally. Cards
+				can form a generative-UI system on their own, with a model generating or referencing card manifests, or
+				they can be embedded inside another generative-UI protocol. When embedded, the card is registered as one
+				component of the catalog, alongside the protocol's native components, and its manifest is passed to that
+				component unchanged. The card can keep its own data fetching, templating, and actions, or integrate with
+				the native protocol mechanics for data fetching and actions. The manifest can be produced by the model or
+				predefined and referenced; both work, because the card is just another catalog component.
+			</p>
+			<p>
+				This builds on the same declarative manifest that AI can generate directly.  For more information, see
+				<a href="../../index.html#/overview/aiGeneration" target="_parent">AI Generation</a> for the tools that
+				scaffold and validate a manifest; the resulting card is what a generative-UI protocol then renders.
+			</p>
+
+			<h2 id="pattern">Integration pattern</h2>
+			<p>
+				Each protocol follows the same three steps:
+			</p>
+			<ol>
+				<li>Register a card component in the protocol's catalog.</li>
+				<li>Give it a property whose value is the UI Integration Card manifest:
+					<ul>
+						<li>
+							As an object, which accepts a free-form card definition.
+							Alternatively, it can be precisely defined based on the card's JSON schema. For more information, see the <a href="https://github.com/UI5/manifest/blob/9bebbefd3280e95ed69e652d507c6cae4d6b8994/schema.json#L2090" target="_blank" rel="noopener noreferrer">JSON schema definition</a>.
+						</li>
+						<li>
+							As a URL to a card bundle for predefined cards.
+						</li>
+					</ul>
+				</li>
+				<li>Render the card by mounting the <code>ui-integration-card</code> custom element with that manifest.</li>
+			</ol>
+
+			<h2 id="init">Loading the integration bundle</h2>
+			<p>
+				The host loads the card engine from the <code>sap-ui-integration</code> bundle. Once it is loaded, the
+				<code>ui-integration-card</code> custom element is available and renders a card from a manifest. For more information, see 
+				<a href="../../index.html#/integrate/usage/FirstConsumptionHTML" target="_parent">consumption in HTML</a>.
+			</p>
+
+			<h2 id="protocols">Protocols</h2>
+			<p>
+				The pages below show how a card is defined and rendered in three generative-UI protocols. The same
+				approach applies to other protocols that render from a component catalog.
+			</p>
+			<ul>
+				<li><a href="../../index.html#/integrate/generativeUI/jsonRender" target="_parent">json-render</a>
+					&mdash; a declarative JSON spec.</li>
+				<li><a href="../../index.html#/integrate/generativeUI/a2ui" target="_parent">A2UI</a>
+					&mdash; declarative JSON messages.</li>
+				<li><a href="../../index.html#/integrate/generativeUI/openui" target="_parent">OpenUI</a>
+					&mdash; a compact generative-UI language.</li>
+			</ul>
+
+			<h2 id="furtherDevelopment">Further development</h2>
+			<p>
+				The samples register the card with a manifest property that accepts any valid manifest and passes it unchanged. This keeps the component simple and flexible.
+				It works well and reliably as the LLMs already can generate correct UI Integration Cards manifests. The generation can be enhanced further by leveraging the <a href="https://github.com/UI5/mcp-server" target="_blank" rel="noopener noreferrer">UI Integration Cards MCP Server</a>.
+			</p>
+			<p>
+				For a stricter integration, the same manifest can instead be described in full detail in the catalog, based on the card's
+				<a href="https://github.com/UI5/manifest/blob/9bebbefd3280e95ed69e652d507c6cae4d6b8994/schema.json#L2090" target="_blank" rel="noopener noreferrer">json-schema</a>,
+				so the catalog validates and advertises the manifest's exact shape to the model and tooling.
+			</p>
+
+			<h2 id="notes">Notes</h2>
+			 <ul>
+				 <li>
+					Host integration such as <a href="../../index.html#/learn/configuration/destinations" target="_parent">destinations</a> and <a href="../../index.html#/learn/configuration" target="_parent">configuration</a> should be handled by the hosting application as usual.
+				 </li>
+				 <li>
+					Extended functionalities such as <a href="../../index.html#/learn/configuration/childCards" target="_parent">child cards</a> and <a href="../../index.html#/learn/features/extension" target="_parent">extensions</a> are compatible with the generative-UI protocols when a card bundle is used. However, the samples in this section do not cover these functionalities.
+				</li>
+			 </ul>
+			<br>
+		</div>
+	</div>
+</body>
+
+</html>

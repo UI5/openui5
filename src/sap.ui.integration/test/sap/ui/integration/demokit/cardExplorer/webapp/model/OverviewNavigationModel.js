@@ -31,6 +31,12 @@ sap.ui.define([
 				key: "aiGeneration"
 			},
 			{
+				title: "Generative UI",
+				icon: "sap-icon://puzzle",
+				target: "overview",
+				key: "generativeUI"
+			},
+			{
 				title: "Supported Platforms",
 				icon: "sap-icon://desktop-mobile",
 				target: "overview",
