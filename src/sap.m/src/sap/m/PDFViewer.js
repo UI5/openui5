@@ -171,7 +171,17 @@ sap.ui.define([
 								/**
 								 * The iframe element.
 								 */
-								target : {type: "any", defaultValue: null}
+								target : {type: "any", defaultValue: null},
+								/**
+								 * Indicates the type of error that occurred.
+								 * Possible values:
+								 * <ul>
+								 *   <li><code>"PLUGIN_NOT_ENABLED"</code>: The browser is configured to download PDFs
+								 *   instead of displaying them inline. The PDF itself is valid and can still be
+								 *   downloaded using the toolbar.</li>
+								 * </ul>
+								 */
+								errorType: { type: "string" }
 							}
 						},
 						/**
