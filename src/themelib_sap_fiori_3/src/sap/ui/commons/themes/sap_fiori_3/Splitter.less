@@ -5,15 +5,15 @@
 
 .sapUiVerticalSplitterBar {
 	font-family: var(--sapFontFamily);
-	font-size: @sapUiDesktopFontSize;
-	background-color: lighten(@sapUiContentForegroundColor, 5);
+	font-size: var(--sapFontSmallSize);
+	background-color: ~'hsl(from var(--sapContent_ForegroundColor) h s calc(l + 5))';
 	background-image: url('img/splitter/splitter_vert_grip.gif');
 }
 
 .sapUiHorizontalSplitterBar {
 	font-family: var(--sapFontFamily);
-	font-size: @sapUiDesktopFontSize;
-	background-color: lighten(@sapUiContentForegroundColor, 5);
+	font-size: var(--sapFontSmallSize);
+	background-color: ~'hsl(from var(--sapContent_ForegroundColor) h s calc(l + 5))';
 	background-image: url('img/splitter/splitter_horiz_grip.gif');
 }
 
@@ -25,12 +25,12 @@
 }
 
 .sapUiVerticalSplitterBar:hover {
-	background-color: lighten(@sapUiContentForegroundColor, 5);
+	background-color: ~'hsl(from var(--sapContent_ForegroundColor) h s calc(l + 5))';
 	cursor: e-resize;
 }
 
 .sapUiHorizontalSplitterBar:hover {
-	background-color: lighten(@sapUiContentForegroundColor, 5);
+	background-color: ~'hsl(from var(--sapContent_ForegroundColor) h s calc(l + 5))';
 	cursor: n-resize;
 }
 

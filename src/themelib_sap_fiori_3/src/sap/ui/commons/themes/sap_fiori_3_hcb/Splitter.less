@@ -6,21 +6,21 @@
 .sapUiVerticalSplitterBar {
 	background-image: url('img/splitter/splitter_vert_grip.png');
 	background-color: var(--sapContent_ForegroundBorderColor);
-	font-size: @sapUiDesktopFontSize;
+	font-size: var(--sapFontSmallSize);
 }
 
 .sapUiHorizontalSplitterBar {
 	background-image: url('img/splitter/splitter_horiz_grip.png');
 	background-color: var(--sapContent_ForegroundBorderColor);
-	font-size: @sapUiDesktopFontSize;
+	font-size: var(--sapFontSmallSize);
 }
 
 .sapUiVerticalSplitterBar:hover {
-	background-color: darken(@sapUiContentForegroundBorderColor, 20);
+	background-color: ~'hsl(from var(--sapContent_ForegroundBorderColor) h s calc(l - 20))';
 }
 
 .sapUiHorizontalSplitterBar:hover {
-	background-color: darken(@sapUiContentForegroundBorderColor, 20);
+	background-color: ~'hsl(from var(--sapContent_ForegroundBorderColor) h s calc(l - 20))';
 }
 
 .sapUiHorizontalSplitterBar:focus,

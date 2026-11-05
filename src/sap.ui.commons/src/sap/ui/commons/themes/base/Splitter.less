@@ -36,17 +36,17 @@
 
 .sapUiVerticalSplitterBar {
 	background-image: url('img/splitter/splitter_vert_grip.gif');
-	background-color: darken(@sapUiBaseBG, 20);
+	background-color: ~'hsl(from var(--sapBackgroundColor) h s calc(l - 20))';
 	background-position: center center;
 	background-repeat: no-repeat;
 	height: 100%;
 	display: inline-block;
-	vertical-align: top; /* needed to hide vertical scrollbar when all elements fit inside the pane. currently works only in FF*/
+	vertical-align: top; /* needed to hide vertical scrollbar when all elements fit inside the pane. currently works only in FF */
 }
 
 .sapUiVerticalSplitterBarHidden {
 	display: none;
-	vertical-align: top; /* needed to hide vertical scrollbar when all elements fit inside the pane. currently works only in FF*/
+	vertical-align: top; /* needed to hide vertical scrollbar when all elements fit inside the pane. currently works only in FF */
 	height: 100%;
 }
 
@@ -54,22 +54,22 @@
 	background-image: url('img/splitter/splitter_horiz_grip.gif');
 	background-position: center center;
 	background-repeat: no-repeat;
-	background-color: darken(@sapUiBaseBG, 20);
+	background-color: ~'hsl(from var(--sapBackgroundColor) h s calc(l - 20))';
 	width: 100%;
 }
 
 .sapUiHorizontalSplitterBarHidden {
 	display: none;
-	width:100%;
+	width: 100%;
 }
 
 .sapUiVerticalSplitterBar:hover {
-	background-color: darken(@sapUiBaseBG, 40);
+	background-color: ~'hsl(from var(--sapBackgroundColor) h s calc(l - 40))';
 	cursor: col-resize;
 }
 
 .sapUiHorizontalSplitterBar:hover {
-	background-color: darken(@sapUiBaseBG, 40);
+	background-color: ~'hsl(from var(--sapBackgroundColor) h s calc(l - 40))';
 	cursor: row-resize;
 }
 
