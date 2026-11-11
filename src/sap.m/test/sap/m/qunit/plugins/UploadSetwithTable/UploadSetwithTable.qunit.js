@@ -881,6 +881,46 @@ sap.ui.define([
 		oTable.destroy();
 	});
 
+	QUnit.test("ActionsPlaceholder renderer creates a root DOM element so that getDomRef() returns a valid node", async function (assert) {
+		// Without a root DOM element, OverflowToolbar measures the control as 0px and
+		// positions the overflow button outside the toolbar boundary (ACC-260.2 regression).
+		const oPlaceholder = new ActionsPlaceholder({ placeholderFor: "UploadButtonPlaceholder" });
+		const oToolbar = new OverflowToolbar({ content: [oPlaceholder] });
+		oToolbar.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		assert.ok(oPlaceholder.getDomRef(), "getDomRef() returns a valid DOM node after rendering");
+		assert.strictEqual(oPlaceholder.getDomRef().id, oPlaceholder.getId(), "Root DOM element id matches the control id");
+
+		oToolbar.destroy();
+	});
+
+	QUnit.test("ActionsPlaceholder renderer does not transfer custom style classes to the inner action control", async function (assert) {
+		// The wrapper div receives custom classes via openStart(tag, oControl).
+		// Transferring them to _actionButton would cause descendant CSS rules (e.g. sapMBarChild)
+		// to fire twice, adding unintended inner margins to the action control.
+		const oActionPlaceholder = new ActionsPlaceholder({
+			id: "uploadButton",
+			placeholderFor: "UploadButtonPlaceholder"
+		});
+		oActionPlaceholder.addStyleClass("myCustomClass");
+
+		const oTable = await createMDCTable({ actions: [oActionPlaceholder] });
+		const oPlugin = new UploadSetwithTable({ actions: ["uploadButton"] });
+		oTable.addDependent(oPlugin);
+		await oTable.initialized();
+		await nextUIUpdate();
+
+		const oPlaceholderControl = oTable.getActions()
+			.find((oAction) => oAction?.getAction()?.isA("sap.m.upload.ActionsPlaceholder"))?.getAction();
+		const oActionControl = oPlaceholderControl?.getAggregation("_actionButton");
+
+		assert.ok(oPlaceholderControl?.hasStyleClass("myCustomClass"), "Custom class remains on the placeholder control");
+		assert.notOk(oActionControl?.hasStyleClass("myCustomClass"), "Custom class is NOT transferred to the inner action control");
+
+		oTable.destroy();
+	});
+
 	QUnit.test("File rename must trigger itemRenamed event and must not trigger model updates", async function (assert) {
 
 		const done = assert.async();

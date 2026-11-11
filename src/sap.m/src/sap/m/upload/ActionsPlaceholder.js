@@ -29,6 +29,7 @@ sap.ui.define(["sap/ui/core/Control"], function (Control) {
 	const ActionsPlaceholder = Control.extend("sap.m.upload.ActionsPlaceholder", {
 		metadata: {
 			library: "sap.m",
+			interfaces: ["sap.m.IOverflowToolbarContent"],
 			properties: {
 				/**
 				 * Defines the enum value that determines which control gets substituted.
@@ -42,22 +43,27 @@ sap.ui.define(["sap/ui/core/Control"], function (Control) {
 				_actionButton: {type: "sap.ui.core.Control", multiple: false, visibility: "hidden"}
 			}
 		},
+		getOverflowToolbarConfig: function() {
+			return {
+				canOverflow: true,
+				propsUnrelatedToSize: ["placeholderFor"]
+			};
+		},
 		renderer: {
 			apiVersion: 2,
 			render: function (oRm, oControl) {
+				// Wrapper element is required so that getDomRef() returns a valid node.
+				// Without it, OverflowToolbar measures this control as 0px wide, causing
+				// the overflow button to be positioned outside the toolbar boundary.
+				// openStart(tag, oControl) already propagates all custom style classes
+				// (e.g. sapMBarChild added by OverflowToolbar) to the wrapper element,
+				// so no manual class transfer to the inner action control is needed.
+				oRm.openStart("div", oControl);
+				oRm.openEnd();
 				if (oControl?.getPlaceholderFor()) {
-					// pass the custom style classes added to the placeholder control to the action control.
-					// usecase : to add custom style classes to the action control added to the placeholder when the placeholder is used in the table header toolbar.
-					// the header toolbar added the custom class .sapMBarChild to the placeholder control. This class is not added to the action control.
-                    const oActionControl = oControl.getAggregation("_actionButton");
-                    const aCustomClasses = oControl?.aCustomStyleClasses;
-                    aCustomClasses?.forEach((sClass) => {
-                        oActionControl?.addStyleClass(sClass);
-                    });
-
-
-                    oRm.renderControl(oActionControl);
+					oRm.renderControl(oControl.getAggregation("_actionButton"));
 				}
+				oRm.close("div");
 			}
 		}
 	});
