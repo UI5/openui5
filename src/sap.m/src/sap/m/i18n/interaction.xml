@@ -208,6 +208,12 @@
 				<p>Pastes the content from the clipboard, if the feature is enabled.</p>
 			</description>
 		</interaction>
+		<interaction>
+			<kbd>Alt + Enter</kbd>
+			<description>
+				<p>If the focus is on a cell or row, and the row is navigable, the navigation is triggered.</p>
+			</description>
+		</interaction>
 	</control-interactions>
 	<control-interactions>
 		<control name="sap.m.VariantManagement"></control>
