@@ -4,7 +4,7 @@
 /* ============================================== */
 
 .sapUiTfCombo {
-	font-size: @sapUiDesktopFontSize;
+	font-size: var(--sapFontSmallSize);
 }
 
 /* textField icon */
@@ -15,7 +15,7 @@
 
 .sapUiTfCombo > span.sapUiTfValueHelpIcon {
 	font-size: 12px;
-	color: @sapUiText;
+	color: var(--sapTextColor);
 	padding-top: 2px;
 	height: 14px;
 }
@@ -41,5 +41,5 @@
 
 .sapUiTfCombo.sapUiTfRo > span.sapUiTfValueHelpIcon,
 .sapUiTfCombo.sapUiTfRo > span.sapUiTfValueHelpIcon:hover {
-	color: lighten(@sapUiBaseText, 17.2);
+	color: ~'hsl(from var(--sapTextColor) h s calc(l + 17.2))';
 }
