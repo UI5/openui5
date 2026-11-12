@@ -11,7 +11,7 @@ sap.ui.define([
 	"sap/ui/fl/initial/_internal/Storage",
 	"sap/ui/fl/Utils",
 	"sap/ui/fl/apply/_internal/init"
-], function(
+], (
 	CompVariantManagementState,
 	CompVariantUtils,
 	FlexState,
@@ -19,7 +19,7 @@ sap.ui.define([
 	ManifestUtils,
 	Storage,
 	Utils
-) {
+) => {
 	"use strict";
 
 	/**
@@ -130,6 +130,34 @@ sap.ui.define([
 					// New variants need to be explicitly added to the control
 					oVMControl.addVariants(aNewVariants);
 					FlexState.addLazyVariantsLoaded(sReference, sPersistencyKey);
+				});
+			}
+
+			if (typeof oVMControl.setVariantContentLoadedCallback === "function") {
+				oVMControl.setVariantContentLoadedCallback(async (sNewVariantId) => {
+					const oVariant = CompVariantManagementState.getVariant({
+						reference: sReference,
+						persistencyKey: sPersistencyKey,
+						id: sNewVariantId,
+						componentId: mProperties.componentId
+					});
+					if (!oVariant?.getContentRemoved()) {
+						return;
+					}
+					const oResponse = await Storage.loadCompVariantContent({
+						reference: sReference,
+						variantId: sNewVariantId
+					});
+					const { compVariant: oCompVariant, content: oResponseContent, changes: aChanges } = oResponse || {};
+					const oContent = oCompVariant?.content ?? oResponseContent;
+					oVariant.setContent(oContent, /* bSkipStateChange = */ true);
+					FlexState.addNewObjects({
+						reference: sReference,
+						componentId: mProperties.componentId,
+						newData: { changes: aChanges || [] }
+					});
+					CompVariantManagementState.applyChangesOnVariants(sReference, sPersistencyKey, [oVariant]);
+					oVariant.setContentRemoved(false);
 				});
 			}
 

@@ -4,6 +4,7 @@
 
 sap.ui.define([
 	"sap/base/util/restricted/_merge",
+	"sap/ui/fl/interfaces/BaseLoadConnector",
 	"sap/ui/fl/initial/_internal/FlexInfoSession",
 	"sap/ui/fl/initial/_internal/storageResultDisassemble",
 	"sap/ui/fl/initial/_internal/StorageFeaturesMerger",
@@ -12,6 +13,7 @@ sap.ui.define([
 	"sap/ui/fl/Layer"
 ], function(
 	_merge,
+	BaseLoadConnector,
 	FlexInfoSession,
 	storageResultDisassemble,
 	StorageFeaturesMerger,
@@ -317,6 +319,43 @@ sap.ui.define([
 	 */
 	Storage.loadAllCompVariants = function(mPropertyBag) {
 		return loadVariantDataFromConnectors(mPropertyBag, "loadAllCompVariants");
+	};
+
+	/**
+	 * Loads the content of a single comp variant whose content was removed during lazy loading.
+	 * Used when switching to a variant with <code>contentRemoved: true</code>.
+	 * The response is returned unmerged to preserve the base variant <code>content</code>.
+	 * Connectors inheriting the unsupported base implementation are skipped; operational failures propagate to the caller.
+	 *
+	 * @param {object} mPropertyBag - Object with the necessary properties
+	 * @param {string} mPropertyBag.reference - Flexibility reference
+	 * @param {string} mPropertyBag.variantId - ID of the variant for which the content should be loaded
+	 * @returns {Promise<object|undefined>} Resolves with the implementing connector's raw content response,
+	 * or <code>undefined</code> if no load connector returns content
+	 * @throws {Error} If an implementing connector fails to load the content
+	 *
+	 * @since 1.156
+	 * @private
+	 * @ui5-restricted sap.ui.fl
+	 */
+	Storage.loadCompVariantContent = async (mPropertyBag) => {
+		const aConnectors = await StorageUtils.getLoadConnectors();
+		for (const oConnectorConfig of aConnectors) {
+			const { loadConnectorModule: oLoadConnector } = oConnectorConfig;
+			if (typeof oLoadConnector?.loadCompVariantContent !== "function"
+				|| oLoadConnector.loadCompVariantContent === BaseLoadConnector.loadCompVariantContent) {
+				continue;
+			}
+			const oResponse = await oLoadConnector.loadCompVariantContent({
+				...mPropertyBag,
+				url: oConnectorConfig.url,
+				layers: oConnectorConfig.layers
+			});
+			if (oResponse) {
+				return oResponse;
+			}
+		}
+		return undefined;
 	};
 
 	return Storage;

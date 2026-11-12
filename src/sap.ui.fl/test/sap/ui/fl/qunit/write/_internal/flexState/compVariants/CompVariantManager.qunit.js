@@ -9,6 +9,7 @@ sap.ui.define([
 	"sap/ui/fl/apply/_internal/flexState/compVariants/Utils",
 	"sap/ui/fl/apply/_internal/flexState/FlexObjectState",
 	"sap/ui/fl/apply/_internal/flexState/FlexState",
+	"sap/ui/fl/initial/_internal/Loader",
 	"sap/ui/fl/initial/_internal/ManifestUtils",
 	"sap/ui/fl/initial/_internal/Settings",
 	"sap/ui/fl/write/_internal/flexState/compVariants/CompVariantManager",
@@ -20,7 +21,7 @@ sap.ui.define([
 	"sap/ui/model/json/JSONModel",
 	"sap/ui/thirdparty/sinon-4",
 	"test-resources/sap/ui/rta/qunit/RtaQunitUtils"
-], function(
+], (
 	Control,
 	Lib,
 	FlexObjectFactory,
@@ -29,6 +30,7 @@ sap.ui.define([
 	CompVariantUtils,
 	FlexObjectState,
 	FlexState,
+	Loader,
 	ManifestUtils,
 	Settings,
 	CompVariantManager,
@@ -40,7 +42,7 @@ sap.ui.define([
 	JSONModel,
 	sinon,
 	RtaQunitUtils
-) {
+) => {
 	"use strict";
 	const sandbox = sinon.createSandbox();
 
@@ -1192,6 +1194,395 @@ sap.ui.define([
 			assert.strictEqual(oPublicVariant.getName(), "newName", "and the variant name is correct");
 			assert.deepEqual(oPublicVariant.getContexts(), { foo: "bar" }, "and the contexts are correct");
 			assert.strictEqual(oPublicVariant.getExecuteOnSelection(), true, "and executeOnSelection is correct");
+		});
+	});
+
+	const oUnloadedVariantFixture = { sPersistencyKey: "lazy.persistency.key" };
+	QUnit.module("updateVariant with unloaded content", {
+		async beforeEach() {
+			const { sPersistencyKey } = oUnloadedVariantFixture;
+			await FlexState.initialize({ reference: sComponentId, componentId: sComponentId });
+			const oVariant = FlexObjectFactory.createCompVariant({
+				fileName: "unloadedPublicVariant",
+				reference: sComponentId,
+				persistencyKey: sPersistencyKey,
+				layer: Layer.PUBLIC,
+				content: {},
+				texts: { variantName: { value: "Original Name" } }
+			});
+			oVariant.setContentRemoved(true);
+			FlexState.addRuntimeSteadyObject(sComponentId, sComponentId, oVariant);
+			oUnloadedVariantFixture.oVariant = oVariant;
+		},
+		afterEach() {
+			FlexState.clearRuntimeSteadyObjects(sComponentId, sComponentId);
+			FlexState.clearState(sComponentId);
+			sandbox.restore();
+		}
+	}, () => {
+		const { sPersistencyKey } = oUnloadedVariantFixture;
+
+		QUnit.test("renaming and favoriting an unloaded variant saves only metadata changes", async (oAssert) => {
+			const { oVariant } = oUnloadedVariantFixture;
+			const mProperties = {
+				reference: sComponentId,
+				componentId: sComponentId,
+				persistencyKey: sPersistencyKey,
+				id: oVariant.getVariantId()
+			};
+			CompVariantManager.updateVariant({ ...mProperties, layer: Layer.PUBLIC, name: "Renamed View" });
+			CompVariantManager.updateVariant({ ...mProperties, layer: Layer.USER, favorite: true });
+			const aChanges = CompVariantManagementState.getVariantChanges(oVariant);
+			const oRenameChange = aChanges.find((oChange) => oChange.getLayer() === Layer.PUBLIC);
+			const oFavoriteChange = aChanges.find((oChange) => oChange.getLayer() === Layer.USER);
+
+			oAssert.strictEqual(oVariant.getState(), States.LifecycleState.PERSISTED, "The unloaded variant is not made dirty");
+			oAssert.strictEqual(oVariant.getContentRemoved(), true, "Metadata editing does not load or replace content");
+			oAssert.deepEqual(oVariant.getContent(), {}, "The removed-content placeholder stays unchanged");
+			oAssert.strictEqual(oVariant.getName(), "Renamed View", "The runtime name is updated");
+			oAssert.strictEqual(oVariant.getFavorite(), true, "The runtime favorite is updated");
+			oAssert.strictEqual(aChanges.length, 2, "Rename and favorite are stored as separate layer changes");
+			oAssert.strictEqual(oRenameChange?.getText("variantName"), "Renamed View", "The PUBLIC change contains the new name");
+			oAssert.deepEqual(oRenameChange?.getContent(), {}, "The rename change does not contain variantContent");
+			oAssert.deepEqual(oFavoriteChange?.getContent(), { favorite: true }, "The USER change contains only the favorite flag");
+			const oSaveSpy = sandbox.spy(FlexObjectManager, "saveFlexObjects");
+			const oUpdateStub = sandbox.stub(Storage, "update").resolves({ response: [] });
+			const oWriteStub = sandbox.stub(Storage, "write").resolves({ response: [] });
+
+			await CompVariantManager.persist({ reference: sComponentId, persistencyKey: sPersistencyKey, control: oComponent });
+
+			oAssert.ok(oUpdateStub.notCalled, "No full variant PUT can overwrite the backend content");
+			oAssert.ok(oWriteStub.called, "The metadata changes are written");
+			const { flexObjects: aSavedObjects } = oSaveSpy.firstCall.args[0];
+			oAssert.notOk(aSavedObjects.includes(oVariant), "The unloaded variant is excluded from the save batch");
+			oAssert.ok(aSavedObjects.every((oObject) => oObject.getFileType() === "change"), "Only changes are saved");
+			oAssert.ok(
+				aSavedObjects.every((oObject) => !("variantContent" in oObject.getContent())),
+				"No metadata change sends empty variant content"
+			);
+			oAssert.strictEqual(oVariant.getContentRemoved(), true, "Selection can still load the unchanged backend content");
+		});
+
+		QUnit.test("repeated metadata edits reuse the change without writing placeholder content", (oAssert) => {
+			const { oVariant } = oUnloadedVariantFixture;
+			const mProperties = {
+				reference: sComponentId,
+				componentId: sComponentId,
+				persistencyKey: sPersistencyKey,
+				id: oVariant.getVariantId(),
+				layer: Layer.PUBLIC
+			};
+			CompVariantManager.updateVariant({ ...mProperties, name: "First Name" });
+			const [oFirstChange] = CompVariantManagementState.getVariantChanges(oVariant);
+			CompVariantManager.updateVariant({ ...mProperties, name: "Second Name", executeOnSelection: true });
+			const aChanges = CompVariantManagementState.getVariantChanges(oVariant);
+
+			oAssert.strictEqual(aChanges.length, 1, "Only one metadata change exists");
+			oAssert.strictEqual(aChanges[0], oFirstChange, "The existing change is reused");
+			oAssert.strictEqual(aChanges[0]?.getText("variantName"), "Second Name", "The change contains the latest name");
+			oAssert.deepEqual(aChanges[0]?.getContent(), { executeOnSelection: true }, "No variantContent is added");
+			oAssert.strictEqual(oVariant.getState(), States.LifecycleState.PERSISTED, "The base variant stays persisted");
+			oAssert.strictEqual(oVariant.getContentRemoved(), true, "Content remains unloaded");
+		});
+
+		QUnit.test("rename and favorite edits on an unloaded USER variant reuse a metadata-only change", (oAssert) => {
+			const oUserVariant = FlexObjectFactory.createCompVariant({
+				fileName: "unloadedUserVariant",
+				reference: sComponentId,
+				persistencyKey: sPersistencyKey,
+				layer: Layer.USER,
+				content: {}
+			});
+			oUserVariant.setContentRemoved(true);
+			FlexState.addRuntimeSteadyObject(sComponentId, sComponentId, oUserVariant);
+			const mProperties = {
+				reference: sComponentId,
+				componentId: sComponentId,
+				persistencyKey: sPersistencyKey,
+				id: oUserVariant.getVariantId(),
+				layer: Layer.USER
+			};
+			CompVariantManager.updateVariant({ ...mProperties, name: "Renamed User View" });
+			CompVariantManager.updateVariant({ ...mProperties, favorite: true });
+			const aChanges = CompVariantManagementState.getVariantChanges(oUserVariant);
+
+			oAssert.strictEqual(oUserVariant.getState(), States.LifecycleState.PERSISTED, "The base USER variant stays persisted");
+			oAssert.strictEqual(oUserVariant.getContentRemoved(), true, "Its content remains unloaded");
+			oAssert.strictEqual(aChanges.length, 1, "The USER metadata change is reused");
+			oAssert.strictEqual(aChanges[0]?.getText("variantName"), "Renamed User View", "The rename is stored in the change");
+			oAssert.deepEqual(aChanges[0]?.getContent(), { favorite: true }, "The change does not contain variantContent");
+		});
+
+		QUnit.test("a loaded variant can still be renamed in place without losing its content", (oAssert) => {
+			const { oVariant } = oUnloadedVariantFixture;
+			const oContent = { filterBarVariant: { CompanyName: "A" } };
+			oVariant.setContent(oContent, true);
+			oVariant.setContentRemoved(false);
+			CompVariantManager.updateVariant({
+				reference: sComponentId,
+				componentId: sComponentId,
+				persistencyKey: sPersistencyKey,
+				id: oVariant.getVariantId(),
+				layer: Layer.PUBLIC,
+				name: "Renamed View"
+			});
+
+			oAssert.strictEqual(oVariant.getState(), States.LifecycleState.UPDATED, "The loaded variant is updated in place");
+			oAssert.deepEqual(oVariant.getContent(), oContent, "Loaded content is preserved");
+			oAssert.strictEqual(oVariant.getName(), "Renamed View", "The variant name is updated");
+			oAssert.strictEqual(CompVariantManagementState.getVariantChanges(oVariant).length, 0, "No extra change is needed");
+		});
+	});
+
+	const oDeletionFixture = { sPersistencyKey: "delete.lazy.variant" };
+	QUnit.module("removeVariant with targeting changes", {
+		async beforeEach() {
+			const { sPersistencyKey } = oDeletionFixture;
+			await FlexState.initialize({ reference: sComponentId, componentId: sComponentId });
+			const oSettings = new Settings({ user: "CURRENT", userId: "CURRENT-ID", system: "SYS", client: "120" });
+			sandbox.stub(Settings, "getInstanceOrUndef").returns(oSettings);
+			const [oVariant] = FlexState.addNewObjects({
+				reference: sComponentId,
+				componentId: sComponentId,
+				newData: { compVariants: [{
+					fileName: "unloadedUserVariant",
+					fileType: "variant",
+					reference: sComponentId,
+					layer: Layer.USER,
+					selector: { persistencyKey: sPersistencyKey },
+					content: {},
+					contentRemoved: true,
+					texts: { variantName: { value: "Original Name" } },
+					support: { user: "CURRENT" }
+				}] }
+			});
+			oDeletionFixture.oVariant = oVariant;
+			oDeletionFixture.oSettings = oSettings;
+			oDeletionFixture.mProperties = {
+				reference: sComponentId, componentId: sComponentId, persistencyKey: sPersistencyKey,
+				id: oVariant.getVariantId(), layer: Layer.USER
+			};
+			sandbox.stub(Storage, "write").resolves({ response: [] });
+			sandbox.stub(Storage, "update").resolves({ response: [] });
+			sandbox.stub(Storage, "remove").resolves({ response: [] });
+		},
+		afterEach() {
+			FlexState.clearState(sComponentId);
+			FlexState.clearRuntimeSteadyObjects(sComponentId, sComponentId);
+			sandbox.restore();
+			oDeletionFixture.oSettings.destroy();
+		}
+	}, () => {
+		const { sPersistencyKey } = oDeletionFixture;
+		const fnAddChange = (sFileName, mAdditionalProperties = {}) => {
+			const { oVariant } = oDeletionFixture;
+			const [oChange] = FlexState.addNewObjects({
+				reference: sComponentId,
+				componentId: sComponentId,
+				newData: { changes: [{
+					fileName: sFileName,
+					fileType: "change",
+					changeType: "updateVariant",
+					reference: sComponentId,
+					layer: Layer.USER,
+					selector: { persistencyKey: sPersistencyKey, variantId: oVariant.getVariantId() },
+					content: { favorite: true },
+					support: { user: "CURRENT" },
+					sourceSystem: "SYS",
+					sourceClient: "120",
+					...mAdditionalProperties
+				}] }
+			});
+			return oChange;
+		};
+
+		const fnPreparePublicVariant = async () => {
+			const [oPublicVariant] = FlexState.addNewObjects({
+				reference: sComponentId,
+				componentId: sComponentId,
+				newData: { compVariants: [{
+					fileName: "unloadedPublicVariantForDeletion",
+					fileType: "variant",
+					reference: sComponentId,
+					layer: Layer.PUBLIC,
+					selector: { persistencyKey: sPersistencyKey },
+					content: {},
+					contentRemoved: true,
+					texts: { variantName: { value: "Public Name" } },
+					support: { user: "CURRENT" }
+				}] }
+			});
+			const mPublicProperties = { ...oDeletionFixture.mProperties, id: oPublicVariant.getVariantId(), layer: Layer.PUBLIC };
+			CompVariantManager.updateVariant({ ...mPublicProperties, name: "Renamed Public View" });
+			const [oRenameChange] = CompVariantManagementState.getVariantChanges(oPublicVariant);
+			const mSelector = { persistencyKey: sPersistencyKey, variantId: oPublicVariant.getVariantId() };
+			const oPersonalChange = fnAddChange("ownPublicPersonalChange", {
+				selector: mSelector, content: { favorite: true, executeOnSelection: true }
+			});
+			const oOtherUserChange = fnAddChange("otherPublicPersonalChange", {
+				selector: mSelector, support: { user: "OTHER" }, content: {}
+			});
+			await CompVariantManager.persist({ ...mPublicProperties, control: oComponent });
+			return { oPublicVariant, oRenameChange, oPersonalChange, oOtherUserChange, mPublicProperties };
+		};
+
+		QUnit.test("deleting a PUBLIC variant removes its own personal changes but preserves other users", async (oAssert) => {
+			const { oPublicVariant, oRenameChange, oPersonalChange, oOtherUserChange, mPublicProperties } = await fnPreparePublicVariant();
+
+			CompVariantManager.removeVariant(mPublicProperties);
+
+			oAssert.strictEqual(oPublicVariant.getState(), States.LifecycleState.DELETED, "The PUBLIC variant is deleted");
+			oAssert.strictEqual(oRenameChange.getState(), States.LifecycleState.DELETED, "Its PUBLIC rename change is deleted");
+			oAssert.strictEqual(oPersonalChange.getState(), States.LifecycleState.DELETED, "The user's personal settings are deleted");
+			oAssert.strictEqual(oOtherUserChange.getState(), States.LifecycleState.PERSISTED, "Other users' settings are preserved");
+			await CompVariantManager.persist({ ...mPublicProperties, control: oComponent });
+			const aRemovedIds = Storage.remove.getCalls().map(({ args: [mRemoveProperties] }) => mRemoveProperties.flexObject.fileName);
+			oAssert.deepEqual(
+				aRemovedIds.sort(), [oPublicVariant.getId(), oRenameChange.getId(), oPersonalChange.getId()].sort(),
+				"The PUBLIC variant, rename and own USER change are removed from the backend"
+			);
+			const { data: { changes: oCachedResponse } } = Loader.getCachedFlexData(sComponentId);
+			oAssert.notOk(oCachedResponse.changes.some((oFile) => oFile.fileName === oPersonalChange.getId()), "No own orphan is cached");
+			oAssert.ok(
+				oCachedResponse.changes.some((oFile) => oFile.fileName === oOtherUserChange.getId()), "Other users' cache is preserved"
+			);
+		});
+
+		QUnit.test("undoing PUBLIC deletion restores the rename and own personal settings", async (oAssert) => {
+			const { oPublicVariant, oRenameChange, oPersonalChange, oOtherUserChange, mPublicProperties } = await fnPreparePublicVariant();
+			CompVariantManager.removeVariant(mPublicProperties);
+			oAssert.strictEqual(oPersonalChange.getState(), States.LifecycleState.DELETED, "The personal change is deleted before undo");
+
+			CompVariantManager.revert(mPublicProperties);
+
+			oAssert.strictEqual(oPublicVariant.getState(), States.LifecycleState.PERSISTED, "The PUBLIC variant is restored");
+			oAssert.strictEqual(oRenameChange.getState(), States.LifecycleState.PERSISTED, "The PUBLIC rename change is restored");
+			oAssert.strictEqual(oPersonalChange.getState(), States.LifecycleState.PERSISTED, "The own USER change is restored");
+			oAssert.strictEqual(oOtherUserChange.getState(), States.LifecycleState.PERSISTED, "Other users' changes remain untouched");
+			oAssert.ok(
+				CompVariantManagementState.getVariantChanges(oPublicVariant).includes(oPersonalChange), "The same change is restored"
+			);
+			oAssert.strictEqual(oPublicVariant.getName(), "Renamed Public View", "The rename remains effective");
+			oAssert.strictEqual(oPublicVariant.getFavorite(), true, "The favorite setting remains effective");
+			oAssert.strictEqual(oPublicVariant.getExecuteOnSelection(), true, "Apply Automatically remains effective");
+			await CompVariantManager.persist({ ...mPublicProperties, control: oComponent });
+			oAssert.ok(Storage.remove.notCalled, "Undo prevents the delete requests");
+		});
+
+		QUnit.test("PUBLIC deletion does not claim personal changes when the current user is unknown", async (oAssert) => {
+			const { oPersonalChange, mPublicProperties } = await fnPreparePublicVariant();
+			oDeletionFixture.oSettings.setUser("");
+			oDeletionFixture.oSettings.setUserId("");
+
+			CompVariantManager.removeVariant(mPublicProperties);
+
+			oAssert.strictEqual(
+				oPersonalChange.getState(), States.LifecycleState.PERSISTED, "Unknown ownership is not broadened across layers"
+			);
+		});
+
+		QUnit.test("metadata edit/save followed by delete/save removes the variant and its targeting change", async (oAssert) => {
+			const { oVariant, mProperties } = oDeletionFixture;
+			const oUnrelatedChange = fnAddChange("unrelatedChange", {
+				selector: { persistencyKey: sPersistencyKey, variantId: "otherVariant" }
+			});
+			CompVariantManager.updateVariant({ ...mProperties, name: "Renamed View", favorite: true });
+			const [oMetadataChange] = CompVariantManagementState.getVariantChanges(oVariant);
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			oAssert.strictEqual(oMetadataChange.getState(), States.LifecycleState.PERSISTED, "The metadata change is saved");
+
+			CompVariantManager.removeVariant(mProperties);
+
+			oAssert.strictEqual(oVariant.getState(), States.LifecycleState.DELETED, "The variant is marked deleted");
+			oAssert.strictEqual(oMetadataChange.getState(), States.LifecycleState.DELETED, "The targeting change is marked deleted");
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			const aRemovedIds = Storage.remove.getCalls().map(({ args: [mRemoveProperties] }) => mRemoveProperties.flexObject.fileName);
+			oAssert.deepEqual(aRemovedIds.sort(), [oVariant.getId(), oMetadataChange.getId()].sort(), "Both files are deleted");
+			const { data: { changes: oCachedResponse } } = Loader.getCachedFlexData(sComponentId);
+			oAssert.notOk(oCachedResponse.compVariants.some((oFile) => oFile.fileName === oVariant.getId()), "No variant remains cached");
+			oAssert.notOk(
+				oCachedResponse.changes.some((oFile) => oFile.selector.variantId === oVariant.getVariantId()),
+				"No targeting change remains in the startup cache"
+			);
+			oAssert.ok(oCachedResponse.changes.some((oFile) => oFile.fileName === oUnrelatedChange.getId()), "Unrelated changes remain");
+		});
+
+		QUnit.test("undoing deletion restores persisted targeting changes", async (oAssert) => {
+			const { oVariant, mProperties } = oDeletionFixture;
+			CompVariantManager.updateVariant({ ...mProperties, name: "Renamed View", favorite: true });
+			const [oMetadataChange] = CompVariantManagementState.getVariantChanges(oVariant);
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			CompVariantManager.removeVariant(mProperties);
+
+			CompVariantManager.revert({ reference: sComponentId, persistencyKey: sPersistencyKey, id: oVariant.getVariantId() });
+
+			oAssert.strictEqual(oVariant.getState(), States.LifecycleState.PERSISTED, "The variant is restored");
+			oAssert.strictEqual(oMetadataChange.getState(), States.LifecycleState.PERSISTED, "Its change is restored");
+			oAssert.deepEqual(CompVariantManagementState.getVariantChanges(oVariant), [oMetadataChange], "The same change is restored");
+			oAssert.strictEqual(oVariant.getName(), "Renamed View", "The saved rename remains effective");
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			oAssert.ok(Storage.remove.notCalled, "No delete request is made after undo");
+		});
+
+		QUnit.test("undoing deletion re-adds an unsaved targeting change to the correct component", async (oAssert) => {
+			const { oVariant, mProperties } = oDeletionFixture;
+			CompVariantManager.updateVariant({ ...mProperties, name: "Unsaved Rename", favorite: true });
+			const [oMetadataChange] = CompVariantManagementState.getVariantChanges(oVariant);
+			CompVariantManager.removeVariant(mProperties);
+			oAssert.notOk(FlexObjectState.getDirtyFlexObjects(sComponentId).includes(oMetadataChange), "The unsaved change is removed");
+
+			CompVariantManager.revert({ reference: sComponentId, persistencyKey: sPersistencyKey, id: oVariant.getVariantId() });
+
+			oAssert.strictEqual(oMetadataChange.getState(), States.LifecycleState.NEW, "The unsaved state is restored");
+			oAssert.ok(FlexObjectState.getDirtyFlexObjects(sComponentId).includes(oMetadataChange), "The change is dirty again");
+			oAssert.deepEqual(CompVariantManagementState.getVariantChanges(oVariant), [oMetadataChange], "The change is registered again");
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			oAssert.ok(Storage.write.called, "The restored change can be saved");
+			oAssert.ok(Storage.remove.notCalled, "Undo prevents backend deletion");
+		});
+
+		QUnit.test("undoing deletion preserves pending updates to a saved targeting change", async (oAssert) => {
+			const { oVariant, mProperties } = oDeletionFixture;
+			CompVariantManager.updateVariant({ ...mProperties, name: "Saved Name" });
+			const [oMetadataChange] = CompVariantManagementState.getVariantChanges(oVariant);
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			CompVariantManager.updateVariant({ ...mProperties, name: "Pending Name" });
+			CompVariantManager.removeVariant(mProperties);
+
+			CompVariantManager.revert(mProperties);
+
+			oAssert.strictEqual(oMetadataChange.getState(), States.LifecycleState.UPDATED, "The pending update state is restored");
+			oAssert.strictEqual(oMetadataChange.getText("variantName"), "Pending Name", "The pending rename is preserved");
+			await CompVariantManager.persist({ ...mProperties, control: oComponent });
+			oAssert.ok(Storage.update.calledOnce, "The restored pending update is saved");
+			oAssert.ok(Storage.remove.notCalled, "The undone deletion is not sent to the backend");
+		});
+
+		QUnit.test("cleanup preserves other layers, users, systems and previously deleted changes", (oAssert) => {
+			const { mProperties } = oDeletionFixture;
+			const oOwnChange = fnAddChange("ownChange");
+			const oOwnIdChange = fnAddChange("ownIdChange", { support: { userId: "current-id", user: "ALIAS" } });
+			const oOtherUserChange = fnAddChange("otherUserChange", { support: { user: "OTHER" } });
+			const oOtherLayerChange = fnAddChange("otherLayerChange", { layer: Layer.VENDOR });
+			const oOtherSystemChange = fnAddChange("otherSystemChange", {
+				sourceSystem: "OTHER"
+			});
+			const oAlreadyDeletedChange = fnAddChange("alreadyDeletedChange");
+			FlexObjectManager.deleteFlexObjects({
+				reference: sComponentId, componentId: sComponentId, flexObjects: [oAlreadyDeletedChange]
+			});
+
+			CompVariantManager.removeVariant(mProperties);
+
+			oAssert.strictEqual(oOwnChange.getState(), States.LifecycleState.DELETED, "The permitted targeting change is deleted");
+			oAssert.strictEqual(oOwnIdChange.getState(), States.LifecycleState.DELETED, "The user's matching ID is also recognized");
+			oAssert.strictEqual(oOtherUserChange.getState(), States.LifecycleState.PERSISTED, "Other users' changes are untouched");
+			oAssert.strictEqual(oOtherLayerChange.getState(), States.LifecycleState.PERSISTED, "Other layers are untouched");
+			oAssert.strictEqual(oOtherSystemChange.getState(), States.LifecycleState.PERSISTED, "Read-only changes are untouched");
+			CompVariantManager.revert(mProperties);
+			oAssert.strictEqual(oOwnChange.getState(), States.LifecycleState.PERSISTED, "Undo restores the permitted change");
+			oAssert.strictEqual(oOwnIdChange.getState(), States.LifecycleState.PERSISTED, "Undo restores the ID-matched change");
+			oAssert.strictEqual(oAlreadyDeletedChange.getState(), States.LifecycleState.DELETED, "Undo does not revive earlier deletions");
 		});
 	});
 
