@@ -36,6 +36,7 @@ sap.ui.define([
 				coverage: {
 					only: [
 						"sap/ui/rta/api/FrontendActionsAPI",
+						"sap/ui/rta/util/ai/FrontendActions",
 						"sap/ui/rta/util/ai/FrontendActionError",
 						"sap/ui/rta/util/ai/FrontendActionResult"
 					]
@@ -46,6 +47,15 @@ sap.ui.define([
 						"sap.ui.rta.qunitrta": "test-resources/sap/ui/rta/internal/testdata/qunit_rta/",
 						"sap.ui.rta.test": "test-resources/sap/ui/rta/internal/testdata/rta/"
 					}
+				}
+			},
+			"api/FrontendActionsAPI.loading": {
+				group: "API",
+				ui5: {
+					libs: ["sap.ui.core"]
+				},
+				coverage: {
+					only: ["sap/ui/rta/api/FrontendActionsAPI"]
 				}
 			},
 			"api/startKeyUserAdaptation": {

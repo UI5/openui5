@@ -254,9 +254,6 @@ sap.ui.define([
 		constructor: function(...aArgs) {
 			ManagedObject.apply(this, aArgs);
 
-			if (this.getNonInteractiveMode()) {
-				Utils.nonInteractiveMode = true;
-			}
 			this._dependents = {};
 			this._mUShellServices = {};
 			this._pElementModified = Promise.resolve();
@@ -316,6 +313,18 @@ sap.ui.define([
 			window.sessionStorage.removeItem(sParametersAfterRestartKey);
 		}
 		ManagedObject.prototype.applySettings.apply(this, [oSettings, aArgs[1]]);
+	};
+
+	/**
+	 * Sets non-interactive mode and synchronizes dialog suppression for an existing session.
+	 *
+	 * @param {boolean} bNonInteractiveMode - Whether dialogs should be suppressed
+	 * @returns {sap.ui.rta.RuntimeAuthoring} - This instance for chaining
+	 */
+	RuntimeAuthoring.prototype.setNonInteractiveMode = function(bNonInteractiveMode) {
+		this.setProperty("nonInteractiveMode", bNonInteractiveMode);
+		Utils.nonInteractiveMode = this.getNonInteractiveMode();
+		return this;
 	};
 
 	RuntimeAuthoring.prototype.addDependent = function(oObject, sName, bCreateGetter) {
