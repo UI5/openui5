@@ -81,6 +81,9 @@ sap.ui.define([
 	 * The default implementation tries to get the following properties in that order:
 	 * <code>text</code>, <code>labelText</code>, <code>label</code>, <code>title</code>, <code>heading</code>, <code>dataSourceLabel</code>
 	 * @property {string|function} [domRef] - Defines the DOM reference of the control
+	 * @property {boolean|function} [skipStretch = false] - Prevents Runtime Adaptation from adding stretch padding to the control
+	 * itself. Use this when the additional padding would break the control's layout.
+	 * A function receives the control instance and returns whether stretching should be skipped. Available since 1.156.
 	 * @property {function} isVisible - Needed for Elements that are not derived from sap.ui.core.Control.
 	 * The function should return the visibility of the Element as a boolean (true = visible).
 	 * This function can be called before the DOM is ready.

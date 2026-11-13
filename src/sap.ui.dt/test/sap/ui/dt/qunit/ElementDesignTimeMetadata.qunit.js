@@ -567,6 +567,23 @@ sap.ui.define([
 				"the action is in no aggregations"
 			);
 		});
+
+		QUnit.test("stretch opt-outs support booleans and element-dependent functions", function(assert) {
+			const oMetadata = this.oElementDesignTimeMetadata;
+			const oElement = { skipStretch: true };
+			assert.strictEqual(oMetadata.shouldSkipStretch(oElement), false, "stretching is allowed by default");
+			[true, false].forEach((bSkipStretch) => {
+				oMetadata.setData({ skipStretch: bSkipStretch });
+				assert.strictEqual(oMetadata.shouldSkipStretch(oElement), bSkipStretch, "the boolean opt-out is respected");
+			});
+
+			const fnSkipStretch = sandbox.spy((oControl) => oControl.skipStretch);
+			oMetadata.setData({ skipStretch: fnSkipStretch });
+			assert.strictEqual(oMetadata.shouldSkipStretch(oElement), true, "the element initially opts out");
+			oElement.skipStretch = false;
+			assert.strictEqual(oMetadata.shouldSkipStretch(oElement), false, "the current element state is evaluated without caching");
+			assert.ok(fnSkipStretch.alwaysCalledWithExactly(oElement), "the callback receives the element");
+		});
 	});
 
 	QUnit.module(

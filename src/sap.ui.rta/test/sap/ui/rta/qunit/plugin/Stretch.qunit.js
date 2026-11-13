@@ -2,10 +2,12 @@
 
 sap.ui.define([
 	"sap/base/util/restricted/_debounce",
+	"sap/m/App",
 	"sap/m/Button",
 	"sap/m/HBox",
 	"sap/m/VBox",
 	"sap/ui/base/ManagedObject",
+	"sap/ui/core/mvc/XMLView",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/layout/form/Form",
@@ -19,10 +21,12 @@ sap.ui.define([
 	"sap/ui/thirdparty/sinon-4"
 ], function(
 	_debounce,
+	App,
 	Button,
 	HBox,
 	VBox,
 	ManagedObject,
+	XMLView,
 	DesignTime,
 	OverlayRegistry,
 	Form,
@@ -164,6 +168,22 @@ sap.ui.define([
 			assert.ok(isStretched(this.oLayoutOverlay), "the style class was set");
 			assert.ok(isStretched(this.oVBoxOverlay1), "the style class was set");
 			assert.ok(isStretched(this.oVBoxOverlay2), "the style class was set");
+		});
+
+		QUnit.test("when a control opts out, stretching is skipped only for that control", function(assert) {
+			this.oVBoxOverlay1.getDesignTimeMetadata().getData().skipStretch = true;
+			this.oStretchPlugin._reevaluateStretching(this.oVBoxOverlay1);
+
+			assert.notOk(isStretched(this.oVBoxOverlay1), "padding is removed from the opted-out control");
+			assert.ok(isStretched(this.oLayoutOverlay), "its parent is still stretched");
+			assert.ok(isStretched(this.oVBoxOverlay2), "its sibling is still stretched");
+
+			this.oLayoutOverlay.getDesignTimeMetadata().getData().skipStretch = true;
+			this.oStretchPlugin._setStyleClassForAllStretchCandidates();
+
+			assert.notOk(isStretched(this.oLayoutOverlay), "an already registered control also respects its opt-out");
+			assert.notOk(this.oStretchPlugin.getStretchCandidates().includes(this.oLayout.getId()), "it is removed from the candidates");
+			assert.ok(isStretched(this.oVBoxOverlay2), "its child is still stretched");
 		});
 
 		QUnit.test("when the controls get rerendered", async function(assert) {
@@ -993,6 +1013,71 @@ sap.ui.define([
 				this.oButton.getDomRef()?.classList.contains(Stretch.STRETCHSTYLECLASS),
 				"the style class is not set on the button DOM node"
 			);
+		});
+	});
+
+	QUnit.module("Given an editable App containing a FullscreenPage with footer buttons", {
+		async beforeEach(assert) {
+			const done = assert.async();
+
+			this.oView = await XMLView.create({
+				definition: `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m" xmlns:semantic="sap.m.semantic"
+					height="100%" displayBlock="true">
+					<semantic:FullscreenPage id="page">
+						<semantic:content><Button text="Content" /></semantic:content>
+						<semantic:customFooterContent>
+							<Button id="submit" text="Submit" />
+							<Button id="notifications" text="Notification List" />
+						</semantic:customFooterContent>
+					</semantic:FullscreenPage>
+				</mvc:View>`
+			});
+			this.oApp = new App({ pages: [this.oView] }).addStyleClass("sapUiRtaRoot");
+
+			this.oViewport = document.createElement("div");
+			this.oViewport.id = "footerViewport";
+			this.oViewport.style.height = "300px";
+			this.oViewport.style.width = "300px";
+			this.oViewport.style.overflow = "hidden";
+			document.getElementById("qunit-fixture").appendChild(this.oViewport);
+			this.oApp.placeAt(this.oViewport.id);
+			await nextUIUpdate();
+
+			this.oStretchPlugin = new Stretch();
+			// Editor plugins can make the App editable while its navigation View is not editable.
+			sandbox.stub(this.oStretchPlugin, "_isEditable").callsFake((oOverlay) => {
+				return oOverlay.getElement() !== this.oView;
+			});
+
+			this.oDesignTime = new DesignTime({
+				rootElements: [this.oApp],
+				plugins: [this.oStretchPlugin]
+			});
+
+			this.oDesignTime.attachEventOnce("synced", () => {
+				this.oAppOverlay = OverlayRegistry.getOverlay(this.oApp);
+				done();
+			});
+		},
+		afterEach() {
+			sandbox.restore();
+			this.oDesignTime.destroy();
+			this.oApp.destroy();
+			this.oStretchPlugin.destroy();
+			this.oViewport.remove();
+		}
+	}, function() {
+		QUnit.test("the footer buttons stay inside the fixed-height viewport", function(assert) {
+			assert.ok(this.oAppOverlay.getEditable(), "the App is editable");
+			assert.notOk(isStretched(this.oAppOverlay), "the App inherits NavContainer's stretch opt-out");
+			assert.notOk(this.oStretchPlugin.getStretchCandidates().includes(this.oApp.getId()), "the App is not a stretch candidate");
+			const oViewportBounds = this.oViewport.getBoundingClientRect();
+			["submit", "notifications"].forEach((sId) => {
+				const oButtonBounds = this.oView.byId(sId).getDomRef().getBoundingClientRect();
+				assert.ok(oButtonBounds.height > 0, `${sId} is rendered`);
+				assert.ok(oButtonBounds.top >= oViewportBounds.top, `${sId} starts inside the viewport`);
+				assert.ok(oButtonBounds.bottom <= oViewportBounds.bottom + 1, `${sId} is not clipped below the viewport`);
+			});
 		});
 	});
 

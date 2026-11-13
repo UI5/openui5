@@ -48,6 +48,7 @@ sap.ui.define([
 	 */
 	ElementDesignTimeMetadata.prototype.getDefaultData = function(...aArgs) {
 		const oDefaultData = DesignTimeMetadata.prototype.getDefaultData.apply(this, aArgs);
+		oDefaultData.skipStretch = false;
 
 		oDefaultData.aggregations = {
 			layout: {
@@ -71,6 +72,19 @@ sap.ui.define([
 		};
 
 		return oDefaultData;
+	};
+
+	/**
+	 * Returns whether stretching should be skipped for the element.
+	 *
+	 * @param {sap.ui.core.Element} oElement - Element whose layout must be preserved
+	 * @returns {boolean} Whether stretching should be skipped
+	 * @public
+	 * @since 1.156
+	 */
+	ElementDesignTimeMetadata.prototype.shouldSkipStretch = function(oElement) {
+		const vSkipStretch = this.getData().skipStretch;
+		return !!(typeof vSkipStretch === "function" ? vSkipStretch(oElement) : vSkipStretch);
 	};
 
 	/**
