@@ -2105,6 +2105,145 @@ function(
         }.bind(this));
     });
 
+    QUnit.test("getPropertyAttribute returns textFormatter function for DateTimeOffset with static timezone", function(assert) {
+        const oPropertyInfo = {
+            key: "bidSubmissionTimestamp",
+            dataType: "Edm.DateTimeOffset",
+            timezone: "America/New_York"
+        };
+        sandbox.stub(ChartDelegate, "fetchConfigurationForVizchart").returns(null);
+        const done = assert.async();
+        ChartDelegate._loadChart().then(function() {
+            const fnFormatter = ChartDelegate.getPropertyAttribute(this.oMDCChart, oPropertyInfo, "textFormatter");
+            assert.ok(typeof fnFormatter === "function", "textFormatter function returned for DateTimeOffset with static timezone");
+            done();
+        }.bind(this));
+    });
+
+    QUnit.test("getPropertyAttribute static textFormatter closes over the configured timezone", function(assert) {
+        const done = assert.async();
+        ChartDelegate._loadChart().then(function() {
+            const oPropertyInfoNY = {
+                key: "bidSubmissionTimestamp",
+                dataType: "Edm.DateTimeOffset",
+                timezone: "America/New_York"
+            };
+            const oPropertyInfoBerlin = {
+                key: "bidSubmissionTimestamp",
+                dataType: "Edm.DateTimeOffset",
+                timezone: "Europe/Berlin"
+            };
+            const fnFormatterNY = ChartDelegate.getPropertyAttribute(this.oMDCChart, oPropertyInfoNY, "textFormatter");
+            const fnFormatterBerlin = ChartDelegate.getPropertyAttribute(this.oMDCChart, oPropertyInfoBerlin, "textFormatter");
+            const sTs = "2026-03-26T11:00:00.000Z";
+            // VizFrame's path-based call shape passes a second argument — the static formatter must ignore it.
+            const sFromNY = fnFormatterNY(sTs, "Europe/Berlin");
+            const sFromBerlin = fnFormatterBerlin(sTs, "America/New_York");
+            assert.ok(typeof sFromNY === "string" && sFromNY.length > 0, "NY formatter produces a non-empty string");
+            assert.ok(typeof sFromBerlin === "string" && sFromBerlin.length > 0, "Berlin formatter produces a non-empty string");
+            assert.notEqual(sFromNY, sFromBerlin, "Two static timezones produce distinct formatted strings for the same timestamp");
+            done();
+        }.bind(this));
+    });
+
+    QUnit.test("getPropertyAttribute static textFormatter returns falsy input unchanged", function(assert) {
+        const oPropertyInfo = {
+            key: "bidSubmissionTimestamp",
+            dataType: "Edm.DateTimeOffset",
+            timezone: "America/New_York"
+        };
+        const done = assert.async();
+        ChartDelegate._loadChart().then(function() {
+            const fnFormatter = ChartDelegate.getPropertyAttribute(this.oMDCChart, oPropertyInfo, "textFormatter");
+            assert.equal(fnFormatter(null), null, "Null timestamp returned as-is");
+            assert.equal(fnFormatter(""), "", "Empty string returned as-is");
+            done();
+        }.bind(this));
+    });
+
+    QUnit.test("getPropertyAttribute prefers textProperty over static timezone when both are set", function(assert) {
+        const oPropertyInfo = {
+            key: "bidSubmissionTimestamp",
+            dataType: "Edm.DateTimeOffset",
+            textProperty: "timezone",
+            timezone: "America/New_York"
+        };
+        const done = assert.async();
+        ChartDelegate._loadChart().then(function() {
+            const fnFormatter = ChartDelegate.getPropertyAttribute(this.oMDCChart, oPropertyInfo, "textFormatter");
+            assert.ok(typeof fnFormatter === "function", "textFormatter function returned");
+            // The path-based formatter uses the second argument (per-row timezone from VizFrame);
+            // the static closure would ignore it. Prove the path-based variant won by swapping the
+            // row timezone and checking the output changes.
+            const sTs = "2026-03-26T11:00:00.000Z";
+            const sWithRowBerlin = fnFormatter(sTs, "Europe/Berlin");
+            const sWithRowTokyo = fnFormatter(sTs, "Asia/Tokyo");
+            assert.notEqual(sWithRowBerlin, sWithRowTokyo, "Path-based formatter is in effect — output follows the per-row timezone, not the static value");
+            done();
+        }.bind(this));
+    });
+
+    QUnit.test("_addInnerDimension sets textFormatter and WITHOUT textProperty for DateTimeOffset + static timezone", function(assert) {
+        const done = assert.async();
+        const aAddedDimensions = [];
+        const oMockChart = {
+            addDimension: function(oDim) { aAddedDimensions.push(oDim); }
+        };
+        ChartDelegate._setState(this.oMDCChart, { innerChart: oMockChart });
+
+        ChartDelegate._loadChart().then(function() {
+            const oPropertyInfo = {
+                key: "bidSubmissionTimestamp",
+                groupable: true,
+                label: "Submission Time",
+                role: "category",
+                dataType: "Edm.DateTimeOffset",
+                timezone: "America/New_York"
+            };
+            ChartDelegate._addInnerDimension(this.oMDCChart, new Item({ propertyKey: "bidSubmissionTimestamp", type: "groupable", label: "Submission Time" }), oPropertyInfo);
+            assert.equal(aAddedDimensions.length, 1, "One dimension was added");
+            assert.equal(aAddedDimensions[0].getMetadata().getName(), "sap.chart.data.TimeDimension", "TimeDimension created");
+            assert.ok(!aAddedDimensions[0].getTextProperty(), "No textProperty set — VizFrame does not attempt to resolve a binding path");
+            assert.ok(typeof aAddedDimensions[0].getTextFormatter() === "function", "textFormatter is a function (static-timezone closure)");
+            done();
+        }.bind(this));
+    });
+
+    QUnit.test("ChartPropertyHelper accepts 'timezone' as a known PropertyInfo attribute", function(assert) {
+        // Arrange
+        const done = assert.async();
+        let oHelper;
+        // Regression guard for BGSOFUISAKAR-1862: before the schema entry was added,
+        // instantiating the helper with a `timezone` attribute threw
+        // "Property contains invalid attribute 'timezone'." from validatePropertyDeep.
+        const aProperties = [{
+            key: "bidSubmissionTimestamp",
+            path: "bidSubmissionTimestamp",
+            label: "Submission Time",
+            groupable: true,
+            dataType: "Edm.DateTimeOffset",
+            timezone: "America/New_York"
+        }];
+
+        // Act
+        this.oMDCChart.initControlDelegate().then(() => {
+            try {
+                oHelper = new ChartPropertyHelper(aProperties, this.oMDCChart);
+                assert.ok(true, "helper constructs without throwing for property carrying 'timezone'");
+            } catch (e) {
+                const sErrorMsg = e.message;
+                const bValid = sErrorMsg.indexOf("Invalid property definition") === -1;
+                assert.ok(bValid, "helper threw: " + (e && e.message));
+            }
+
+            // Cleanup
+            oHelper?.destroy();
+            done();
+        });
+
+
+    });
+
     QUnit.test("fetchProperties", function(assert) {
         assert.ok(true, "Must be implemented by custom delegate");
     });

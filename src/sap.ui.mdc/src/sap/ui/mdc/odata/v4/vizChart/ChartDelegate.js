@@ -1386,6 +1386,12 @@ sap.ui.define([
 	 * 	The text property used for the dimension
 	 * {object} [textFormatter]
 	 * 	The text formatter object that can be used to format the text property
+	 * {string} [timezone]
+	 *  Static IANA timezone string (for example <code>"America/New_York"</code>) used to format the
+	 *  values of an <code>Edm.DateTimeOffset</code> dimension when the <code>@Common.Timezone</code>
+	 *  annotation is a constant rather than a <code>$Path</code>. Mutually exclusive with
+	 *  <code>textProperty</code>; if both are present, <code>textProperty</code> wins.
+	 *  @since 1.156
 	 * {object} [unitPath]
 	 *  The name of the unit property that is be used to display and format measure values with a unit value on a <code>selectionDetails>/code> popover
 	 * {string} [timeUnitType]
@@ -1417,16 +1423,30 @@ sap.ui.define([
 			}
 			if (sAttributeName === "textFormatter") {
 				const sDataType = oPropertyInfo.dataType;
-				const sTimezoneProperty = oPropertyInfo.textProperty;
-				if (sTimezoneProperty && (sDataType === "Edm.DateTimeOffset" || sDataType === "sap.ui.model.odata.type.DateTimeOffset")) {
-					const oDateTimeWithTimezoneFormat = DateFormat.getDateTimeWithTimezoneInstance();
-					return function(sTimestamp, sTimezone) {
-						if (!sTimestamp) {
-							return sTimestamp;
-						}
-						const oDate = new Date(sTimestamp);
-						return oDateTimeWithTimezoneFormat.format(oDate, sTimezone || undefined);
-					};
+				const bDateTimeOffset = sDataType === "Edm.DateTimeOffset" || sDataType === "sap.ui.model.odata.type.DateTimeOffset";
+				if (bDateTimeOffset) {
+					const sTimezoneProperty = oPropertyInfo.textProperty;
+					const sStaticTimezone = (typeof oPropertyInfo.timezone === "string" && oPropertyInfo.timezone) ? oPropertyInfo.timezone : null;
+					if (sTimezoneProperty) {
+						const oDateTimeWithTimezoneFormat = DateFormat.getDateTimeWithTimezoneInstance();
+						return function(sTimestamp, sTimezone) {
+							if (!sTimestamp) {
+								return sTimestamp;
+							}
+							const oDate = new Date(sTimestamp);
+							return oDateTimeWithTimezoneFormat.format(oDate, sTimezone || undefined);
+						};
+					}
+					if (sStaticTimezone) {
+						const oDateTimeWithTimezoneFormat = DateFormat.getDateTimeWithTimezoneInstance();
+						return function(sTimestamp) {
+							if (!sTimestamp) {
+								return sTimestamp;
+							}
+							const oDate = new Date(sTimestamp);
+							return oDateTimeWithTimezoneFormat.format(oDate, sStaticTimezone);
+						};
+					}
 				}
 			}
 			value = this.fetchConfigurationForVizchart(oChart, oPropertyInfo.key, sAttributeName);

@@ -63,6 +63,9 @@ sap.ui.define([
 				textProperty: {
 					type: "string"
 				},
+				timezone: {
+					type: "string"
+				},
 				textFormatter : {
 					type: "object"
 				},
