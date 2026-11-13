@@ -3648,6 +3648,7 @@ sap.ui.define([
 		oComboBox.placeAt("content");
 		await nextUIUpdate(this.clock);
 
+		oComboBox.focus();
 		oComboBox.ontap();
 		this.clock.tick(300);
 
@@ -12666,7 +12667,7 @@ sap.ui.define([
 
 
 		// Act
-		qutils.triggerEvent("focusin", this.oErrorComboBox.getDomRef("inner"));
+		this.oErrorComboBox.focus();
 		this.clock.tick(300);
 
 		assert.strictEqual(document.querySelector("#" + this.oErrorComboBox.getValueStateMessageId() + " div").textContent, "Value state message containing a link", "Formatted text value state message popup is displayed on focus");

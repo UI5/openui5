@@ -7961,7 +7961,7 @@ sap.ui.define([
 	QUnit.test('valueStateMsg z-index', function (assert) {
 		this.inputWithSuggestions.setShowValueStateMessage(true);
 		this.inputWithSuggestions.setValueState("Error");
-		this.inputWithSuggestions.onfocusin();
+		this.inputWithSuggestions.getFocusDomRef().focus();
 
 		this.clock.tick(300);
 
@@ -8011,7 +8011,7 @@ sap.ui.define([
 		this.inputWithSuggestions.setValueState("Error");
 
 		// Act
-		this.inputWithSuggestions.onfocusin();
+		this.inputWithSuggestions.getFocusDomRef().focus();
 		this.clock.tick(300);
 
 
@@ -8043,6 +8043,24 @@ sap.ui.define([
 
 		// Assert
 		assert.ok(this.inputWithSuggestions._oValueStateMessage._oPopup.getContent().classList.contains("sapMValueStateMessage"), "Value state message is displayed");
+	});
+
+	QUnit.test("valueStateMsg should not open when focus left the input", function (assert) {
+		this.inputWithSuggestions.setValueState("Error");
+
+		// Simulate focus entering the input (triggers openValueStateMessage with setTimeout(fn, 0))
+		this.inputWithSuggestions.getFocusDomRef().focus();
+
+		// Move focus away from the input before the setTimeout fires
+		this.inputWithSuggestions.getFocusDomRef().blur();
+
+		// Let the setTimeout callback fire
+		this.clock.tick(300);
+
+		// The value state message popup should not have opened because
+		// focus left the input before the async callback ran
+		var oPopup = this.inputWithSuggestions._oValueStateMessage._oPopup;
+		assert.ok(!oPopup || !oPopup.isOpen(), "Value state message should not open when focus already left the input");
 	});
 
 	QUnit.module("Input with Suggestions and Value State and Value State Message -  Mobile", {
@@ -8095,7 +8113,7 @@ sap.ui.define([
 		this.inputWithSuggestions.setValueState("Error");
 
 		// Act
-		this.inputWithSuggestions.onfocusin();
+		this.inputWithSuggestions.getFocusDomRef().focus();
 		this.clock.tick(300);
 
 		// Assert
@@ -8155,7 +8173,7 @@ sap.ui.define([
 		this.clock.tick(300);
 
 		this.input.setValueState("Error");
-		this.input.onfocusin();
+		this.input.getFocusDomRef().focus();
 		this.clock.tick(300);
 
 		assert.ok(parseFloat(jQuery(this.input._oValueStateMessage._oPopup.getContent()).css('z-index')) > 1, 'z-index is correct');
@@ -8180,7 +8198,7 @@ sap.ui.define([
 		this.input.setValueState("Error");
 
 		// act
-		this.input.onfocusin();
+		this.input.getFocusDomRef().focus();
 		this.clock.tick(500);
 		var iValueStateZIndex = jQuery(this.input._oValueStateMessage._oPopup.getContent()).zIndex();
 
@@ -8289,7 +8307,7 @@ sap.ui.define([
 			oSuggestionsPopoverHeader;
 
 		// Act
-		this.oInput.onfocusin();
+		this.oInput.getFocusDomRef().focus();
 		this.clock.tick();
 
 		// Assert
@@ -8354,7 +8372,7 @@ sap.ui.define([
 		this.oInput.setFormattedValueStateText(oFormattedValueStateText);
 		await nextUIUpdate(this.clock);
 
-		this.oInput.onfocusin();
+		this.oInput.getFocusDomRef().focus();
 		this.clock.tick();
 
 

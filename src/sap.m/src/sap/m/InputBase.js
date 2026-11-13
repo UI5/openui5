@@ -576,6 +576,7 @@ function(
 		if (!containsOrEquals(this.getDomRef(), oEvent.relatedTarget)) {
 			this.removeStyleClass("sapMFocus");
 		}
+
 		// Don't close the ValueStateMessage on focusout if it contains sap.m.FormattedText, it can contain links
 		if (!this._bClickOnValueStateLink(oEvent)) {
 			this.closeValueStateMessage();
@@ -1289,7 +1290,7 @@ function(
 			// Also if the input receive the focus and the parent div scrolls,
 			// in IE we should wait until the scroll ends
 			setTimeout(function () {
-				if (!this.bIsDestroyed) {
+				if (!this.bIsDestroyed && this.getDomRef()?.contains(document.activeElement)) {
 					this._setValueStateLinks([]);
 					this._attachValueStateLinkActions();
 					this._oValueStateMessage.open();
