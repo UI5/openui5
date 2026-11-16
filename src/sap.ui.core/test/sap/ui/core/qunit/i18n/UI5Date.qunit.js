@@ -23,13 +23,13 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("UI5Date.prototype: has all Date.prototype functions", function (assert) {
-		var aDateFunctions = Object.getOwnPropertyNames(Date.prototype),
-			aUI5DateFunctions = Object.getOwnPropertyNames(UI5Date.prototype),
-			aMissingDateFunctions = aDateFunctions.filter(function (sMethod) {
-				// Not all browsers support the "toTemporalInstant" JSDate API yet.
-				// The tests are run in the latest browser versions though, thus we exclude this JSDate API.
-				return !aUI5DateFunctions.includes(sMethod) && sMethod !== "toTemporalInstant";
-			});
+		const aDateFunctions = Object.getOwnPropertyNames(Date.prototype);
+		const aUI5DateFunctions = Object.getOwnPropertyNames(UI5Date.prototype);
+		const aMissingDateFunctions = aDateFunctions.filter((sMethod) => {
+			// Not all browsers support the "toTemporalInstant" JSDate API yet.
+			// The tests are run in the latest browser versions though, thus we exclude this JSDate API.
+			return !aUI5DateFunctions.includes(sMethod) && sMethod !== "toTemporalInstant";
+		});
 
 		// code under test
 		assert.deepEqual(aMissingDateFunctions, []);
@@ -39,10 +39,10 @@ sap.ui.define([
 [ // UTC getter functions that delegate to the oDate property of the UI5Date instance
 	"getTime", "getUTCDate", "getUTCDay", "getUTCFullYear", "getUTCHours", "getUTCMilliseconds",
 	"getUTCMinutes", "getUTCMonth", "getUTCSeconds"
-].forEach(function (sMethod) {
+].forEach((sMethod) => {
 	QUnit.test(sMethod, function (assert) {
-		var oDate = {},
-			oUI5Date = {oDate: oDate};
+		const oDate = {};
+		const oUI5Date = {oDate: oDate};
 
 		oDate[sMethod] = function () {};
 
@@ -59,10 +59,10 @@ sap.ui.define([
 [ // UTC setter functions that delegate to the oDate property of the UI5Date instance
 	"setUTCDate", "setUTCFullYear", "setUTCHours", "setUTCMilliseconds", "setUTCMinutes",
 	"setUTCMonth", "setUTCSeconds"
-].forEach(function (sMethod) {
+].forEach((sMethod) => {
 	QUnit.test(sMethod, function (assert) {
-		var oDate = {},
-			oUI5Date = {oDate: oDate, oDateParts: "~cachedDateParts"};
+		const oDate = {};
+		const oUI5Date = {oDate: oDate, oDateParts: "~cachedDateParts"};
 
 		oDate[sMethod] = function () {};
 
@@ -82,10 +82,10 @@ sap.ui.define([
 	//*********************************************************************************************
 [ // Other functions that delegate to the oDate property of the UI5Date instance
 	"toGMTString", "toISOString", "toJSON", "toUTCString"
-].forEach(function (sMethod) {
+].forEach((sMethod) => {
 	QUnit.test(sMethod, function (assert) {
-		var oDate = {},
-			oUI5Date = {oDate: oDate};
+		const oDate = {};
+		const oUI5Date = {oDate: oDate};
 
 		oDate[sMethod] = function () {};
 
@@ -100,13 +100,12 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("toDateString: on invalid date", function (assert) {
-		var sResult,
-			oDate = new Date("invalid"), // no need to use UI5Date.getInstance
-			oDateSpy = this.spy(oDate, "toDateString"),
-			oUI5Date = {oDate: oDate};
+		const oDate = new Date("invalid"); // no need to use UI5Date.getInstance
+		const oDateSpy = this.spy(oDate, "toDateString");
+		const oUI5Date = {oDate: oDate};
 
 		// code under test
-		sResult = UI5Date.prototype.toDateString.call(oUI5Date);
+		const sResult = UI5Date.prototype.toDateString.call(oUI5Date);
 
 		assert.ok(oDateSpy.calledOnce);
 		assert.strictEqual(oDateSpy.firstCall.args.length, 0);
@@ -129,12 +128,12 @@ sap.ui.define([
 	{input: "2023-12-23T00:00", output: "Sat Dec 23 2023"},
 	{input: "+102023-12-23T00:00", output: "Sat Dec 23 102023"},
 	{input: "-102023-12-23T00:00", output: "Fri Dec 23 -102023"}
-].forEach(function (oFixture) {
+].forEach(({input, output}) => {
 	QUnit.test("toDateString", function (assert) {
-		var oUI5Date = new UI5Date([oFixture.input], "Pacific/Honolulu");
+		const oUI5Date = new UI5Date([input], "Pacific/Honolulu");
 
 		// code under test
-		assert.strictEqual(oUI5Date.toDateString(), oFixture.output);
+		assert.strictEqual(oUI5Date.toDateString(), output);
 	});
 });
 
@@ -160,26 +159,25 @@ sap.ui.define([
 	locale: "de-DE",
 	options: {timeZone: "Pacific/Honolulu"},
 	timezone: "Pacific/Fiji"
-}].forEach(function (oFixture, i) {
-	["toLocaleDateString", "toLocaleString", "toLocaleTimeString"].forEach(function (sMethod) {
+}].forEach(({constructorArguments, expectedOptions, locale, options, timezone}, i) => {
+	["toLocaleDateString", "toLocaleString", "toLocaleTimeString"].forEach((sMethod) => {
 	QUnit.test(sMethod + ": #" + i, function (assert) {
-		var oDateSpy, sResult,
-			oUI5Date = new UI5Date(oFixture.constructorArguments || [], oFixture.timezone);
+		const oUI5Date = new UI5Date(constructorArguments || [], timezone);
 
 		this.mock(Localization).expects("getLanguageTag")
 			.withExactArgs()
-			.exactly(oFixture.locale ? 0 : 1)
+			.exactly(locale ? 0 : 1)
 			.returns("en-US");
-		oDateSpy = this.spy(oUI5Date.oDate, sMethod);
+		const oDateSpy = this.spy(oUI5Date.oDate, sMethod);
 
 		// code under test
-		sResult = oUI5Date[sMethod](oFixture.locale, oFixture.options);
+		const sResult = oUI5Date[sMethod](locale, options);
 
 		assert.ok(oDateSpy.calledOnce);
 		assert.strictEqual(oDateSpy.firstCall.args.length, 2);
-		assert.strictEqual(oDateSpy.firstCall.args[0], oFixture.locale ? oFixture.locale : "en-US");
-		assert.notStrictEqual(oDateSpy.firstCall.args[1], oFixture.options, "options are cloned");
-		assert.deepEqual(oDateSpy.firstCall.args[1], oFixture.expectedOptions, "time zone added");
+		assert.strictEqual(oDateSpy.firstCall.args[0], locale ? locale : "en-US");
+		assert.notStrictEqual(oDateSpy.firstCall.args[1], options, "options are cloned");
+		assert.deepEqual(oDateSpy.firstCall.args[1], expectedOptions, "time zone added");
 		assert.strictEqual(oDateSpy.firstCall.returnValue, sResult);
 	});
 	});
@@ -187,13 +185,12 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("toString: on invalid date", function (assert) {
-		var sResult,
-			oDate = new Date("invalid"), // no need to use UI5Date.getInstance
-			oDateSpy = this.spy(oDate, "toString"),
-			oUI5Date = {oDate: oDate};
+		const oDate = new Date("invalid"); // no need to use UI5Date.getInstance
+		const oDateSpy = this.spy(oDate, "toString");
+		const oUI5Date = {oDate: oDate};
 
 		// code under test
-		sResult = UI5Date.prototype.toString.call(oUI5Date);
+		const sResult = UI5Date.prototype.toString.call(oUI5Date);
 
 		assert.ok(oDateSpy.calledOnce);
 		assert.strictEqual(oDateSpy.firstCall.args.length, 0);
@@ -202,7 +199,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("toString: on valid date", function (assert) {
-		var oUI5Date = new UI5Date(["2023-01-23T00:00:00.000"], "America/New_York");
+		const oUI5Date = new UI5Date(["2023-01-23T00:00:00.000"], "America/New_York");
 
 		this.mock(oUI5Date).expects("toDateString").withExactArgs().returns("~DateString");
 		this.mock(oUI5Date).expects("toTimeString").withExactArgs().returns("~TimeString");
@@ -213,13 +210,12 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("toTimeString: on invalid date", function (assert) {
-		var sResult,
-			oDate = new Date("invalid"), // no need to use UI5Date.getInstance
-			oDateSpy = this.spy(oDate, "toTimeString"),
-			oUI5Date = {oDate: oDate};
+		const oDate = new Date("invalid"); // no need to use UI5Date.getInstance
+		const oDateSpy = this.spy(oDate, "toTimeString");
+		const oUI5Date = {oDate: oDate};
 
 		// code under test
-		sResult = UI5Date.prototype.toTimeString.call(oUI5Date);
+		const sResult = UI5Date.prototype.toTimeString.call(oUI5Date);
 
 		assert.ok(oDateSpy.calledOnce);
 		assert.strictEqual(oDateSpy.firstCall.args.length, 0);
@@ -235,18 +231,18 @@ sap.ui.define([
 	{input: "2023-10-23T11:22:33.000", timezone: "Asia/Calcutta", output: "11:22:33 GMT+0530"},
 	{input: "2023-10-23T11:22:33.000", timezone: "Asia/Kathmandu", output: "11:22:33 GMT+0545"},
 	{input: "2023-10-23T00:00:00.000", timezone: "Pacific/Fiji", output: "00:00:00 GMT+1200"}
-].forEach(function (oFixture) {
+].forEach(({input, timezone, output}) => {
 	QUnit.test("toTimeString", function (assert) {
-		var oUI5Date = new UI5Date([oFixture.input], oFixture.timezone);
+		const oUI5Date = new UI5Date([input], timezone);
 
 		// code under test
-		assert.strictEqual(oUI5Date.toTimeString(), oFixture.output);
+		assert.strictEqual(oUI5Date.toTimeString(), output);
 	});
 });
 
 	//*********************************************************************************************
 	QUnit.test("valueOf: (cannot be mocked)", function (assert) {
-		var oUI5Date = {oDate: new Date()}; // no need to use UI5Date.getInstance
+		const oUI5Date = {oDate: new Date()}; // no need to use UI5Date.getInstance
 
 		// code under test
 		assert.strictEqual(UI5Date.prototype.valueOf.call(oUI5Date), oUI5Date.oDate.valueOf());
@@ -260,7 +256,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("_getPart: return NaN for invalid dates", function (assert) {
-		var oUI5Date = {oDate: new Date("invalid")}; // no need to use UI5Date.getInstance
+		const oUI5Date = {oDate: new Date("invalid")}; // no need to use UI5Date.getInstance
 
 		this.mock(TimezoneUtils).expects("_getParts").never();
 
@@ -270,19 +266,19 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("_getPart", function (assert) {
-		var oDate = new Date(), // no need to use UI5Date.getInstance
-			oDateParts = {
-				day: "19",
-				era: "A",
-				fractionalSecond: "059",
-				hour: "13",
-				minute: "42",
-				month: "03",
-				second: "12",
-				weekday: "Sun",
-				year: "2023"
-			},
-			oUI5Date = {oDate: oDate, sTimezoneID: "~timezone"};
+		const oDate = new Date(); // no need to use UI5Date.getInstance
+		const oDateParts = {
+			day: "19",
+			era: "A",
+			fractionalSecond: "059",
+			hour: "13",
+			minute: "42",
+			month: "03",
+			second: "12",
+			weekday: "Sun",
+			year: "2023"
+		};
+		const oUI5Date = {oDate: oDate, sTimezoneID: "~timezone"};
 
 		assert.strictEqual(oUI5Date.oDateParts, undefined, "no date parts after creation");
 
@@ -320,23 +316,23 @@ sap.ui.define([
 	{weekday: "Thu", iValue: 4},
 	{weekday: "Fri", iValue: 5},
 	{weekday: "Sat", iValue: 6}
-].forEach(function (oFixture) {
-	QUnit.test("_getPart: weekday: " + oFixture.weekday, function (assert) {
-		var oDateParts = { // other parts are not relevant
-				weekday: oFixture.weekday
-			},
-			// no need to use UI5Date.getInstance
-			oUI5Date = {oDate: new Date(), oDateParts: oDateParts};
+].forEach(({weekday, iValue}) => {
+	QUnit.test("_getPart: weekday: " + weekday, function (assert) {
+		const oDateParts = { // other parts are not relevant
+			weekday
+		};
+		// no need to use UI5Date.getInstance
+		const oUI5Date = {oDate: new Date(), oDateParts: oDateParts};
 
 		// code under test
-		assert.strictEqual(UI5Date.prototype._getPart.call(oUI5Date, "weekday"), oFixture.iValue);
+		assert.strictEqual(UI5Date.prototype._getPart.call(oUI5Date, "weekday"), iValue);
 	});
 });
 
 	//*********************************************************************************************
 	QUnit.test("_setParts: invalid values", function (assert) {
-		var oUI5Date = {
-				setTime: function () {}
+		const oUI5Date = {
+				setTime() {}
 			};
 
 		this.mock(oUI5Date).expects("setTime").withExactArgs(NaN).returns(NaN);
@@ -348,10 +344,10 @@ sap.ui.define([
 	//*********************************************************************************************
 [
 	"year", "month", "day", "hour", "second", "minute", "second", "fractionalSecond"
-].forEach(function (sPart) {
+].forEach((sPart) => {
 	QUnit.test("_setParts: invalid part value: " + sPart, function (assert) {
-		var oUI5Date = {
-				setTime: function () {}
+		const oUI5Date = {
+				setTime() {}
 			};
 
 		this.mock(oUI5Date).expects("setTime").withExactArgs(NaN).returns("~NaN");
@@ -366,11 +362,11 @@ sap.ui.define([
 	//*********************************************************************************************
 [
 	"month", "day", "hour", "second", "minute", "second", "fractionalSecond"
-].forEach(function (sPart) {
+].forEach((sPart) => {
 	QUnit.test("_setParts: invalid date needs year to set parts: " + sPart, function (assert) {
-		var oUI5Date = {
+		const oUI5Date = {
 				oDate: new Date("invalid"), // no need to use UI5Date.getInstance
-				setTime: function () {}
+				setTime() {}
 			};
 
 		this.mock(oUI5Date).expects("setTime").withExactArgs(NaN).returns("~NaN");
@@ -406,17 +402,17 @@ sap.ui.define([
 		oExpectedParts: {day: "17", era: "A", fractionalSecond: "0", hour: "0", minute: "0",
 			month: "1", second: "0", year: "2023"}
 	}
-].forEach(function (oFixture, i) {
+].forEach(({aParts, aValues, oExpectedParts}, i) => {
 	QUnit.test("_setParts: starting with invalid date, #" + i, function (assert) {
-		var oUI5Date = {
-				oDate: new Date("invalid"), // no need to use UI5Date.getInstance
-				sTimezoneID: "~timezoneID",
-				setTime: function () {}
-			},
-			oNewDate = new Date(42); // no need to use UI5Date.getInstance
+		const oUI5Date = {
+			oDate: new Date("invalid"), // no need to use UI5Date.getInstance
+			sTimezoneID: "~timezoneID",
+			setTime() {}
+		};
+		const oNewDate = new Date(42); // no need to use UI5Date.getInstance
 
 		this.mock(TimezoneUtils).expects("_getDateFromParts")
-			.withExactArgs(oFixture.oExpectedParts)
+			.withExactArgs(oExpectedParts)
 			.returns(oNewDate);
 		this.mock(oNewDate).expects("getTime").exactly(2).withExactArgs().returns(42);
 		this.mock(TimezoneUtils).expects("calculateOffset")
@@ -426,15 +422,15 @@ sap.ui.define([
 
 		// code under test
 		assert.strictEqual(
-			UI5Date.prototype._setParts.call(oUI5Date, oFixture.aParts, oFixture.aValues),
+			UI5Date.prototype._setParts.call(oUI5Date, aParts, aValues),
 			"~timeInMs");
 	});
 });
 
 	//*********************************************************************************************
 	QUnit.test("_setParts: invalid date parts passed to _getDateFromParts", function (assert) {
-		var oUI5Date = {
-				setTime: function () {}
+		const oUI5Date = {
+				setTime() {}
 			};
 
 		this.mock(TimezoneUtils).expects("_getDateFromParts").never();
@@ -506,19 +502,19 @@ sap.ui.define([
 		oExpectedParts: {day: "25", era: "B", fractionalSecond: "899", hour: "13", minute: "45",
 			month: "11", second: "12", year: "25"}
 	}
-].forEach(function (oFixture, i) {
+].forEach(({aParts, aValues, oExpectedParts}, i) => {
 	QUnit.test("_setParts: merging existing date parts, #" + i, function (assert) {
-		var oUI5Date = {
-				oDate: new Date(123), // no need to use UI5Date.getInstance
-				oDateParts: {day: "25", era: "B", fractionalSecond: "345", hour: "21",
-					minute: "59", month: "11", second: "47", year: "25"},
-				sTimezoneID: "~timezoneID",
-				setTime: function () {}
-			},
-			oNewDate = new Date(42); // no need to use UI5Date.getInstance
+		const oUI5Date = {
+			oDate: new Date(123), // no need to use UI5Date.getInstance
+			oDateParts: {day: "25", era: "B", fractionalSecond: "345", hour: "21",
+				minute: "59", month: "11", second: "47", year: "25"},
+			sTimezoneID: "~timezoneID",
+			setTime() {}
+		};
+		const oNewDate = new Date(42); // no need to use UI5Date.getInstance
 
 		this.mock(TimezoneUtils).expects("_getDateFromParts")
-			.withExactArgs(oFixture.oExpectedParts)
+			.withExactArgs(oExpectedParts)
 			.returns(oNewDate);
 		this.mock(oNewDate).expects("getTime").exactly(2).withExactArgs().returns(42);
 		this.mock(TimezoneUtils).expects("calculateOffset")
@@ -528,26 +524,26 @@ sap.ui.define([
 
 		// code under test
 		assert.strictEqual(
-			UI5Date.prototype._setParts.call(oUI5Date, oFixture.aParts, oFixture.aValues),
+			UI5Date.prototype._setParts.call(oUI5Date, aParts, aValues),
 			"~timeInMs");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("_setParts: get date parts for valid date, #" + i, function (assert) {
-		var oDateParts = {day: "25", era: "B", fractionalSecond: "345", hour: "21",
-				minute: "59", month: "11", second: "47", year: "25"},
-			oUI5Date = {
-				oDate: new Date(123), // no need to use UI5Date.getInstance
-				sTimezoneID: "~timezoneID",
-				setTime: function () {}
-			},
-			oNewDate = new Date(42); // no need to use UI5Date.getInstance
+		const oDateParts = {day: "25", era: "B", fractionalSecond: "345", hour: "21",
+			minute: "59", month: "11", second: "47", year: "25"};
+		const oUI5Date = {
+			oDate: new Date(123), // no need to use UI5Date.getInstance
+			sTimezoneID: "~timezoneID",
+			setTime() {}
+		};
+		const oNewDate = new Date(42); // no need to use UI5Date.getInstance
 
 		this.mock(TimezoneUtils).expects("_getParts")
 			.withExactArgs(sinon.match.same(oUI5Date.oDate), "~timezoneID")
 			.returns(oDateParts);
 		this.mock(TimezoneUtils).expects("_getDateFromParts")
-			.withExactArgs(oFixture.oExpectedParts)
+			.withExactArgs(oExpectedParts)
 			.returns(oNewDate);
 		this.mock(oNewDate).expects("getTime").exactly(2).withExactArgs().returns(42);
 		this.mock(TimezoneUtils).expects("calculateOffset")
@@ -557,7 +553,7 @@ sap.ui.define([
 
 		// code under test
 		assert.strictEqual(
-			UI5Date.prototype._setParts.call(oUI5Date, oFixture.aParts, oFixture.aValues),
+			UI5Date.prototype._setParts.call(oUI5Date, aParts, aValues),
 			"~timeInMs");
 	});
 });
@@ -572,20 +568,20 @@ sap.ui.define([
 	{method: "getMinutes", partName: "minute"},
 	{method: "getMonth", partName: "month"},
 	{method: "getSeconds", partName: "second"}
-].forEach(function (oFixture) {
-	QUnit.test(oFixture.method, function (assert) {
-		var oUI5Date = {_getPart: function () {}};
+].forEach(({method, partName}) => {
+	QUnit.test(method, function (assert) {
+		const oUI5Date = {_getPart() {}};
 
-		this.mock(oUI5Date).expects("_getPart").withExactArgs(oFixture.partName).returns("~value");
+		this.mock(oUI5Date).expects("_getPart").withExactArgs(partName).returns("~value");
 
 		// code under test
-		assert.strictEqual(UI5Date.prototype[oFixture.method].call(oUI5Date), "~value");
+		assert.strictEqual(UI5Date.prototype[method].call(oUI5Date), "~value");
 	});
 });
 
 	//*********************************************************************************************
 	QUnit.test("getTimezoneOffset()", function (assert) {
-		var oUI5Date = {oDate: "~oDate", sTimezoneID: "~timezoneID"};
+		const oUI5Date = {oDate: "~oDate", sTimezoneID: "~timezoneID"};
 
 		this.mock(TimezoneUtils).expects("calculateOffset")
 			.withExactArgs("~oDate", "~timezoneID")
@@ -597,7 +593,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("getYear()", function (assert) {
-		var oUI5Date = {_getPart: function () {}};
+		const oUI5Date = {_getPart() {}};
 
 		this.mock(oUI5Date).expects("_getPart").withExactArgs("year").returns(2000);
 
@@ -608,10 +604,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setDate()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["day"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [21]);
 				return true;
 			}))
@@ -623,10 +619,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setFullYear()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["year", "month", "day"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [2023, 2, 21]);
 				return true;
 			}))
@@ -638,10 +634,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setHours()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["hour", "minute", "second", "fractionalSecond"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [21, 30, 21, 420]);
 				return true;
 			}))
@@ -653,10 +649,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setMilliseconds()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["fractionalSecond"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [420]);
 				return true;
 			}))
@@ -668,10 +664,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setMinutes()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["minute", "second", "fractionalSecond"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [10, 20, 420]);
 				return true;
 			}))
@@ -683,10 +679,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setMonth()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["month", "day"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [4, 2]);
 				return true;
 			}))
@@ -698,10 +694,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setSeconds()", function (assert) {
-		var oUI5Date = {_setParts: function () {}};
+		const oUI5Date = {_setParts() {}};
 
 		this.mock(oUI5Date).expects("_setParts").withExactArgs(["second", "fractionalSecond"],
-			sinon.match(function (oArguments) {
+			sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), [4, 2]);
 				return true;
 			}))
@@ -713,7 +709,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("setTime()", function (assert) {
-		var oUI5Date = {oDate: new Date(), oDateParts: "~dateParts"}; // no need to use UI5Date.getInstance
+		const oUI5Date = {oDate: new Date(), oDateParts: "~dateParts"}; // no need to use UI5Date.getInstance
 
 		this.mock(oUI5Date.oDate).expects("setTime").withExactArgs("~newValue").returns("~timestamp");
 
@@ -730,19 +726,19 @@ sap.ui.define([
 	{iYear : 9.9, iResultingYear : 1909},
 	{iYear : 99, iResultingYear : 1999},
 	{iYear : 100, iResultingYear : 100}
-].forEach(function (oFixture) {
-	QUnit.test("setYear(" + oFixture.iYear + ")", function (assert) {
-		var oUI5Date = {
-				_setParts : function () {
-			}},
-			oUI5DateMock = this.mock(oUI5Date);
+].forEach(({iYear, iResultingYear}) => {
+	QUnit.test("setYear(" + iYear + ")", function (assert) {
+		const oUI5Date = {
+			_setParts() {}
+		};
+		const oUI5DateMock = this.mock(oUI5Date);
 
-		oUI5DateMock.expects("_setParts").withExactArgs(["year"], [oFixture.iResultingYear])
+		oUI5DateMock.expects("_setParts").withExactArgs(["year"], [iResultingYear])
 			.returns("~TimeStamp");
 
 		// code under test
 		// ui5lint-disable-next-line no-deprecated-api
-		assert.strictEqual(UI5Date.prototype.setYear.call(oUI5Date, oFixture.iYear), "~TimeStamp");
+		assert.strictEqual(UI5Date.prototype.setYear.call(oUI5Date, iYear), "~TimeStamp");
 	});
 });
 
@@ -758,13 +754,12 @@ sap.ui.define([
 	[2011, 9, 6, 18, 45, 57, 931],
 	[2011, 9, 6, 18, 45, 57, 931, 1], // JavaScript Date supports only 7 arguments, anyhow pass all
 	["2011", "9", "6", "18", "45", "57", "931"]
-].forEach(function (aArguments) {
+].forEach((aArguments) => {
 	QUnit.test("_createDateInstance: " + aArguments.length + " argument(s)", function (assert) {
-		var oUI5Date,
-			oDateSpy = this.spy(globalThis, "Date");
+		const oDateSpy = this.spy(globalThis, "Date");
 
 		// code under test - no arguments
-		oUI5Date = UI5Date._createDateInstance(aArguments);
+		const oUI5Date = UI5Date._createDateInstance(aArguments);
 
 		assert.ok(oUI5Date instanceof Date);
 		assert.notOk(oUI5Date instanceof UI5Date);
@@ -779,15 +774,13 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("_createDateInstance: first argument is a Date instance", function (assert) {
-		var oUI5Date, oValueOfSpy,
-			oDate = new Date(), // no need to use UI5Date.getInstance
-			iValueOf = oDate.valueOf(),
-			oDateSpy = this.spy(globalThis, "Date");
-
-		oValueOfSpy = this.spy(oDate, "valueOf");
+		const oDate = new Date(); // no need to use UI5Date.getInstance
+		const iValueOf = oDate.valueOf();
+		const oDateSpy = this.spy(globalThis, "Date");
+		const oValueOfSpy = this.spy(oDate, "valueOf");
 
 		// code under test - first argument is a Date
-		oUI5Date = UI5Date._createDateInstance([oDate]);
+		const oUI5Date = UI5Date._createDateInstance([oDate]);
 
 		assert.ok(oValueOfSpy.calledOnce, "Date.valueOf() called");
 		assert.strictEqual(oValueOfSpy.firstCall.args.length, 0);
@@ -810,8 +803,8 @@ sap.ui.define([
 	[2011, 9, 6, 18, 45, 57, 931, 1],
 	["2011", "9", "6", "18", "45", "57", "931"],
 	[new Date()] // no need to use UI5Date.getInstance
-].forEach(function (aArguments) {
-	var sTitle = "getInstance: same time zone, " + aArguments.length + " argument(s)";
+].forEach((aArguments) => {
+	const sTitle = "getInstance: same time zone, " + aArguments.length + " argument(s)";
 	QUnit.test(sTitle, function (assert) {
 		this.mock(Localization).expects("getTimezone")
 			.withExactArgs()
@@ -821,7 +814,7 @@ sap.ui.define([
 			.returns("~Timezone");
 
 		this.mock(UI5Date).expects("_createDateInstance")
-			.withExactArgs(sinon.match(function (oArguments) {
+			.withExactArgs(sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), aArguments);
 				return true;
 			}))
@@ -834,20 +827,19 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("getInstance: different configured and local time zone", function (assert) {
-		var oUI5Date,
-			oMockedDate = {getTime() {}};
+		const oMockedDate = {getTime() {}};
 
 		this.mock(Localization).expects("getTimezone").withExactArgs().returns("~configuredTimezone");
 		this.mock(TimezoneUtils).expects("getLocalTimezone").withExactArgs().returns("~localTimezone");
 		this.mock(UI5Date).expects("_createDateInstance")
-			.withExactArgs(sinon.match(function (oArguments) {
+			.withExactArgs(sinon.match((oArguments) => {
 				assert.deepEqual(Array.from(oArguments), []);
 				return true;
 			}))
 			.returns(oMockedDate);
 
 		// code under test - no arguments
-		oUI5Date = UI5Date.getInstance();
+		const oUI5Date = UI5Date.getInstance();
 
 		assert.ok(oUI5Date instanceof UI5Date);
 		assert.ok(oUI5Date instanceof Date, "is also instance of Date");
@@ -864,7 +856,7 @@ sap.ui.define([
 		// hide properties as Date also does not have properties and module:sap/base/util/deepEqual
 		// compares the number of keys; Date and UI5Date with the same ms have to be equal
 		assert.deepEqual(Object.keys(oUI5Date), []);
-		assert.throws(function () { // time zone ID is read only
+		assert.throws(() => { // time zone ID is read only
 			oUI5Date.sTimezoneID = "foo";
 		}, TypeError);
 		oUI5Date.oDate = "~newDate";
@@ -881,11 +873,10 @@ sap.ui.define([
 	[2023, 0, 1, 3, 4],
 	[2023, 0, 1, 3, 4, 5],
 	[2023, 0, 1, 3, 4, 5, 6]
-].forEach(function (aTimestampParts, i) {
+].forEach((aTimestampParts, i) => {
 	QUnit.test("UI5Date: timestamp parts are in local time zone, #" + i, function (assert) {
-		var oExpectation, oUI5Date,
-			oJSDate = new Date(), // no need to use UI5Date.getInstance
-			oJSDateMock = this.mock(oJSDate);
+		const oJSDate = new Date(); // no need to use UI5Date.getInstance
+		const oJSDateMock = this.mock(oJSDate);
 
 		this.mock(UI5Date).expects("_createDateInstance")
 			.withExactArgs(sinon.match.same(aTimestampParts))
@@ -901,13 +892,13 @@ sap.ui.define([
 			// simulate no daylight saving time shift
 			.returns(new Date(oJSDate - /*2 hours = max time shift*/7200000).getTimezoneOffset());
 		oJSDateMock.expects("getTime").withExactArgs().exactly(2).returns(oJSDate.valueOf());
-		oExpectation = this.mock(UI5Date.prototype).expects("_setParts")
+		const oExpectation = this.mock(UI5Date.prototype).expects("_setParts")
 			.withExactArgs(aAllParts,
 				["~fullYear", "~month", "~date", "~hours", "~minutes", "~seconds", "~milliseconds"])
 			.returns("~notRelevant");
 
 		// code under test
-		oUI5Date = new UI5Date(aTimestampParts, "Pacific/Honolulu");
+		const oUI5Date = new UI5Date(aTimestampParts, "Pacific/Honolulu");
 
 		assert.strictEqual(oExpectation.thisValues[0], oUI5Date);
 	});
@@ -935,14 +926,14 @@ sap.ui.define([
 }, {
 	aDateParts: ["2023-2-3"],
 	aPartsToSet:["~fullYear", 1, 3, 0, 0, "~seconds", "~milliseconds"]
-}].forEach((oFixture, i) => {
+}].forEach(({aDateParts, aPartsToSet}, i) => {
 	const sTitle = "UI5Date: timestamp parts in local time zone; DST switch in local time zone to DST time -> fix it, #"
 		+ i;
 	QUnit.test(sTitle, function (assert) {
 		const oJSDate = new Date(); // no need to use UI5Date.getInstance
 		const oJSDateMock = this.mock(oJSDate);
 
-		this.mock(UI5Date).expects("_createDateInstance").withExactArgs(sinon.match.same(oFixture.aDateParts))
+		this.mock(UI5Date).expects("_createDateInstance").withExactArgs(sinon.match.same(aDateParts))
 			.returns(oJSDate);
 		oJSDateMock.expects("getFullYear").withExactArgs().returns("~fullYear");
 		oJSDateMock.expects("getMonth").withExactArgs().returns("~month");
@@ -956,11 +947,11 @@ sap.ui.define([
 			.returns(new Date(oJSDate - /*2 hours = max time shift*/7200000).getTimezoneOffset() - 1);
 		oJSDateMock.expects("getTime").withExactArgs().exactly(2).returns(oJSDate.valueOf());
 		const oExpectation = this.mock(UI5Date.prototype).expects("_setParts")
-			.withExactArgs(aAllParts, oFixture.aPartsToSet)
+			.withExactArgs(aAllParts, aPartsToSet)
 			.returns("~notRelevant");
 
 		// code under test
-		const oUI5Date = new UI5Date(oFixture.aDateParts, "Pacific/Honolulu");
+		const oUI5Date = new UI5Date(aDateParts, "Pacific/Honolulu");
 
 		assert.strictEqual(oExpectation.thisValues[0], oUI5Date);
 	});
@@ -1044,14 +1035,13 @@ sap.ui.define([
 [
 	"-122023T11:23", "+002023T11:23", "2023T11:23", "2023-07T11:23", "2023-07-03T11:23",
 	"2023-07-03T11:23:13", "2023-07-03T11:23:13.7", "Thu Jan 19 2023"
-].forEach(function (sLocalTimestamp) {
+].forEach((sLocalTimestamp) => {
 	QUnit.test("UI5Date: timestamp string is interpreted as a local timestamp", function (assert) {
-		var oExpectation, oUI5Date,
-			aArguments = [sLocalTimestamp],
-			// setting the local time to 2025-01-05 02:00 to simulate a time far away from DST switch
-			oClock = sinon.useFakeTimers({now: new Date(2025, 0, 5, 2)}),
-			oJSDate = new Date(), // no need to use UI5Date.getInstance
-			oJSDateMock = this.mock(oJSDate);
+		const aArguments = [sLocalTimestamp];
+		// setting the local time to 2025-01-05 02:00 to simulate a time far away from DST switch
+		const oClock = sinon.useFakeTimers({now: new Date(2025, 0, 5, 2)});
+		const oJSDate = new Date(); // no need to use UI5Date.getInstance
+		const oJSDateMock = this.mock(oJSDate);
 
 		this.mock(UI5Date).expects("_createDateInstance")
 			.withExactArgs(sinon.match.same(aArguments))
@@ -1063,13 +1053,13 @@ sap.ui.define([
 		oJSDateMock.expects("getMinutes").withExactArgs().returns("~minutes");
 		oJSDateMock.expects("getSeconds").withExactArgs().returns("~seconds");
 		oJSDateMock.expects("getMilliseconds").withExactArgs().returns("~milliseconds");
-		oExpectation = this.mock(UI5Date.prototype).expects("_setParts")
+		const oExpectation = this.mock(UI5Date.prototype).expects("_setParts")
 			.withExactArgs(aAllParts,
 				["~fullYear", "~month", "~date", "~hours", "~minutes", "~seconds", "~milliseconds"])
 			.returns("~notRelevant");
 
 		// code under test
-		oUI5Date = new UI5Date(aArguments, "Pacific/Honolulu");
+		const oUI5Date = new UI5Date(aArguments, "Pacific/Honolulu");
 
 		assert.strictEqual(oExpectation.thisValues[0], oUI5Date);
 
@@ -1089,11 +1079,11 @@ sap.ui.define([
 	"+002023-03-05T13:48:08Z", "+002023-03-05T13:48:08+0100", "+002023-03-05T13:48:08.123Z",
 	"+002023-03-05T13:48:08.123+0100", "+002023-03-05T13:48:08.123-02:00",
 	"Fri, 20 Jan 2023 09:44:22 GMT", "Fri, 20 Jan 2023 09:44:22 GMT+01:00"
-].forEach(function (sLocalTimestamp) {
+].forEach((sLocalTimestamp) => {
 	QUnit.test("UI5Date: timestamp string is interpreted as a UTC timestamp", function () {
-		var aArguments = [sLocalTimestamp],
-			oJSDate = new Date(), // no need to use UI5Date.getInstance
-			oJSDateMock = this.mock(oJSDate);
+		const aArguments = [sLocalTimestamp];
+		const oJSDate = new Date(); // no need to use UI5Date.getInstance
+		const oJSDateMock = this.mock(oJSDate);
 
 		this.mock(UI5Date).expects("_createDateInstance")
 			.withExactArgs(sinon.match.same(aArguments))
@@ -1115,9 +1105,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("UI5Date: 1 numeric argument", function () {
-		var aArguments = [2023], // interpreted as timestamp
-			oJSDate = new Date(), // no need to use UI5Date.getInstance
-			oJSDateMock = this.mock(oJSDate);
+		const aArguments = [2023]; // interpreted as timestamp
+		const oJSDate = new Date(); // no need to use UI5Date.getInstance
+		const oJSDateMock = this.mock(oJSDate);
 
 		this.mock(UI5Date).expects("_createDateInstance")
 			.withExactArgs(sinon.match.same(aArguments))
@@ -1159,23 +1149,22 @@ sap.ui.define([
 	{aDate: [2023, 8, 3], expectedDate: 3, expectedHours: 0, expectedMinutes: 0},
 	// to Standard time switch in America/Santiago 07.04.2024 00:00 GMT-3 -> 06.04.2024 23:00 GMT-2
 	{aDate: [2024, 3, 7], expectedDate: 7, expectedHours: 0, expectedMinutes: 0}
-].forEach((oFixture, i) => {
+].forEach(({aDate, expectedDate, expectedHours, expectedMinutes}, i) => {
 	QUnit.test("UI5Date: no timeshift if timestamp doesn't exist in local time zone (DST), # " + i, function (assert) {
 		// code under test
-		const oResult = new UI5Date(oFixture.aDate, "Pacific/Kiritimati");
+		const oResult = new UI5Date(aDate, "Pacific/Kiritimati");
 
-		assert.strictEqual(oResult.getDate(), oFixture.expectedDate, "Date");
-		assert.strictEqual(oResult.getHours(), oFixture.expectedHours, "Hours");
-		assert.strictEqual(oResult.getMinutes(), oFixture.expectedMinutes, "Minutes");
+		assert.strictEqual(oResult.getDate(), expectedDate, "Date");
+		assert.strictEqual(oResult.getHours(), expectedHours, "Hours");
+		assert.strictEqual(oResult.getMinutes(), expectedMinutes, "Minutes");
 	});
 });
 
 	//*********************************************************************************************
 	QUnit.test("UI5Date: timestamp parts contain invalid values", function (assert) {
-		var oUI5Date,
-			aArguments = [2023, "foo"],
-			oJSDate = new Date("invalid"), // no need to use UI5Date.getInstance
-			oJSDateMock = this.mock(oJSDate);
+		const aArguments = [2023, "foo"];
+		const oJSDate = new Date("invalid"); // no need to use UI5Date.getInstance
+		const oJSDateMock = this.mock(oJSDate);
 
 		this.mock(UI5Date).expects("_createDateInstance")
 			.withExactArgs(sinon.match.same(aArguments))
@@ -1190,15 +1179,15 @@ sap.ui.define([
 		this.mock(UI5Date.prototype).expects("_setParts").never();
 
 		// code under test
-		oUI5Date = new UI5Date(aArguments, "Pacific/Honolulu");
+		const oUI5Date = new UI5Date(aArguments, "Pacific/Honolulu");
 
 		assert.ok(isNaN(oUI5Date));
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Integrative Tests", function (assert) {
-		var oDate,
-			i = 0;
+		let oDate;
+		let i = 0;
 
 		function checkUTC(oUI5Date, iYear, iMonth, iDate, iHours, iMinutes, iSeconds, iMilliseconds,
 				bSkipIfNaN) {
@@ -1379,9 +1368,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("checkDate", function (assert) {
-		var oDate = new Date(), // no need to use UI5Date.getInstance
-			oLocalizationMock = this.mock(Localization),
-			oTimezoneUtilsMock = this.mock(TimezoneUtils);
+		const oDate = new Date(); // no need to use UI5Date.getInstance
+		const oLocalizationMock = this.mock(Localization);
+		const oTimezoneUtilsMock = this.mock(TimezoneUtils);
 
 		// code under test
 		UI5Date.checkDate(new UI5Date([], "Europe/Berlin"));
@@ -1390,7 +1379,7 @@ sap.ui.define([
 		oTimezoneUtilsMock.expects("getLocalTimezone").withExactArgs().returns("~localTimezone");
 
 		// code under test
-		assert.throws(function () {
+		assert.throws(() => {
 			UI5Date.checkDate(oDate);
 		}, new Error("Configured time zone requires the parameter 'oDate' to be an instance of "
 			+ "sap.ui.core.date.UI5Date"));
@@ -1402,14 +1391,14 @@ sap.ui.define([
 		UI5Date.checkDate(oDate);
 
 		// code under test
-		assert.throws(function () {
+		assert.throws(() => {
 			UI5Date.checkDate(new Date("invalid")); // no need to use UI5Date.getInstance
 		}, new Error("The given Date is not valid"));
 	});
 
 	//*********************************************************************************************
 	QUnit.test("clone", function (assert) {
-		var oUI5Date = new UI5Date([], "Europe/Berlin");
+		const oUI5Date = new UI5Date([], "Europe/Berlin");
 
 		this.mock(UI5Date).expects("getInstance").withExactArgs(oUI5Date).returns("~clone");
 
@@ -1497,17 +1486,16 @@ sap.ui.define([
 	sTimezone: "Pacific/Chatham",
 	toDST: {aDate: [2023, 8, 24, 2, 45], sResult: "2023-09-24T03:45"},
 	toStandard: {aDate: [2024, 3, 7, 3, 45], sResult: "2024-04-07T03:45", sAandBTime: "2024-04-07T02:45"}
-}].forEach((oFixture) => {
-	const sTimezone = oFixture.sTimezone;
+}].forEach(({sTimezone, toDST, toStandard}) => {
 	QUnit.test("Daylight saving time checks: " + sTimezone, function (assert) {
-		let oDate = new UI5Date(oFixture.toDST.aDate, sTimezone);
-		assert.strictEqual(toLocalDateString(oDate), oFixture.toDST.sResult, "to daylight saving time");
+		let oDate = new UI5Date(toDST.aDate, sTimezone);
+		assert.strictEqual(toLocalDateString(oDate), toDST.sResult, "to daylight saving time");
 
-		oDate = new UI5Date(oFixture.toStandard.aDate, sTimezone);
-		assert.strictEqual(toLocalDateString(oDate), oFixture.toStandard.sResult, "to standard time");
+		oDate = new UI5Date(toStandard.aDate, sTimezone);
+		assert.strictEqual(toLocalDateString(oDate), toStandard.sResult, "to standard time");
 
-		const sAandBTime = oFixture.toStandard.sAandBTime;
-		const iTimeshift = oFixture.toStandard.iTimeshift || 3600000;
+		const sAandBTime = toStandard.sAandBTime;
+		const iTimeshift = toStandard.iTimeshift || 3600000;
 		const iBTimestamp = oDate.getTime() - iTimeshift;
 		// b-time in standard time zone
 		assert.strictEqual(toLocalDateString(new UI5Date([iBTimestamp], sTimezone)), sAandBTime, "b-time");
