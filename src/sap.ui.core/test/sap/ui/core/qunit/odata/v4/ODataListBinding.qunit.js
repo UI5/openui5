@@ -8448,10 +8448,16 @@ sap.ui.define([
 [false, true].forEach(function (bHasSelect) {
 	[false, true].forEach(function (bHasGroupPaths) {
 		[false, true].forEach(function (bDataAggregation) {
-	const sTitle = "getQueryOptionsFromParameters: add group paths (& additionally) to $select"
+			[false, true].forEach(function (bHasSelectPaths) {
+	const sTitle = "getQueryOptionsFromParameters: add group & select paths to $select"
 		+ ", has $select = " + bHasSelect
 		+ ", has group paths = " + bHasGroupPaths
-		+ ", is data aggregation = " + bDataAggregation;
+		+ ", is data aggregation = " + bDataAggregation
+		+ ", has select paths = " + bHasSelectPaths;
+
+		if (bHasSelectPaths && !bDataAggregation) {
+			return;
+		}
 
 	QUnit.test(sTitle, function (assert) {
 		const oBinding = this.bindList("/EMPLOYEES");
@@ -8462,14 +8468,7 @@ sap.ui.define([
 		});
 		oBinding.mParameters = { // avoid errors in c'tor
 			// MUST be ignored according to _Helper.isDataAggregation()
-			$$aggregation : {
-				group : {
-					foo : {additionally : ["a", "b/c"]},
-					bar : {additionally : []},
-					baz : {},
-					qux : {additionally : ["x", "y", "z"]}
-				}
-			}
+			$$aggregation : "~$$aggregation~"
 		};
 		const aGroupPaths = Object.freeze(bHasGroupPaths ? ["~path~"] : []);
 		this.mock(oBinding).expects("getGroupPaths").withExactArgs().returns(aGroupPaths);
@@ -8483,17 +8482,17 @@ sap.ui.define([
 			.callsFake(addToSelect);
 		oHelperMock.expects("isDataAggregation")
 			.withExactArgs(sinon.match.same(oBinding.mParameters)).returns(bDataAggregation);
-		oHelperMock.expects("addToSelect").exactly(bDataAggregation ? 1 : 0)
-			.withExactArgs(sinon.match.object, ["a", "b/c"])
-			.callsFake(addToSelect);
-		oHelperMock.expects("addToSelect").exactly(bDataAggregation ? 1 : 0)
-			.withExactArgs(sinon.match.object, ["x", "y", "z"])
+		this.mock(_AggregationHelper).expects("getSelectPaths").exactly(bDataAggregation ? 1 : 0)
+			.withExactArgs("~$$aggregation~")
+			.returns(bHasSelectPaths ? ["a", "b/c", "x", "y", "z"] : undefined);
+		oHelperMock.expects("addToSelect").exactly(bHasSelectPaths ? 1 : 0)
+			.withExactArgs(sinon.match.object, ["a", "b/c", "x", "y", "z"])
 			.callsFake(addToSelect);
 
 		// code under test
 		const mResult = oBinding.getQueryOptionsFromParameters();
 
-		const aExpectedSelect = bDataAggregation ? ["a", "b/c", "x", "y", "z"] : [];
+		const aExpectedSelect = bHasSelectPaths ? ["a", "b/c", "x", "y", "z"] : [];
 		if (bHasGroupPaths) {
 			aExpectedSelect.unshift("~path~");
 		}
@@ -8505,6 +8504,7 @@ sap.ui.define([
 			...(aExpectedSelect.length && {$select : aExpectedSelect})
 		});
 	});
+			});
 		});
 	});
 });

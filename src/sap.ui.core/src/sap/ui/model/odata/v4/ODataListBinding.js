@@ -3592,6 +3592,9 @@ sap.ui.define([
 	ODataListBinding.prototype.getQueryOptionsFromParameters = function () {
 		let mQueryOptions;
 		const addToSelect = (aPaths) => {
+			if (!aPaths?.length) {
+				return;
+			}
 			if (!mQueryOptions) { // copy on write
 				mQueryOptions = {...this.mQueryOptions}; // shallow clone (as deep as needed)
 				// avoid that this.mQueryOptions.$select is modified
@@ -3600,19 +3603,11 @@ sap.ui.define([
 			_Helper.addToSelect(mQueryOptions, aPaths);
 		};
 
-		const aGroupPaths = this.getGroupPaths();
-		if (aGroupPaths.length) {
-			addToSelect(aGroupPaths);
-		}
+		addToSelect(this.getGroupPaths());
 
 		if (_Helper.isDataAggregation(this.mParameters)) {
 			if (this.oModel.bAutoExpandSelect) {
-				for (const sGroup in this.mParameters.$$aggregation.group) {
-					const oGroup = this.mParameters.$$aggregation.group[sGroup];
-					if (oGroup.additionally?.length) {
-						addToSelect(oGroup.additionally);
-					}
-				}
+				addToSelect(_AggregationHelper.getSelectPaths(this.mParameters.$$aggregation));
 			} else if (this.mQueryOptions.$expand || this.mQueryOptions.$select) {
 				throw new Error("Missing parameter autoExpandSelect");
 			}

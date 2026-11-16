@@ -21885,11 +21885,12 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	<Text id="role" text="{BusinessPartnerRole}"/>
 </Table>`;
 
+		// avoid that the metadata request disturbs the timing
+		await oModel.getMetaModel().requestObject("/");
+
 		this.expectChange("role", []);
 
 		await this.createView(assert, sView, oModel);
-		// avoid that the metadata request disturbs the timing
-		await oModel.getMetaModel().requestObject("/");
 
 		const oBinding = this.oView.byId("table").getBinding("items");
 
@@ -34224,29 +34225,29 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		const oListBinding = this.oModel.bindList("/SalesOrderList", null, null, [], {
 			$$aggregation : {
-				aggregate : {SalesAmount : {grandTotal : true, unit : "CurrencyCode"}},
+				aggregate : {GrossAmount : {grandTotal : true, unit : "CurrencyCode"}},
 				group : {SalesOrderID : {additionally : ["SO_2_BP/Address/City"]}}
 			}
 		});
 		const oResponse = {
 			value : [{
 				CurrencyCode : null,
-				SalesAmount : 0
+				GrossAmount : 0
 			}, {
 				UI5__count : "0"
 			}] // ... (don't care)
 		};
 
 		if (bAutoExpandSelect && bExpandAfterConcatSupported) {
-			this.expectRequest("SalesOrderList?$apply=concat(aggregate(SalesAmount,CurrencyCode)"
+			this.expectRequest("SalesOrderList?$apply=concat(aggregate(GrossAmount,CurrencyCode)"
 					+ ",concat(aggregate($count as UI5__count),top(99)))"
 					+ "&$expand=SO_2_BP($select=Address/City,BusinessPartnerID)"
-					+ "&$select=CurrencyCode,SO_2_BP,SalesAmount,SalesOrderID,UI5__count",
+					+ "&$select=CurrencyCode,GrossAmount,SalesOrderID,UI5__count",
 					oResponse);
 		} else {
-			this.expectRequest("SalesOrderList?$apply=concat(aggregate(SalesAmount,CurrencyCode)"
+			this.expectRequest("SalesOrderList?$apply=concat(aggregate(GrossAmount,CurrencyCode)"
 					+ ",groupby((SalesOrderID,SO_2_BP/Address/City)"
-						+ ",aggregate(SalesAmount,CurrencyCode))"
+						+ ",aggregate(GrossAmount,CurrencyCode))"
 					+ "/concat(aggregate($count as UI5__count),top(99)))", oResponse);
 		}
 
@@ -75373,6 +75374,81 @@ make root = ${bMakeRoot}`;
 	});
 
 	//*********************************************************************************************
+	// Scenario: Data Aggregation using minimal UI showing key properties only. Unaggregated data
+	// on leaf level, no visual grouping, grand total. A side effect for "*" needs to take all
+	// properties from $$aggregation into account (see $$applyWithSelect).
+	// JIRA: CPOUI5ODATAV4-3769
+	QUnit.test("Data Aggregation: side effects for $$applyWithSelect", async function (assert) {
+		const oModel = this.createSalesOrdersModel({autoExpandSelect : true}, {}, [],
+			/*bExpandAfterConcatSupported*/true);
+		const sView = `
+<Table id="table" items="{path : '/SalesOrderList',
+		parameters : {
+			$$aggregation : {
+				aggregate : {
+					GrossAmount : {grandTotal : true, unit : 'CurrencyCode'}
+				},
+				group : {
+					SalesOrderID : {additionally : ['Note']}
+				}
+			}
+		}}">
+	<Text id="salesOrderID" text="{SalesOrderID}"/>
+</Table>`;
+
+		this.expectRequest("SalesOrderList?$apply="
+				+ "concat(aggregate(GrossAmount,CurrencyCode)"
+					+ ",concat(aggregate($count as UI5__count),top(99)))"
+				+ "&$select=CurrencyCode,GrossAmount,Note,SalesOrderID,UI5__count", {
+				value : [
+					{CurrencyCode : "EUR", GrossAmount : "6"},
+					{UI5__count : "3", "UI5__count@odata.type" : "#Decimal"},
+					{CurrencyCode : "EUR", GrossAmount : "1", Note : "#26", SalesOrderID : "26"},
+					{CurrencyCode : "EUR", GrossAmount : "2", Note : "#25", SalesOrderID : "25"},
+					{CurrencyCode : "EUR", GrossAmount : "3", Note : "#24", SalesOrderID : "24"}
+				]
+			})
+			.expectChange("salesOrderID", [null, "26", "25", "24"]);
+
+		await this.createView(assert, sView, oModel);
+
+		const oListBinding = this.oView.byId("table").getBinding("items");
+
+		this.expectRequest("SalesOrderList"
+				+ "?$filter=SalesOrderID eq '24' or SalesOrderID eq '25' or SalesOrderID eq '26'"
+				+ "&$select=CurrencyCode,GrossAmount,Note,SalesOrderID"
+				+ "&$top=3", {
+				value : [
+					{CurrencyCode : "DEM", GrossAmount : "10", Note : "*26", SalesOrderID : "26"},
+					{CurrencyCode : "DEM", GrossAmount : "20", Note : "*25", SalesOrderID : "25"},
+					{CurrencyCode : "DEM", GrossAmount : "30", Note : "*24", SalesOrderID : "24"}
+				]
+			})
+			.expectRequest("SalesOrderList?$apply=aggregate(GrossAmount,CurrencyCode)", {
+				value : [{CurrencyCode : "DEM", GrossAmount : "60"}]
+			});
+
+		await Promise.all([
+			// code under test (JIRA: CPOUI5ODATAV4-3769)
+			oListBinding.getHeaderContext().requestSideEffects(["*"]),
+			this.waitForChanges(assert,
+				"side effects for *all* of $select (taking $$applyWithSelect into account)")
+		]);
+
+		const getLeanObject = (oContext) => {
+			return Object.fromEntries(
+				Object.entries(oContext.getObject())
+					.filter(([sProperty]) => !sProperty.includes("@"))); // drop annotations
+		};
+		assert.deepEqual(oListBinding.getCurrentContexts().map(getLeanObject), [
+			{CurrencyCode : "DEM", GrossAmount : "60"},
+			{CurrencyCode : "DEM", GrossAmount : "10", Note : "*26", SalesOrderID : "26"},
+			{CurrencyCode : "DEM", GrossAmount : "20", Note : "*25", SalesOrderID : "25"},
+			{CurrencyCode : "DEM", GrossAmount : "30", Note : "*24", SalesOrderID : "24"}
+		]);
+	});
+
+	//*********************************************************************************************
 	// Scenario: Data Aggregation using a relative ODLB w/ own cache; switch binding context via
 	// setContext with transient row present (which is effectively kept alive via selection). Switch
 	// back and expect that transient row has survived and further APIs work as expected.
@@ -75527,7 +75603,8 @@ make root = ${bMakeRoot}`;
 
 		this.expectRequest("SalesOrderList('42')/SO_2_SOITEM"
 				+ "?$filter=SalesOrderID eq '42' and ItemPosition eq '10'"
-				+ "&$select=GrossAmount,ItemPosition,NetAmount,SalesOrderID,TaxAmount", {
+				+ "&$select=CurrencyCode,GrossAmount,ItemPosition"
+					+ ",NetAmount,SalesOrderID,TaxAmount", {
 				value : [{CurrencyCode : "USD", GrossAmount : "G./.A", ItemPosition : "10",
 						NetAmount : "N/A", SalesOrderID : "42", TaxAmount : "251.99"}]
 			})
@@ -75540,7 +75617,8 @@ make root = ${bMakeRoot}`;
 		await Promise.all([
 			// code under test (JIRA: CPOUI5ODATAV4-3751)
 			oListBinding.getHeaderContext().requestSideEffects(["*"], "$auto"),
-			this.waitForChanges(assert, "side effects for *all* of $select")
+			this.waitForChanges(assert,
+				"side effects for *all* of $select (taking $$applyWithSelect into account)")
 		]);
 
 		assert.deepEqual(oListBinding.getCurrentContexts()[0].getObject(), {
