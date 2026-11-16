@@ -3724,7 +3724,7 @@ sap.ui.define([
 	 *   parameters depend on the model implementation, they should be documented with the
 	 *   <code>bindList</code> method of the corresponding model class or with the model specific
 	 *   subclass of <code>sap.ui.model.ListBinding</code>
-	 * @property {function({key: string}):sap.ui.base.ManagedObject} [groupHeaderFactory]
+	 * @property {function({key: any}):sap.ui.base.ManagedObject} [groupHeaderFactory]
 	 *   A factory function to generate custom group visualization (optional). It should return a
 	 *   control suitable to visualize a group header (e.g. a <code>sap.m.GroupHeaderListItem</code>
 	 *   for a <code>sap.m.List</code>).
