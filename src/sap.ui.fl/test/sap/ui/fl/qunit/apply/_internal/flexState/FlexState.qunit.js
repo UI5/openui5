@@ -1776,6 +1776,101 @@ sap.ui.define([
 				"then the content of the runtime persistence object is also updated"
 			);
 		});
+
+		QUnit.test("reorder updates preserve unrelated objects, instances, and runtime-only data", function(assert) {
+			const oSelector = FlexState.getFlexObjectsDataSelector();
+			const aInitialObjects = [...oSelector.get({ reference: sReference })];
+			const oFirstObject = aInitialObjects[0];
+			const oLastObject = aInitialObjects[2];
+			oFirstObject.setState(States.LifecycleState.PERSISTED);
+			oLastObject.setState(States.LifecycleState.PERSISTED);
+			const oRevertData = { index: 0 };
+			oFirstObject.setRevertData(oRevertData);
+			const oUpdateSpy = sandbox.spy(oSelector, "checkUpdate");
+			const oRuntimeOnlyData = FlexState.getRuntimeOnlyData(sReference);
+
+			FlexState.update(sReference, [{
+				type: "reorder",
+				flexObjectIds: [oLastObject.getId(), "notInRuntime", oFirstObject.getId(), oLastObject.getId()]
+			}]);
+
+			const aExpectedObjects = [...aInitialObjects];
+			aExpectedObjects[0] = oLastObject;
+			aExpectedObjects[2] = oFirstObject;
+			const aActualObjects = oSelector.get({ reference: sReference });
+			aActualObjects.forEach((oObject, iIndex) => {
+				assert.strictEqual(oObject, aExpectedObjects[iIndex], `object at position ${iIndex} is the expected existing instance`);
+			});
+			assert.strictEqual(oFirstObject.getRevertData(), oRevertData, "the revert data is preserved");
+			assert.ok(oFirstObject.isPersisted() && oLastObject.isPersisted(), "the lifecycle states are preserved");
+			assert.strictEqual(FlexState.getRuntimeOnlyData(sReference), oRuntimeOnlyData, "runtime-only data is retained");
+			assert.ok(oUpdateSpy.calledOnceWithExactly({ reference: sReference }), "all dependent selectors are invalidated");
+		});
+
+		QUnit.test("does not invalidate runtime selectors when the saved order is unchanged", function(assert) {
+			const oSelector = FlexState.getFlexObjectsDataSelector();
+			const aObjects = oSelector.get({ reference: sReference });
+			const oUpdateSpy = sandbox.spy(oSelector, "checkUpdate");
+			const oLoaderUpdateSpy = sandbox.spy(Loader, "updateCachedResponse");
+
+			FlexState.update(sReference, [{ type: "reorder", flexObjectIds: aObjects.map((oObject) => oObject.getId()) }]);
+			FlexState.update(sReference, [{ type: "reorder", flexObjectIds: [] }]);
+
+			assert.notOk(oUpdateSpy.called, "no unnecessary cache invalidation is triggered");
+			assert.notOk(oLoaderUpdateSpy.called, "the loader cache is unchanged");
+		});
+
+		QUnit.test("reorder updates also update the loader cache without losing unsaved changes", function(assert) {
+			const oSelector = FlexState.getFlexObjectsDataSelector();
+			// Reordering is category-local; initialUIChange5 belongs to comp.changes on this release.
+			const oLastObject = FlexObjectFactory.createUIChange({ id: "reorderUIChange" });
+			FlexState.addDirtyFlexObjects(sReference, [oLastObject], sComponentId);
+			FlexState.update(sReference, [{ type: "add", flexObject: oLastObject.convertToFileContent() }]);
+			oLastObject.setState(States.LifecycleState.PERSISTED);
+			const aInitialObjects = oSelector.get({ reference: sReference });
+			const oFirstObject = aInitialObjects.find((oObject) => oObject.getId() === "initialUIChange1");
+			const oDirtyExistingObject = aInitialObjects.find((oObject) => oObject.getId() === "initialUIChange2");
+			oDirtyExistingObject.setState(States.LifecycleState.PERSISTED);
+			oDirtyExistingObject.setContent({ local: "dirty" });
+			this.oUIChange.setContent({ local: "unsaved" }, true);
+			FlexState.addDirtyFlexObjects(sReference, [this.oUIChange], sComponentId);
+
+			FlexState.update(sReference, [{ type: "reorder", flexObjectIds: [oLastObject.getId(), oFirstObject.getId()] }]);
+
+			assert.deepEqual(Loader.getCachedFlexData(sReference).data.changes.changes.map((oChange) => oChange.fileName),
+				["reorderUIChange", "initialUIChange1"], "the loader cache reflects the saved order");
+			assert.ok(oSelector.get({ reference: sReference }).includes(this.oUIChange), "the unrelated unsaved instance remains");
+			assert.deepEqual(this.oUIChange.getContent(), { local: "unsaved" }, "the unsaved content is preserved");
+			assert.strictEqual(this.oUIChange.getState(), States.LifecycleState.NEW, "the unsaved lifecycle state is preserved");
+			assert.deepEqual(oDirtyExistingObject.getContent(), { local: "dirty" }, "unrelated edited content is preserved");
+			assert.strictEqual(oDirtyExistingObject.getState(), States.LifecycleState.UPDATED, "the edited object's state is preserved");
+		});
+
+		QUnit.test("does not publish runtime order when the loader cache update fails", function(assert) {
+			const oSelector = FlexState.getFlexObjectsDataSelector();
+			// Both reordered objects must belong to the same serialized change category.
+			const oLastObject = FlexObjectFactory.createUIChange({ id: "reorderUIChange" });
+			FlexState.addDirtyFlexObjects(sReference, [oLastObject], sComponentId);
+			FlexState.update(sReference, [{ type: "add", flexObject: oLastObject.convertToFileContent() }]);
+			oLastObject.setState(States.LifecycleState.PERSISTED);
+			const aInitialObjects = [...oSelector.get({ reference: sReference })];
+			const oUpdateSpy = sandbox.spy(oSelector, "checkUpdate");
+			const fnUpdateCachedResponse = Loader.updateCachedResponse;
+			const oLoaderUpdateStub = sandbox.stub(Loader, "updateCachedResponse")
+			.callsFake((...aArgs) => fnUpdateCachedResponse.apply(Loader, aArgs));
+			oLoaderUpdateStub.onFirstCall().throws(new Error("Loader cache update failed"));
+			assert.throws(() => FlexState.update(sReference, [{
+				type: "reorder", flexObjectIds: ["reorderUIChange", "initialUIChange1"]
+			}]), /Loader cache update failed/, "the cache error is propagated");
+			assert.deepEqual(oSelector.get({ reference: sReference }), aInitialObjects, "the runtime order is unchanged");
+			assert.notOk(oUpdateSpy.called, "runtime selectors are not invalidated before the cache update succeeds");
+
+			FlexState.update(sReference, [{ type: "reorder", flexObjectIds: ["reorderUIChange", "initialUIChange1"] }]);
+			assert.strictEqual(oLoaderUpdateStub.callCount, 2, "a retry still updates the loader cache");
+			assert.deepEqual(Loader.getCachedFlexData(sReference).data.changes.changes.map((oChange) => oChange.fileName),
+				["reorderUIChange", "initialUIChange1"], "the retry updates the stored order");
+			assert.ok(oUpdateSpy.calledOnce, "the successful retry invalidates runtime selectors");
+		});
 	});
 
 	QUnit.module("Lazy variants loaded", {

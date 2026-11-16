@@ -379,15 +379,53 @@ sap.ui.define([
 	};
 
 	/**
+	 * Returns flex objects in the requested order, keeping unrelated objects in their existing positions.
+	 * Unknown and duplicate IDs are ignored. Existing object instances are retained.
+	 *
+	 * @param {object[]} aFlexObjects - Flex objects or their file contents
+	 * @param {string[]} aOrderedIds - IDs in the requested replay order
+	 * @param {function} [fnGetId] - Returns the ID of an object; defaults to its fileName
+	 * @returns {object[]} Reordered array, or the original array if the order is unchanged
+	 * @since 1.156
+	 * @private
+	 * @ui5-restricted sap.ui.fl
+	 */
+	StorageUtils.reorderFlexObjects = function(aFlexObjects, aOrderedIds, fnGetId = (oObject) => oObject.fileName) {
+		if (aFlexObjects.length < 2 || aOrderedIds.length < 2) {
+			return aFlexObjects;
+		}
+		const mObjectsById = new Map(aFlexObjects.map((oObject) => [fnGetId(oObject), oObject]));
+		const oOrderedObjects = new Set(aOrderedIds.map((sId) => mObjectsById.get(sId)).filter(Boolean));
+		const aOrderedObjects = [...oOrderedObjects];
+		let iOrderedIndex = 0;
+		const aReorderedObjects = aFlexObjects.map((oObject) => (
+			oOrderedObjects.has(oObject) ? aOrderedObjects[iOrderedIndex++] : oObject
+		));
+		// Preserve array identity so callers can detect whether the order changed.
+		return aReorderedObjects.some((oObject, iIndex) => oObject !== aFlexObjects[iIndex]) ? aReorderedObjects : aFlexObjects;
+	};
+
+	/**
 	 * Updates the storage response with the provided updates by directly mutating the given response.
 	 *
 	 * @param {object} oResponse - Storage response to apply the updates to.
 	 * @param {sap.ui.fl.apply._internal.flexState.dataSelector.UpdateInfo[]} aUpdates - The updates to apply to the storage response.
+	 * @returns {boolean} Whether a reorder update changed the stored order
 	 */
 	StorageUtils.updateStorageResponse = function(oResponse, aUpdates) {
+		let bOrderChanged = false;
 		aUpdates.forEach((oUpdate) => {
 			if (oUpdate.type === "ui2") {
 				oResponse.changes.ui2personalization = oUpdate.newData;
+			} else if (oUpdate.type === "reorder") {
+				StorageUtils.getAllFlexObjectNamespaces().forEach((sKey) => {
+					const aObjects = oResponse.changes[sKey];
+					if (Array.isArray(aObjects)) {
+						const aReorderedObjects = StorageUtils.reorderFlexObjects(aObjects, oUpdate.flexObjectIds);
+						bOrderChanged ||= aReorderedObjects !== aObjects;
+						oResponse.changes[sKey] = aReorderedObjects;
+					}
+				});
 			} else {
 				const vPath = getChangeCategoryPath(oUpdate.flexObject);
 				const sFileName = oUpdate.flexObject.fileName;
@@ -406,6 +444,7 @@ sap.ui.define([
 				}
 			}
 		});
+		return bOrderChanged;
 	};
 
 	return StorageUtils;

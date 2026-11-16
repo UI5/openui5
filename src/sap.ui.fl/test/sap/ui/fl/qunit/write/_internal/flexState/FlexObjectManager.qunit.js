@@ -489,6 +489,152 @@ sap.ui.define([
 			sandbox.restore();
 		}
 	}, function() {
+		for (const bBackendCondensing of [true, false]) {
+			QUnit.test(`preserves condensed replay order in runtime state (backend condensing: ${bBackendCondensing})`, async function(assert) {
+				Settings.getInstanceOrUndef().setIsCondensingEnabled(bBackendCondensing);
+				const aCondensedChanges = [...this.aChanges].reverse();
+				this.oCondenserStub.resolves(aCondensedChanges);
+
+				await FlexObjectManager.saveFlexObjects({
+					selector: this.oAppComponent
+				});
+
+				const aStoredChanges = bBackendCondensing
+					? this.oStorageCondenseStub.firstCall.args[0].condensedChanges
+					: this.oStorageWriteStub.firstCall.args[0].flexObjects;
+				assert.deepEqual(
+					aStoredChanges.map((oChange) => oChange.getId?.() || oChange.fileName),
+					aCondensedChanges.map((oChange) => oChange.getId()),
+					"the backend receives the condensed replay order"
+				);
+				assert.deepEqual(
+					FlexState.getFlexObjectsDataSelector().get({ reference: sReference })
+					.filter((oChange) => this.aChanges.includes(oChange))
+					.map((oChange) => oChange.getId()),
+					aCondensedChanges.map((oChange) => oChange.getId()),
+					"the runtime state uses the same replay order without a reload"
+				);
+			});
+
+			QUnit.test(`does not emit a reorder update for a single saved object (backend condensing: ${bBackendCondensing})`, async function(assert) {
+				Settings.getInstanceOrUndef().setIsCondensingEnabled(bBackendCondensing);
+				const [oSavedChange, oUnsavedChange] = this.aChanges;
+				this.oCondenserStub.resolves([oSavedChange]);
+
+				await FlexObjectManager.saveFlexObjects({
+					selector: this.oAppComponent,
+					flexObjects: [oSavedChange]
+				});
+
+				assert.ok(this.oFlexStateUpdateSpy.calledOnce, "the cache update is applied once");
+				assert.deepEqual(this.oFlexStateUpdateSpy.firstCall.args[1], [{
+					type: "add", flexObject: oSavedChange.convertToFileContent()
+				}], "only the saved object's add update is emitted");
+				assert.strictEqual(oUnsavedChange.getState(), States.LifecycleState.NEW, "the unrelated change is still unsaved");
+			});
+		}
+
+		QUnit.test("preserves condensed runtime order when all changes are already persisted", async function(assert) {
+			this.aChanges.forEach((oChange) => oChange.setState(States.LifecycleState.PERSISTED));
+			const aCondensedChanges = [...this.aChanges].reverse();
+			this.oCondenserStub.resolves(aCondensedChanges);
+
+			await FlexObjectManager.saveFlexObjects({
+				selector: this.oAppComponent,
+				flexObjects: this.aChanges,
+				layer: Layer.CUSTOMER
+			});
+
+			assert.deepEqual(
+				FlexState.getFlexObjectsDataSelector().get({ reference: sReference }),
+				aCondensedChanges,
+				"the runtime order is updated even without add or update operations"
+			);
+		});
+
+		QUnit.test("does not reorder runtime state when skipUpdateCache is set", async function(assert) {
+			this.oCondenserStub.resolves([...this.aChanges].reverse());
+
+			await FlexObjectManager.saveFlexObjects({
+				selector: this.oAppComponent,
+				skipUpdateCache: true
+			});
+
+			assert.deepEqual(
+				FlexState.getFlexObjectsDataSelector().get({ reference: sReference }),
+				this.aChanges,
+				"the runtime order is left unchanged"
+			);
+		});
+
+		QUnit.test("does not reorder runtime state when saving fails", async function(assert) {
+			this.oCondenserStub.resolves([...this.aChanges].reverse());
+			this.oStorageCondenseStub.rejects(new Error("Save failed"));
+
+			assert.expect(2);
+			try {
+				await FlexObjectManager.saveFlexObjects({
+					selector: this.oAppComponent
+				});
+				assert.ok(false, "saving must reject");
+			} catch (oError) {
+				assert.strictEqual(oError.message, "Save failed", "the save error is propagated");
+			}
+
+			assert.deepEqual(
+				FlexState.getFlexObjectsDataSelector().get({ reference: sReference }),
+				this.aChanges,
+				"the runtime order is left unchanged"
+			);
+		});
+
+		[true, false].forEach(function(bBackendCondensing) {
+			QUnit.test(`waits for storage acknowledgment before reordering (backend condensing: ${bBackendCondensing})`, async function(assert) {
+				Settings.getInstanceOrUndef().setIsCondensingEnabled(bBackendCondensing);
+				const aCondensedChanges = [...this.aChanges].reverse();
+				this.oCondenserStub.resolves(aCondensedChanges);
+				let fnResolveStorage;
+				let fnStorageStarted;
+				const oStorageStarted = new Promise((resolve) => { fnStorageStarted = resolve; });
+				const oStorageResponse = new Promise((resolve) => { fnResolveStorage = resolve; });
+				const oStorageStub = bBackendCondensing ? this.oStorageCondenseStub : this.oStorageWriteStub;
+				oStorageStub.callsFake(() => {
+					fnStorageStarted();
+					return oStorageResponse;
+				});
+				const oSave = FlexObjectManager.saveFlexObjects({ selector: this.oAppComponent });
+				await oStorageStarted;
+				assert.notOk(this.oFlexStateUpdateSpy.called, "runtime order is not published while the storage request is pending");
+				assert.deepEqual(FlexState.getFlexObjectsDataSelector().get({ reference: sReference }), this.aChanges,
+					"the original order is retained before acknowledgment");
+				fnResolveStorage({ response: aCondensedChanges.map((oChange) => oChange.convertToFileContent()) });
+				await oSave;
+				assert.ok(this.oFlexStateUpdateSpy.calledOnce, "cache and runtime order are updated together after acknowledgment");
+				assert.deepEqual(this.oFlexStateUpdateSpy.firstCall.args[1].at(-1), {
+					type: "reorder",
+					flexObjectIds: aCondensedChanges.map((oChange) => oChange.getId())
+				}, "the saved order is included as an update type");
+				assert.deepEqual(FlexState.getFlexObjectsDataSelector().get({ reference: sReference }), aCondensedChanges,
+					"runtime order matches the acknowledged replay order");
+			});
+		});
+
+		QUnit.test("does not reorder runtime state when the cache update throws", async function(assert) {
+			this.oCondenserStub.resolves([...this.aChanges].reverse());
+			this.oFlexStateUpdateSpy.restore();
+			sandbox.stub(FlexState, "update").throws(new Error("Cache update failed"));
+			assert.expect(3);
+			try {
+				await FlexObjectManager.saveFlexObjects({ selector: this.oAppComponent });
+				assert.ok(false, "the cache update must reject");
+			} catch (oError) {
+				assert.strictEqual(oError.message, "Cache update failed", "the cache update error is propagated");
+			}
+			assert.ok(FlexState.update.calledOnce, "the cache update was attempted once");
+			assert.deepEqual(FlexState.getFlexObjectsDataSelector().get({ reference: sReference }), this.aChanges,
+				"runtime replay order is left unchanged");
+		});
+
 		QUnit.test("with draft handling and two changes that are not saved via condense and versioning is disabled", async function(assert) {
 			const aAdditionalChanges = UIChangeManager.addDirtyChanges(sReference, [
 				{
@@ -525,7 +671,11 @@ sap.ui.define([
 				assert.strictEqual(oChange.getState(), States.LifecycleState.PERSISTED, "the change is in the PERSISTED state");
 			});
 			assert.strictEqual(this.oFlexStateUpdateSpy.callCount, 1, "FlexState.updateStorageResponse was called once");
-			assert.strictEqual(this.oFlexStateUpdateSpy.firstCall.args[1].length, 4, "there are 4 updates");
+			const aCacheUpdates = this.oFlexStateUpdateSpy.firstCall.args[1];
+			assert.strictEqual(aCacheUpdates.filter((oUpdate) => oUpdate.type !== "reorder").length, 4, "there are 4 content updates");
+			assert.deepEqual(aCacheUpdates.at(-1), {
+				type: "reorder", flexObjectIds: this.aChanges.map((oChange) => oChange.getId())
+			}, "the saved replay order is part of the same cache update");
 			// checkUpdate is called for the initial addDirtyChanges, for the update of the saved changes
 			// and for the deletion of the additional changes
 			assert.strictEqual(this.oFlexObjectDSUpdateSpy.callCount, 4, "FlexObjectDataSelector.checkUpdate was called four times");
