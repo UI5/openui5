@@ -500,11 +500,12 @@ sap.ui.define([
 					"class": "sapUiOverlay sapMTableOverlay",
 					"role": "region",
 					"tabindex": "0",
+					"text": "\u00a0", // When the overlay is empty JAWS does not navigate to it in VPC Mode
 					"aria-labelledby": [
 						TableRenderer.getAriaLabelledBy(this),
 						TableRenderer.getAriaAnnouncement("TABLE_INVALID")
 					].join(" ").trimLeft()
-				}).text("\u00a0").appendTo(oDomRef); // When the overlay is empty JAWS does not navigate to it in VPC Mode
+				}).appendTo(oDomRef);
 			}
 			if (oDomRef.contains(document.activeElement)) {
 				this._bIgnoreFocusIn = true;
@@ -523,18 +524,14 @@ sap.ui.define([
 
 	Table.prototype._updateAriaStateForOverlay = function(bOverlay) {
 		const oDomRef = this.getDomRef();
-		const sOverlayId = this.getId() + "-overlay";
 		if (!oDomRef) {
 			return;
 		}
 
+		const sOverlayId = this.getId() + "-overlay";
 		[...oDomRef.children].forEach((oChild) => {
 			if (oChild.id !== sOverlayId) {
-				if (bOverlay) {
-					oChild.setAttribute("inert", "");
-				} else {
-					oChild.removeAttribute("inert");
-				}
+				oChild.toggleAttribute("inert", bOverlay);
 			}
 		});
 	};
