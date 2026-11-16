@@ -14,6 +14,7 @@ sap.ui.define([
 	"sap/ui/fl/apply/_internal/flexObjects/States",
 	"sap/ui/fl/changeHandler/MoveControls",
 	"sap/ui/fl/write/_internal/condenser/Condenser",
+	"sap/ui/fl/write/_internal/condenser/UIReconstruction",
 	"sap/ui/fl/write/api/LocalResetAPI",
 	"sap/ui/fl/Layer",
 	"sap/ui/thirdparty/sinon-4"
@@ -31,6 +32,7 @@ sap.ui.define([
 	States,
 	MoveControls,
 	Condenser,
+	UIReconstruction,
 	LocalResetAPI,
 	Layer,
 	sinon
@@ -1354,32 +1356,65 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.module("UI reconstruction verification", {
+		beforeEach() {
+			this.aCondenserInfos = [
+				{ classification: "create", affectedControl: "newColumn", index: 1 },
+				{ classification: "move", affectedControl: "column0", index: 2 }
+			].map((mChange, iIndex) => ({
+				classification: mChange.classification,
+				affectedControl: mChange.affectedControl,
+				sourceContainer: "table",
+				targetContainer: "table",
+				sourceAggregation: "columns",
+				targetAggregation: "columns",
+				change: FlexObjectFactory.createFromFileContent({
+					fileName: `verification_${iIndex}`,
+					changeType: `${mChange.classification}Column`,
+					content: { index: mChange.index },
+					layer: Layer.VENDOR
+				}),
+				getTargetIndex: (oChange) => oChange.getContent().index,
+				setTargetIndex: sandbox.spy((oChange, iTargetIndex) => oChange.setContent({ index: iTargetIndex })),
+				setIndexInRevertData: sandbox.spy()
+			}));
+			this.aCondenserInfos.forEach((oInfo) => {
+				oInfo.change.setState(States.LifecycleState.PERSISTED);
+				oInfo.change.condenserState = "select";
+			});
+		},
+		afterEach() {
+			sandbox.restore();
+		}
+	}, function() {
+		[
+			{ name: "adjusted simulation does not match", target: ["X1", "newColumn", "column0", "X2", "extraColumn"] },
+			{ name: "affected control is missing from target", target: ["X1", "newColumn", "X2"] },
+			{ name: "predecessor is missing from simulation", target: ["missingColumn", "newColumn", "column0", "X2"] }
+		].forEach((mScenario) => {
+			QUnit.test(`does not mutate changes when ${mScenario.name}`, function(assert) {
+				const mReconstructions = {
+					table: { columns: { initialUI: ["column0", "column1", "column2"], targetUI: mScenario.target } }
+				};
+				assert.throws(UIReconstruction.sortIndexRelatedChanges.bind(null, mReconstructions, this.aCondenserInfos),
+					/no correct sorting found/, "the invalid reconstruction is rejected");
+				for (const [iIndex, oInfo] of this.aCondenserInfos.entries()) {
+					assert.notOk(oInfo.setTargetIndex.called, "the target index setter was not called");
+					assert.strictEqual(oInfo.change.getContent().index, iIndex + 1, "the original target index is retained");
+					assert.strictEqual(oInfo.change.getState(), States.LifecycleState.PERSISTED, "the lifecycle state is retained");
+					assert.strictEqual(oInfo.change.condenserState, "select", "the condenser state is retained");
+					assert.strictEqual(oInfo.revertIndex, undefined, "failed simulation does not update revert data");
+				}
+			});
+		});
+	});
+
 	QUnit.module("Given a mdc Table", {
 		async before() {
 			// to avoid a timing issue this has to be stubbed before the Table is loaded
-			sandbox.stub(TableDelegate, "fetchProperties").resolves([
-				{
-					key: "column0",
-					label: "Column 0",
-					dataType: "String"
-				}, {
-					key: "column1",
-					label: "Column 1",
-					dataType: "String"
-				}, {
-					key: "column2",
-					label: "Column 2",
-					dataType: "String"
-				}, {
-					key: "column3",
-					label: "Column 3",
-					dataType: "String"
-				}, {
-					key: "column4",
-					label: "Column 4",
-					dataType: "String"
-				}
-			]);
+			sandbox.stub(TableDelegate, "fetchProperties").resolves(Array.from({ length: 14 }, function(_, iIndex) {
+				return { key: `column${iIndex}`, label: `Column ${iIndex}`, dataType: "String" };
+			}));
 			sandbox.stub(TableDelegate, "updateBindingInfo");
 			const oView = await XMLView.create({
 				viewName: "sap.ui.fl.testResources.condenser.MdcTable",
@@ -1414,6 +1449,58 @@ sap.ui.define([
 
 		QUnit.test("move columns within one container", async function(assert) {
 			await loadApplyCondenseChanges.call(this, "mdcMoveChanges_2.json", 5, 1, assert);
+		});
+
+		[
+			{ persisted: false, columnCount: 4 },
+			{ persisted: true, columnCount: 4 },
+			{ persisted: true, columnCount: 14 }
+		].forEach(function(mScenario) {
+			QUnit.test(`add and move ${mScenario.columnCount} columns with an unaffected predecessor (persisted: ${mScenario.persisted})`, async function(assert) {
+				const oTable = Element.getElementById("view--mdcTable");
+				const aChangeContents = [
+					{ changeType: "addColumn", key: "column3", index: 2 },
+					{ changeType: "moveColumn", key: "column0", index: 2 }
+				];
+				const aExpectedKeys = ["column1", "column3", "column0", "column2"];
+				for (let iIndex = 4; iIndex < mScenario.columnCount; iIndex++) {
+					aChangeContents.push({ changeType: "addColumn", key: `column${iIndex}`, index: iIndex });
+					aExpectedKeys.push(`column${iIndex}`);
+				}
+				if (mScenario.columnCount > 4) {
+					const sLastColumn = aExpectedKeys.pop();
+					aExpectedKeys.unshift(sLastColumn);
+					aChangeContents.push({ changeType: "moveColumn", key: sLastColumn, index: 0 });
+					aExpectedKeys.splice(aExpectedKeys.indexOf("column0"), 1);
+					aExpectedKeys.splice(6, 0, "column0");
+					aChangeContents.push({ changeType: "moveColumn", key: "column0", index: 6 });
+				}
+				this.aChanges = aChangeContents.map(function(mChange, iIndex) {
+					return FlexObjectFactory.createFromFileContent({
+						fileName: `id_replay_${iIndex}_${mChange.changeType}`,
+						changeType: mChange.changeType,
+						reference: "test",
+						content: { key: mChange.key, index: mChange.index },
+						selector: { id: oTable.getId(), idIsLocal: false },
+						layer: Layer.VENDOR
+					});
+				});
+				if (mScenario.persisted) {
+					setPersistedState(this.aChanges, this.aChanges.map((oChange, iIndex) => iIndex));
+				}
+				await applyChangeSequentially(this.aChanges);
+				assert.deepEqual(oTable.getColumns().map((oColumn) => oColumn.getPropertyKey()), aExpectedKeys, "the original changes produce the expected order");
+
+				this.aChanges = await Condenser.condense(oAppComponent, this.aChanges);
+				assert.strictEqual(this.aChanges.length, mScenario.columnCount - 2, "the necessary add and move changes remain");
+				await revertMultipleChanges(this.aChanges);
+				assert.deepEqual(oTable.getColumns().map((oColumn) => oColumn.getPropertyKey()), ["column0", "column1", "column2"], "condensed revert data restores the initial order");
+
+				// Reload the serialized changes, as when opening a saved variant in another tab.
+				this.aChanges = this.aChanges.map((oChange) => FlexObjectFactory.createFromFileContent(oChange.convertToFileContent()));
+				await applyChangeSequentially(this.aChanges);
+				assert.deepEqual(oTable.getColumns().map((oColumn) => oColumn.getPropertyKey()), aExpectedKeys, "replaying the saved changes preserves the column order");
+			});
 		});
 
 		// MDC Table only remove => 2 remove changes stay
