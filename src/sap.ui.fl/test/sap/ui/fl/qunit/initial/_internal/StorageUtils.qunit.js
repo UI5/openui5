@@ -527,6 +527,46 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.module("reorder storage updates", {}, function() {
+		QUnit.test("reorders each change category without moving unrelated definitions", function(assert) {
+			const oFirst = { fileName: "first" };
+			const oUnrelated = { fileName: "unrelated" };
+			const oLast = { fileName: "last" };
+			const oVariant = { fileName: "variant" };
+			const oResponse = {
+				changes: { ...Utils.getEmptyFlexDataResponse(), changes: [oFirst, oUnrelated, oLast], variants: [oVariant] }
+			};
+
+			const bChanged = Utils.updateStorageResponse(oResponse, [{
+				type: "reorder", flexObjectIds: ["last", "missing", "variant", "first", "last"]
+			}]);
+
+			assert.ok(bChanged, "the stored order changed");
+			assert.deepEqual(oResponse.changes.changes, [oLast, oUnrelated, oFirst], "unrelated definitions keep their position");
+			assert.strictEqual(oResponse.changes.changes[0], oLast, "the original definition is retained");
+			assert.deepEqual(oResponse.changes.variants, [oVariant], "other categories are retained");
+		});
+
+		QUnit.test("does not replace arrays when fewer than two requested IDs match", function(assert) {
+			const aChanges = [{ fileName: "first" }, { fileName: "second" }];
+			const oResponse = { changes: { ...Utils.getEmptyFlexDataResponse(), changes: aChanges } };
+			[["missing", "other"], ["second", "missing"]].forEach((aOrderedIds) => {
+				assert.notOk(Utils.updateStorageResponse(oResponse, [{ type: "reorder", flexObjectIds: aOrderedIds }]),
+					"zero or one matching ID is a no-op");
+				assert.strictEqual(oResponse.changes.changes, aChanges, "the array was not replaced");
+			});
+		});
+
+		QUnit.test("does not replace arrays for unchanged or empty orders", function(assert) {
+			const aChanges = [{ fileName: "first" }, { fileName: "second" }];
+			const oResponse = { changes: { ...Utils.getEmptyFlexDataResponse(), changes: aChanges } };
+			assert.notOk(Utils.updateStorageResponse(oResponse, [{ type: "reorder", flexObjectIds: ["first", "second"] }]),
+				"an unchanged order is a no-op");
+			assert.notOk(Utils.updateStorageResponse(oResponse, [{ type: "reorder", flexObjectIds: [] }]), "an empty order is a no-op");
+			assert.strictEqual(oResponse.changes.changes, aChanges, "the array was not replaced");
+		});
+	});
+
 	// ---------------------------------------------------------------------------------------------
 	// Contract guard for the UI5 Flexibility Support Chrome extension
 	// (repo: ui5-flexibility/ui5-flexibility-support-chrome-extension).

@@ -137,6 +137,18 @@ sap.ui.define([
 		return oCondenserInfo.classification === "destroy" ? -1 : oCondenserInfo.getTargetIndex(oCondenserInfo.change);
 	}
 
+	function updateCondenserChange(iIndex, oCondenserInfo) {
+		if (getTargetIndex(oCondenserInfo) !== iIndex) {
+			// Updating the content must preserve the lifecycle state used by the condenser.
+			const sOldState = oCondenserInfo.change.getState();
+			oCondenserInfo.setTargetIndex(oCondenserInfo.change, iIndex);
+			oCondenserInfo.change.setState(sOldState);
+			if (oCondenserInfo.change.isPersisted()) {
+				oCondenserInfo.change.condenserState = "update";
+			}
+		}
+	}
+
 	/**
 	 * Sort the array of changes in the ascending order.
 	 *
@@ -202,31 +214,62 @@ sap.ui.define([
 	}
 
 	/**
-	 * Simulates the set of changes and checks if the simulation is equal to the target state on given container.
+	 * Simulates the changes and verifies the target state on the given container.
+	 * Only after successful verification are adjusted indices and simulation results applied to the original changes.
 	 *
 	 * @param {string} sContainerKey - Selector ID of the container
 	 * @param {string} sAggregationName - Name of the aggregation
 	 * @param {string[]} aInitialUIElementIds - Array of the initial UI element IDs
 	 * @param {string[]} aTargetUIElementIds - Array of the target UI element IDs
 	 * @param {object[]} aCondenserInfos - Array of condenser info objects
+	 * @param {boolean} [bAdjustTargetIndices] - Whether to calculate target indices for sequential replay
 	 * @returns {boolean} <code>true</code> if the simulated and the target UI reconstructions are equal
 	 */
-	function isEqualReconstructedUI(sContainerKey, sAggregationName, aInitialUIElementIds, aTargetUIElementIds, aCondenserInfos) {
-		const mUISimulatedStates = {};
+	function simulateAndVerifyReconstructedUI(
+		sContainerKey, sAggregationName, aInitialUIElementIds, aTargetUIElementIds, aCondenserInfos, bAdjustTargetIndices
+	) {
+		const aSimulatedElements = Utils.initializeArrayWithPlaceholders(0, aInitialUIElementIds.length - 1);
+		// Isolate trial indices and simulation metadata until the reconstructed UI is verified.
+		const aSimulationInfos = aCondenserInfos.map((oCondenserInfo) => ({ ...oCondenserInfo }));
 
-		aCondenserInfos.forEach((oCondenserInfo) => {
-			mUISimulatedStates[sContainerKey] ||= {};
-			const mUIAggregationState = mUISimulatedStates[sContainerKey];
-			mUIAggregationState[sAggregationName] ||= Utils.initializeArrayWithPlaceholders(0, aInitialUIElementIds.length - 1);
+		for (const oCondenserInfo of aSimulationInfos) {
+			if (bAdjustTargetIndices && oCondenserInfo.classification !== CondenserClassification.Destroy) {
+				const iFinalIndex = aTargetUIElementIds.indexOf(oCondenserInfo.affectedControl);
+				if (iFinalIndex === -1) {
+					return false;
+				}
+				const sPreviousElement = aTargetUIElementIds[iFinalIndex - 1];
+				const iPreviousIndex = aSimulatedElements.indexOf(sPreviousElement);
+				if (iFinalIndex > 0 && iPreviousIndex === -1) {
+					return false;
+				}
+				let iTargetIndex = iFinalIndex === 0 ? 0 : iPreviousIndex + 1;
+				if (oCondenserInfo.classification === CondenserClassification.Move) {
+					const iInitialIndex = aInitialUIElementIds.indexOf(oCondenserInfo.affectedControl);
+					const iSourceIndex = aSimulatedElements.indexOf(Utils.PLACEHOLDER + iInitialIndex);
+					// A later move can remove an element before an already positioned predecessor.
+					// Its insertion index therefore refers to the aggregation after that removal.
+					if (iSourceIndex > -1 && iSourceIndex < iTargetIndex) {
+						iTargetIndex--;
+					}
+				}
+				oCondenserInfo.adjustedTargetIndex = iTargetIndex;
+				oCondenserInfo.getTargetIndex = () => iTargetIndex;
+			}
 
 			INDEX_RELATED[oCondenserInfo.classification].simulate(
-				mUIAggregationState[sAggregationName], oCondenserInfo, aInitialUIElementIds, sContainerKey
+				aSimulatedElements, oCondenserInfo, aInitialUIElementIds, sContainerKey
 			);
-		});
+		}
 
-		const aSortedUIElementIds = mUISimulatedStates[sContainerKey][sAggregationName];
-		if (isEqual(aTargetUIElementIds, aSortedUIElementIds)) {
-			aCondenserInfos.forEach((oCondenserInfo) => {
+		if (isEqual(aTargetUIElementIds, aSimulatedElements)) {
+			aSimulationInfos.forEach((oSimulationInfo, iIndex) => {
+				const oCondenserInfo = aCondenserInfos[iIndex];
+				if (oSimulationInfo.adjustedTargetIndex !== undefined) {
+					updateCondenserChange(oSimulationInfo.adjustedTargetIndex, oCondenserInfo);
+				}
+				oCondenserInfo.sameIndex = oSimulationInfo.sameIndex;
+				oCondenserInfo.revertIndex = oSimulationInfo.revertIndex;
 				if (oCondenserInfo.sameIndex) {
 					oCondenserInfo.change.condenserState = "delete";
 				}
@@ -245,20 +288,6 @@ sap.ui.define([
 	 * @param {Map} mUIReconstructions - Map of UI reconstructions
 	 */
 	function updateTargetIndex(mReducedChanges, mUIReconstructions) {
-		function updateCondenserChange(iIndex, oCondenserInfo) {
-			if (getTargetIndex(oCondenserInfo) !== iIndex && hasNoDependentChanges([oCondenserInfo], mUIReconstructions)) {
-				// setting the target index will most likely make the change dirty,
-				// but the condenser needs the current state of the change.
-				// so in this function the state should not change
-				const sOldState = oCondenserInfo.change.getState();
-				oCondenserInfo.setTargetIndex(oCondenserInfo.change, iIndex);
-				oCondenserInfo.change.setState(sOldState);
-				if (oCondenserInfo.change.isPersisted()) {
-					oCondenserInfo.change.condenserState = "update";
-				}
-			}
-		}
-
 		function adjustReconstructionMap(mUIStates, sContainerId, mUIAggregationState) {
 			mUIAggregationState[Utils.TARGET_UI].forEach((sTargetElementId, iIndex) => {
 				if (!Utils.isUnknown(sTargetElementId)) {
@@ -266,7 +295,11 @@ sap.ui.define([
 					const mAggregations = mTypes[Utils.INDEX_RELEVANT];
 					forEveryMapInMap(mAggregations, (mSubtypes, sAggregationName, aCondenserInfos, sSubtypeKey) => {
 						if (sSubtypeKey !== CondenserClassification.Destroy) {
-							aCondenserInfos.forEach(updateCondenserChange.bind(this, iIndex));
+							aCondenserInfos.forEach((oCondenserInfo) => {
+								if (hasNoDependentChanges([oCondenserInfo], mUIReconstructions)) {
+									updateCondenserChange(iIndex, oCondenserInfo);
+								}
+							});
 						}
 					});
 				}
@@ -339,7 +372,7 @@ sap.ui.define([
 	UIReconstruction.swapChanges = function(aSortedIndexRelatedChanges, aAllReducedChanges) {
 		const aIndexes = aSortedIndexRelatedChanges.map((oChange) => {
 			return aAllReducedChanges.indexOf(oChange);
-		}).sort();
+		}).sort((a, b) => a - b);
 		aSortedIndexRelatedChanges.forEach((oChange) => {
 			aAllReducedChanges[aIndexes.shift()] = oChange;
 		});
@@ -359,6 +392,14 @@ sap.ui.define([
 			const aTargetElementIds = mUIReconstructions[sContainerKey][sAggregationName][Utils.TARGET_UI];
 			const aInitialElementIds = mUIReconstructions[sContainerKey][sAggregationName][Utils.INITIAL_UI];
 			let bCorrectSortingFound = true;
+			const bMovesStayWithinAggregation = aCondenserInfos.every((oInfo) => {
+				const bIsMove = oInfo.classification === CondenserClassification.Move;
+				const bSameContainer = oInfo.sourceContainer === oInfo.targetContainer;
+				const bSameAggregation = oInfo.sourceAggregation === oInfo.targetAggregation;
+				return !bIsMove || (bSameContainer && bSameAggregation);
+			});
+			const bIndependentChangesWithinAggregation =
+				hasNoDependentChanges(aCondenserInfos, mContainers) && bMovesStayWithinAggregation;
 
 			if (
 				(containsNoPlaceholder(aTargetElementIds) || containsOnlyCreateChanges(aCondenserInfos))
@@ -370,8 +411,12 @@ sap.ui.define([
 				// exception: If there are changes depending on any of the newly created elements, the sorting needs to be kept as is,
 				// as we don't have a direct dependency between those changes. But by keeping the original sorting we make sure that
 				// the changes still work after condensing.
-				bCorrectSortingFound = isEqualReconstructedUI(sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos);
-			} else if (!isEqualReconstructedUI(sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos)) {
+				bCorrectSortingFound = simulateAndVerifyReconstructedUI(
+					sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos
+				);
+			} else if (!simulateAndVerifyReconstructedUI(
+				sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos
+			)) {
 				bCorrectSortingFound = false;
 				let iTimes = aCondenserInfos.length;
 				while (iTimes !== 0 && !bCorrectSortingFound) {
@@ -380,12 +425,26 @@ sap.ui.define([
 					// TODO implement intelligent / efficient sorting  -> smart sort
 					while (iNewIndex < aCondenserInfos.length && !bCorrectSortingFound) {
 						shiftElement(aCondenserInfos, iOldIndex, iNewIndex);
-						bCorrectSortingFound = isEqualReconstructedUI(sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos);
+						bCorrectSortingFound = simulateAndVerifyReconstructedUI(
+							sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos
+						);
 						iOldIndex++;
 						iNewIndex++;
 					}
 					iTimes--;
 				}
+			}
+
+			if (!bCorrectSortingFound && bIndependentChangesWithinAggregation) {
+				// Replay adds elements before later moves run, so final positions may differ from insertion indices.
+				// Example: [A, B, C] -> [B, X, A, C] requires creating X at 2, then moving A to 2,
+				// even though X's final index is 1.
+				// Keep the existing sorting where possible, and otherwise position each change
+				// after its predecessor in the target UI, accounting for a move's removal.
+				sortAscendingByTargetIndex(aCondenserInfos);
+				bCorrectSortingFound = simulateAndVerifyReconstructedUI(
+					sContainerKey, sAggregationName, aInitialElementIds, aTargetElementIds, aCondenserInfos, true
+				);
 			}
 
 			if (!bCorrectSortingFound) {
