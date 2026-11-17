@@ -3278,7 +3278,7 @@ sap.ui.define([
 	 * @property {int} responseStatus The HTTP status code of the response
 	 * @property {string} responseText The response text
 	 * @public
-	 * @since 1.139
+	 * @since 1.155
 	 */
 
 	/**
@@ -3291,7 +3291,7 @@ sap.ui.define([
 	 * @property {module:sap/base/util/SimpleResponse|Response} response The response object
 	 * @private
 	 * @ui5-restricted sap.insights, Work Zone
-	 * @since 1.139
+	 * @since 1.155
 	 */
 
 	/**
