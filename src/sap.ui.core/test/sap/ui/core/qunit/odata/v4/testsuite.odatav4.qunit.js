@@ -98,6 +98,10 @@ sap.ui.define(function () {
 			"OPA.DeepCreate" : {
 				module : ["sap/ui/core/sample/odata/v4/DeepCreate/Opa.qunit"]
 			},
+			"OPA.DisplayingCounts" : {
+				module : ["sap/ui/core/sample/odata/v4/DisplayingCounts/Opa.qunit"],
+				realOData : false // mock data only
+			},
 			"OPA.Draft" : {
 				module : ["sap/ui/core/sample/odata/v4/Draft/Opa.qunit"],
 				realOData : false // requires stable test data
