@@ -2795,7 +2795,7 @@ sap.ui.define([
 	 *
 	 * @enum {string}
 	 * @public
-	 * @since 1.121
+	 * @since 1.154
 	 */
 	thisLib.IconTabFilterInteractionMode = {
 
