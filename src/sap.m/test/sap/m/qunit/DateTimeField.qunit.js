@@ -8,8 +8,8 @@ sap.ui.define(
 
 			QUnit.module("displayFormat", function () {
 				QUnit.test("Given DateTimeField, when I set displayFormat", function (assert) {
-					var oSut = new DateTimeField({displayFormat: "medium"}),
-						oSpyUpdatePlaceholder = this.spy(oSut, "setPlaceholder");
+					const oSut = new DateTimeField({displayFormat: "medium"});
+					const oSpyUpdatePlaceholder = this.spy(oSut, "setPlaceholder");
 
 					// Act
 					oSut.setDisplayFormat("short");
@@ -24,8 +24,8 @@ sap.ui.define(
 
 			QUnit.test("onfocusin", async function (assert) {
 				// Arrange
-				var oDTF = new DateTimeField({valueState: "Error"}),
-					oSpy = this.spy(oDTF, "openValueStateMessage");
+				const oDTF = new DateTimeField({valueState: "Error"});
+				const oSpy = this.spy(oDTF, "openValueStateMessage");
 
 				oDTF.placeAt("qunit-fixture");
 				await nextUIUpdate();
@@ -46,7 +46,7 @@ sap.ui.define(
 		QUnit.module("Private API", function () {
 			QUnit.test("Given DateTimeField, when I call setPlaceholder", async function (assert) {
 				// Prepare
-				var oSut = new DateTimeField({displayFormat: "medium"});
+				const oSut = new DateTimeField({displayFormat: "medium"});
 
 				oSut.placeAt("qunit-fixture");
 				await nextUIUpdate();
@@ -63,9 +63,9 @@ sap.ui.define(
 				oSut.destroy();
 			});
 
-			QUnit.test("_getTextForPickerValueStateContent", function (assert) {
+			QUnit.test("_getTextForPickerValueStateContent", (assert) => {
 				// Arrange
-				var oDTF = new DateTimeField();
+				const oDTF = new DateTimeField();
 
 				// Assert
 				assert.strictEqual(oDTF._getTextForPickerValueStateContent(), "", "There is no text when there is no valueState");
@@ -86,9 +86,9 @@ sap.ui.define(
 				oDTF.destroy();
 			});
 
-			QUnit.test("value state text header visibility", function (assert) {
+			QUnit.test("value state text header visibility", (assert) => {
 				// Arrange
-				var oDTF = new DateTimeField({
+				const oDTF = new DateTimeField({
 					valueState: "None",
 					valueStateText: "Custom text"
 				});
@@ -102,9 +102,9 @@ sap.ui.define(
 				oDTF.destroy();
 			});
 
-			QUnit.test("Default semantic accessibility role is used", function(assert) {
+			QUnit.test("Default semantic accessibility role is used", (assert) => {
 				// Arrange
-				var oDTF = new DateTimeField();
+				const oDTF = new DateTimeField();
 
 				// Assert
 				assert.strictEqual(oDTF.getRenderer().getAriaRole() , "", "The role attribute is empty");
