@@ -15,7 +15,9 @@ sap.ui.define(["sap/ui/core/LayoutData", "sap/ui/base/ManagedObjectObserver", "s
 		 *
 		 * @class
 		 * Holds layout data for <code>sap.f.FlexibleColumnLayout</code>.
-		 * Allows LayoutData of type <code>sap.f.FlexibleColumnLayoutDataForDesktop</code> or <code>sap.f.FlexibleColumnLayoutDataForTablet</code>
+		 * Allows LayoutData of type <code>sap.f.FlexibleColumnLayoutDataForDesktop</code> (used when three columns fit) or <code>sap.f.FlexibleColumnLayoutDataForTablet</code> (used when two columns fit).
+		 *
+		 * Set it as <code>layoutData</code> of the <code>sap.f.FlexibleColumnLayout</code> itself, not of its pages.
 		 *
 		 *
 		 * @author SAP SE

@@ -14,7 +14,11 @@ sap.ui.define(['sap/ui/core/LayoutData'],
 		 * @param {object} [mSettings] Initial settings for the new element.
 		 *
 		 * @class
-		 * Holds layout data for columns of <code>sap.f.FlexibleColumnLayout</code> on tablet.
+		 * Holds layout data for columns of <code>sap.f.FlexibleColumnLayout</code> on tablet, used when two columns fit.
+		 * Set it in the <code>tabletLayoutData</code> aggregation of {@link sap.f.FlexibleColumnLayoutData}, which belongs in the <code>layoutData</code> of the <code>sap.f.FlexibleColumnLayout</code> itself.
+		 *
+		 * <b>Note:</b> A value that is not valid is ignored and the default distribution is used instead. A value is not valid if the percentages do not add up to 100,
+		 * a visible column would be narrower than 312px, or the distribution contradicts the layout (for example, "50/50/0" is not valid for layouts that expand the <code>Mid</code> column).
 		 *
 		 *
 		 * @author SAP SE
