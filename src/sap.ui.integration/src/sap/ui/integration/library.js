@@ -76,7 +76,7 @@ sap.ui.define([
 	 * Enumeration of possible card action types.
 	 *
 	 * @enum {string}
-	 * @since 1.64
+	 * @since 1.152
 	 * @public
 	 */
 	thisLib.CardActionType = {
@@ -95,7 +95,7 @@ sap.ui.define([
 		/**
 		 * Used for custom actions.
 		 * @public
-		 * @since 1.76
+		 * @since 1.152
 		 */
 		Custom: "Custom",
 

@@ -73,7 +73,7 @@ sap.ui.define([
 
 				/**
 				 * Limits the number of lines for the title.
-				 * @since 1.101
+				 * @since 1.152
 				 */
 				titleMaxLines: { type: "int", defaultValue: 3 },
 
@@ -84,7 +84,7 @@ sap.ui.define([
 
 				/**
 				 * Limits the number of lines for the subtitle.
-				 * @since 1.101
+				 * @since 1.152
 				 */
 				subtitleMaxLines: { type: "int", defaultValue: 2 },
 
@@ -95,33 +95,33 @@ sap.ui.define([
 
 				/**
 				 * Defines the shape of the icon.
-				 * @since 1.118
+				 * @since 1.152
 				 */
 				iconDisplayShape: { type: "sap.m.AvatarShape", defaultValue: AvatarShape.Circle },
 
 				/**
 				 * Defines the icon source.
-				 * @since 1.118
+				 * @since 1.152
 				 */
 				iconSrc: { type: "sap.ui.core.URI", defaultValue: "" },
 
 				/**
 				 * Defines the initials of the icon.
-				 * @since 1.118
+				 * @since 1.152
 				 */
 				iconInitials: { type: "string", defaultValue: "" },
 
 				/**
 				 * Defines an alt text for the avatar or icon.
 				 *
-				 * @since 1.118
+				 * @since 1.152
 				 */
 				iconAlt: { type: "string", defaultValue: "" },
 
 				/**
 				 * Defines a background color for the avatar or icon.
 				 *
-				 * @since 1.118
+				 * @since 1.152
 				 */
 				iconBackgroundColor: { type: "sap.m.AvatarColor", defaultValue: AvatarColor.Transparent },
 
@@ -137,7 +137,7 @@ sap.ui.define([
 				/**
 				 * Defines the size of the icon.
 				 *
-				 * @since 1.119
+				 * @since 1.152
 				 */
 				iconSize: { type: "sap.m.AvatarSize", defaultValue: AvatarSize.S },
 
@@ -184,7 +184,7 @@ sap.ui.define([
 
 				/**
 				 * The semantic color which represents the state of the main number indicator.
-				 * @since 1.64
+				 * @since 1.152
 				 */
 				state: { "type": "sap.m.ValueColor", group: "Appearance", defaultValue : "Neutral" },
 
@@ -203,7 +203,7 @@ sap.ui.define([
 
 				/**
 				 * Limits the number of lines for the details.
-				 * @since 1.101
+				 * @since 1.152
 				 */
 				detailsMaxLines: { type: "int", defaultValue: 1 },
 
@@ -228,7 +228,7 @@ sap.ui.define([
 
 				/**
 				 * Micro Chart
-				 * @since 1.124
+				 * @since 1.152
 				 */
 				microChart: {
 					type: "sap.ui.core.Control",

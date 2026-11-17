@@ -79,7 +79,7 @@ sap.ui.define([
 				 *
 				 * Will be shown as a relative time like "5 minutes ago".
 				 *
-				 * @since 1.89
+				 * @since 1.152
 				 */
 				dataTimestamp: { type: "string", defaultValue: ""},
 
@@ -122,7 +122,7 @@ sap.ui.define([
 
 				/**
 				 * Defines the type of text wrapping to be used inside the header. This applies to title, subtitle and details texts of the header.
-				 * @since 1.122
+				 * @since 1.152
 				 */
 				wrappingType : {type: "sap.m.WrappingType", group : "Appearance", defaultValue : WrappingType.Normal},
 
@@ -154,7 +154,7 @@ sap.ui.define([
 
 				/**
 				 * Info sections to be displayed in the header.
-				 * @since 1.136
+				 * @since 1.152
 				 */
 				infoSection: {type: "sap.ui.core.Control", multiple: true, singularName: "infoSection"},
 
@@ -165,7 +165,7 @@ sap.ui.define([
 
 				/**
 				 * Defines an additional content shown in the header's toolbar area, typically actions such as a close button or a menu.
-				 * @since 1.86
+				 * @since 1.152
 				 */
 				toolbar: { type: "sap.ui.core.Control", multiple: false },
 

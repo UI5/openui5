@@ -237,7 +237,7 @@ sap.ui.define([
 				 * Overrides the default values of the parameters, which are defined in the manifest.
 				 * The value is an object containing parameters in format <code>{parameterKey: parameterValue}</code>.
 				 *
-				 * @since 1.65
+				 * @since 1.152
 				 */
 				parameters: {
 					type: "object",
@@ -319,7 +319,7 @@ sap.ui.define([
 				 * 	}
 				 * ]
 				 * </pre>
-				 * @since 1.76
+				 * @since 1.152
 				 */
 				manifestChanges: {
 					type: "object[]",
@@ -516,7 +516,7 @@ sap.ui.define([
 				 * When an action is triggered in the card it can be handled on several places by "action" event handlers. In consecutive order those places are: <code>Extension</code>, <code>Card</code>, <code>Host</code>.
 				 * Each of them can prevent the next one to handle the action by calling <code>oEvent.preventDefault()</code>.
 				 *
-				 * @since 1.64
+				 * @since 1.152
 				 */
 				action: {
 					allowPreventDefault: true,
@@ -594,7 +594,7 @@ sap.ui.define([
 
 				/**
 				 * Fired when the manifest is loaded.
-				 * @since 1.72
+				 * @since 1.152
 				 * @public
 				 */
 				manifestReady: {},
@@ -611,7 +611,7 @@ sap.ui.define([
 				/**
 				 * Fired when the state of the card is changed.
 				 * For example - the card is ready, new page is selected, a filter is changed or data is refreshed.
-				 * @since 1.107
+				 * @since 1.152
 				 * @public
 				 */
 				stateChanged: {}
@@ -1219,7 +1219,7 @@ sap.ui.define([
 	 * Causes all the controls within the Card
 	 * that support validation to validate their data.
 	 * @public
-	 * @since 1.106
+	 * @since 1.152
 	 * @returns {boolean} if all the controls validated successfully; otherwise, false
 	 */
 	Card.prototype.validateControls = function () {
@@ -1382,7 +1382,7 @@ sap.ui.define([
 	 * The card is ready when all of its content, header, filters and data are loaded and rendered.
 	 *
 	 * @public
-	 * @since 1.65
+	 * @since 1.152
 	 * @returns {boolean} If the card is ready or not.
 	 */
 	Card.prototype.isReady = function () {
@@ -1393,7 +1393,7 @@ sap.ui.define([
 	 * Refreshes the card by re-applying the manifest settings and triggering all data requests.
 	 *
 	 * @public
-	 * @since 1.65
+	 * @since 1.152
 	 */
 	Card.prototype.refresh = function () {
 		if (this._getActualDataMode() === CardDataMode.Active) {
@@ -1769,7 +1769,7 @@ sap.ui.define([
 	 * <b>Note</b> Use this method when the manifest is ready. Check <code>manifestReady</code> event.
 	 *
 	 * @public
-	 * @since 1.77
+	 * @since 1.152
 	 * @param {string} sPath The path to return a value for.
 	 * @returns {any} The value at the specified path.
 	 */
@@ -1795,7 +1795,7 @@ sap.ui.define([
 	 * If context needs to be used from an extension, assign it to a parameter first.
 	 *
 	 * @public
-	 * @since 1.151
+	 * @since 1.152
 	 * @returns {string[]} An array of context paths found in the manifest
 	 * (for example, <code>["/sample/currentUser/id", "/sample/supplier/id/value"]</code>).
 	 * Returns an empty array if no context dependencies are found or if the manifest is not ready.
@@ -2667,7 +2667,7 @@ sap.ui.define([
 	 * Gets the instance of the <code>host</code> association.
 	 *
 	 * @public
-	 * @since 1.77
+	 * @since 1.152
 	 * @returns {sap.ui.integration.Host} The host object associated with this card.
 	 */
 	Card.prototype.getHostInstance = function () {
@@ -3089,7 +3089,7 @@ sap.ui.define([
 	 * }
 	 *
 	 * @public
-	 * @since 1.73
+	 * @since 1.152
 	 * @returns {Promise<object>} Promise resolves after the designtime configuration is loaded.
 	 */
 	Card.prototype.loadDesigntime = function () {
@@ -3392,7 +3392,7 @@ sap.ui.define([
 	 * </pre>
 	 *
 	 * @public
-	 * @since 1.84
+	 * @since 1.152
 	 * @param {object} oAction The settings of the action.
 	 * @param {sap.ui.integration.CardActionType} oAction.type The type of the action.
 	 * @param {object} [oAction.parameters] Additional parameters which will be used by the action handler to perform the action.

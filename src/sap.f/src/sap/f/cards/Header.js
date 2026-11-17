@@ -71,7 +71,7 @@ sap.ui.define([
 
 				/**
 				 * Limits the number of lines for the title.
-				 * @since 1.101
+				 * @since 1.152
 				 */
 				titleMaxLines: { type: "int", defaultValue: 3 },
 
@@ -82,7 +82,7 @@ sap.ui.define([
 
 				/**
 				 * Limits the number of lines for the subtitle.
-				 * @since 1.101
+				 * @since 1.152
 				 */
 				subtitleMaxLines: { type: "int", defaultValue: 2 },
 
@@ -109,14 +109,14 @@ sap.ui.define([
 				/**
 				 * Defines an alt text for the avatar or icon.
 				 *
-				 * @since 1.81
+				 * @since 1.152
 				 */
 				iconAlt: { type: "string", defaultValue: "" },
 
 				/**
 				 * Defines a background color for the avatar or icon.
 				 *
-				 * @since 1.83
+				 * @since 1.152
 				 */
 				iconBackgroundColor: { type: "sap.m.AvatarColor", defaultValue: AvatarColor.Transparent },
 
@@ -132,7 +132,7 @@ sap.ui.define([
 				/**
 				 * Defines the size of the icon.
 				 *
-				 * @since 1.119
+				 * @since 1.152
 				 */
 				iconSize: { type: "sap.m.AvatarSize", defaultValue: AvatarSize.S },
 

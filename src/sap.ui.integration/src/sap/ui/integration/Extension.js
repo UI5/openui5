@@ -47,7 +47,7 @@ sap.ui.define([
 
 				/**
 				 * The formatters that can be used in the manifest.
-				 * @since 1.79
+				 * @since 1.152
 				 */
 				formatters: {
 					type: "object"
@@ -61,7 +61,7 @@ sap.ui.define([
 				 * When an action is triggered in the card it can be handled on several places by "action" event handlers. In consecutive order those places are: <code>Extension</code>, <code>Card</code>, <code>Host</code>.
 				 * Each of them can prevent the next one to handle the action by calling <code>oEvent.preventDefault()</code>.
 				 *
-				 * @since 1.75
+				 * @since 1.152
 				 */
 				action: {
 
@@ -192,7 +192,7 @@ sap.ui.define([
 	 * The default implementation loads no dependencies and returns an already resolved promise.
 	 *
 	 * @public
-	 * @since 1.108
+	 * @since 1.152
 	 * @returns {Promise<any>} A promise which resolves when all dependencies of the extension are loaded.
 	 */
 	Extension.prototype.loadDependencies = function () {

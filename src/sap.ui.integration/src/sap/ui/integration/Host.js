@@ -82,7 +82,7 @@ sap.ui.define([
 					 * When an action is triggered in the card it can be handled on several places by "action" event handlers. In consecutive order those places are: <code>Extension</code>, <code>Card</code>, <code>Host</code>.
 					 * Each of them can prevent the next one to handle the action by calling <code>oEvent.preventDefault()</code>.
 					 *
-					 * @since 1.75
+					 * @since 1.152
 					 */
 					action: {
 
@@ -167,7 +167,7 @@ sap.ui.define([
 					/**
 					 * Fired when the state of a card is changed.
 					 * For example - the card is ready, new page is selected inside the card, a filter is changed or data is refreshed.
-					 * @since 1.107
+					 * @since 1.152
 					 */
 					cardStateChanged: {
 						parameters: {
@@ -181,7 +181,7 @@ sap.ui.define([
 					/**
 					 * Fired when the card is initially ready for the first time.
 					 * Will not be fired for consecutive refreshes or data changes.
-					 * @since 1.116
+					 * @since 1.152
 					 */
 					cardInitialized: {
 						parameters: {
@@ -345,7 +345,7 @@ sap.ui.define([
 		 *
 		 * @param {string} sPath The path to a context
 		 * @returns {Promise<null>} A promise which resolves with the value of this context.
-		 * @since 1.143
+		 * @since 1.152
 		 * @abstract
 		 * @public
 		 */
@@ -391,7 +391,7 @@ sap.ui.define([
 		 * The context information and texts should be translated as they appear in the design-time UI of the Card Editor.
 		 *
 		 * @returns {Promise<object>} A promise which contains the context structure.
-		 * @since 1.143
+		 * @since 1.152
 		 * @abstract
 		 * @public
 		 */
