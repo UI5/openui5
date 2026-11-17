@@ -2065,10 +2065,24 @@ sap.ui.define([
 
 
 	/**
+	 * This event is fired every time before the NavContainer hides this child control. In case of animated transitions this
+	 * event is fired before the transition starts.
+	 *
+	 * @name sap.m.NavContainerChild#beforeHide
+	 * @event
+	 * @param {sap.ui.base.Event} oControlEvent
+	 * @param {sap.ui.base.EventProvider} oControlEvent.getSource
+	 * @param {object} oControlEvent.getParameters
+	 * @param {jQuery.Event} oEvent The event object
+	 * @param {sap.ui.core.Control} oEvent.srcControl the NavContainer firing the event
+	 * @public
+	 */
+
+	/**
 	 * This event is fired every time when the NavContainer has made this child control invisible. In case of animated transitions this
 	 * event is fired after the transition finishes. This control is now no longer being displayed and not animated anymore.
 	 *
-	 * @name sap.m.NavContainerChild#beforeHide
+	 * @name sap.m.NavContainerChild#afterHide
 	 * @event
 	 * @param {sap.ui.base.Event} oControlEvent
 	 * @param {sap.ui.base.EventProvider} oControlEvent.getSource
