@@ -121,13 +121,6 @@ sap.ui.define([
 		Base.prototype.exit.apply(this, aArgs);
 	};
 
-	Adaptation.prototype.formatPublishVersionEnabled = function(bPublishVisible, sDisplayedVersion, bPublishVersionEnabled) {
-		return this.getExtension(
-			"versioning",
-			Versioning).formatPublishVersionEnabled(bPublishVisible, sDisplayedVersion, bPublishVersionEnabled
-		);
-	};
-
 	Adaptation.prototype.formatDiscardDraftVisible = function(sDisplayedVersion, bVersioningEnabled, bAdaptationMode) {
 		return this.getExtension("versioning", Versioning).formatDiscardDraftVisible(sDisplayedVersion, bVersioningEnabled, bAdaptationMode);
 	};
@@ -214,7 +207,6 @@ sap.ui.define([
 				discardDraft: this.eventHandler.bind(this, "DiscardDraft"),
 				showManageVersions: this.showManageVersions.bind(this),
 				formatDiscardDraftVisible: this.formatDiscardDraftVisible.bind(this),
-				formatPublishVersionEnabled: this.formatPublishVersionEnabled.bind(this),
 				modeChange: this.eventHandler.bind(this, "ModeChange"),
 				undo: this.eventHandler.bind(this, "Undo"),
 				redo: this.eventHandler.bind(this, "Redo"),

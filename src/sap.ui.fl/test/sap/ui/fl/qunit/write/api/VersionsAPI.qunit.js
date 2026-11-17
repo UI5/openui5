@@ -522,7 +522,8 @@ sap.ui.define([
 				getProperty() {
 					return sActiveVersion;
 				},
-				setProperty() {}
+				setProperty() {},
+				updatePublishVersionEnabled() {}
 			});
 
 			return VersionsAPI.loadVersionForApplication(mPropertyBag)

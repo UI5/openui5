@@ -58,16 +58,16 @@
 				visible="{= (${versions>/versioningEnabled} &amp;&amp; ${controls>/adaptationMode})}"
 				enabled="{versions>/activateEnabled}"
 				text="{i18n>TOL_ACTIVATE}"
-				tooltip="{i18n>TOL_ACTIVATE}"
+				tooltip="{i18n>TOL_ACTIVATE_DESCRIPTION}"
 			/>
 			<MenuItem
 				id="sapUiRta_publishVersion"
-				enabled="{parts: ['versions>/publishVersionVisible', 'versions>/displayedVersion', 'versions>/publishVersionEnabled'], formatter: '.formatPublishVersionEnabled'}"
+				enabled="{versions>/publishVersionEnabled}"
 				visible="{= (${versions>/versioningEnabled} &amp;&amp; ${controls>/adaptationMode} &amp;&amp; ${versions>/publishVersionVisible})}"
 				press=".publishVersion"
 				icon="sap-icon://shipping-status"
 				text="{i18n>TOL_PUBLISH_VERSION}"
-				tooltip="{i18n>TOL_PUBLISH_VERSION}"
+				tooltip="{i18n>TOL_PUBLISH_VERSION_DESCRIPTION}"
 			/>
 			<MenuItem
 				id="sapUiRta_showManageVersions"
@@ -75,7 +75,7 @@
 				enabled="{= ${versions>/versions}.length > 0}"
 				icon="sap-icon://dimension"
 				text="{i18n>TIT_MANAGE_VERSIONS}"
-				tooltip="{i18n>TIT_MANAGE_VERSIONS}"
+				tooltip="{i18n>TOL_MANAGE_VERSIONS_DESCRIPTION}"
 			/>
 		</Menu>
 	</MenuButton>

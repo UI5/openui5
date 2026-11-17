@@ -228,11 +228,6 @@ sap.ui.define([
 		return sText;
 	};
 
-	Versioning.prototype.formatPublishVersionEnabled = function(bPublishVisible, sDisplayedVersion, bPublishVersionEnabled) {
-		return bPublishVisible && bPublishVersionEnabled
-			&& sDisplayedVersion !== Version.Number.Draft && sDisplayedVersion !== Version.Number.Original;
-	};
-
 	Versioning.prototype.formatDiscardDraftVisible = function(sDisplayedVersion, bVersioningEnabled, bAdaptationMode) {
 		return sDisplayedVersion === Version.Number.Draft && bVersioningEnabled && bAdaptationMode;
 	};

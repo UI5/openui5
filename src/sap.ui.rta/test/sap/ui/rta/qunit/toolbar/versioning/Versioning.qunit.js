@@ -785,7 +785,7 @@ sap.ui.define([
 
 		const oPublishButton = this.oToolbar.getControl("publishVersion");
 		assert.strictEqual(oPublishButton.getVisible(), mProperties.bPublish, "the publish button is visible");
-		assert.strictEqual(oPublishButton.getEnabled(), !mProperties.bDraft && mProperties.bPublish, "the publish button is enabled");
+		assert.strictEqual(oPublishButton.getEnabled(), !!mProperties.bPublishEnabled, "the publish button is enabled");
 	}
 
 	QUnit.module("Formatting of direct Toolbar content", {
@@ -871,27 +871,28 @@ sap.ui.define([
 			});
 		});
 
-		QUnit.test("for activated version with publish", function(assert) {
-			this.oToolbar.getModel("versions").setProperty("/displayedVersion", "2");
+		QUnit.test("for a publishable version the publish button is enabled", function(assert) {
+			this.oToolbar.getModel("versions").setProperty("/displayedVersion", "1");
 			this.oToolbar.getModel("versions").setProperty("/publishVersionVisible", true);
 			this.oToolbar.getModel("versions").setProperty("/publishVersionEnabled", true);
 			checkFormatting.call(this, assert, {
-				versionText: this.oTextResources.getText("TIT_VERSION_1"),
+				versionText: VERSION_TITLE,
 				buttonType: ButtonType.Transparent,
-				bActiveStyleClass: false,
+				bActiveStyleClass: true,
 				bDraft: false,
-				bPublish: true
+				bPublish: true,
+				bPublishEnabled: true
 			});
 		});
 
 		QUnit.test("for an activated version that is already published, the publish button is disabled", function(assert) {
-			this.oToolbar.getModel("versions").setProperty("/displayedVersion", "2");
+			this.oToolbar.getModel("versions").setProperty("/displayedVersion", "1");
 			this.oToolbar.getModel("versions").setProperty("/publishVersionVisible", true);
-			// after the displayed version has been published, publishVersionEnabled is false
+			// publishVersionEnabled is maintained by the fl versions model; the button simply reflects it
 			this.oToolbar.getModel("versions").setProperty("/publishVersionEnabled", false);
 			const oPublishButton = this.oToolbar.getControl("publishVersion");
 			assert.strictEqual(oPublishButton.getVisible(), true, "the publish button is visible");
-			assert.strictEqual(oPublishButton.getEnabled(), false, "the publish button is disabled once the version is published");
+			assert.strictEqual(oPublishButton.getEnabled(), false, "the publish button is disabled when nothing is publishable");
 		});
 
 		QUnit.test("for draft with publish", function(assert) {

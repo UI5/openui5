@@ -400,7 +400,11 @@ sap.ui.define([
 		 * @param {sap.ui.fl.Layer} mPropertyBag.layer - Layer
 		 * @param {string} mPropertyBag.reference - Flex reference
 		 * @param {string} mPropertyBag.limit - Maximum number of required versions
-		 * @returns {Promise<sap.ui.fl.Version[]>} Promise resolving with a list of versions if available;
+		 * @returns {Promise<sap.ui.fl.Version[]|{versions: sap.ui.fl.Version[], hasUnpublishedContent: boolean}>}
+		 * Promise resolving with the loaded versions. Connectors talking to a backend that delivers additional
+		 * version information resolve with an object carrying the <code>versions</code> list and the
+		 * <code>hasUnpublishedContent</code> flag indicating unpublished content, such as version metadata changes
+		 * or Key User App Variants; other connectors resolve with a bare list of versions;
 		 * rejects if an error occurs or the layer does not support draft handling
 		 */
 		load(mPropertyBag) {
