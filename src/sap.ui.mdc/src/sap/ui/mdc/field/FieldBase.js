@@ -835,47 +835,44 @@ sap.ui.define([
 	FieldBase.prototype.onsapfocusleave = function(oEvent) {
 		_clearFocusTimer.call(this);
 		_clearLiveChangeTimer.call(this);
+
+		if (this.getCurrentContent().length > 1) {
+			_leaveMultipeControls.call(this); // complete field has ben left -> execute change of all inner controls
+		}
+
 		if (this._aAsyncChanges.length === 0 && !this._bPendingChange) {
 			this._bDirty = false; // as user might change value back to original one no change event might be fired
 		}
 	};
 
-	// fire change event only if unit and currency field are left
+	function _leaveMultipeControls() {
+
+		if (this._bPendingChange) {
+			const oValueHelp = _getValueHelp.call(this);
+			if (!(oValueHelp && _isFocused.call(oValueHelp))) {
+				const oPromise = _getAsyncPromise.call(this);
+
+				if (oPromise) {
+					_executeChange.call(this, undefined, undefined, undefined, oPromise);
+				} else {
+					_executeChange.call(this, this.getConditions(), !this.isInvalidInput());
+				}
+			}
+		}
+
+	}
+
+	// fire validateFieldGroup directly for Field, not for inner controls
 	function _validateFieldGroup(oEvent) {
 
 		const aFieldGroupIds = oEvent.getParameter("fieldGroupIds");
 		oEvent.cancelBubble(); // do not use automatic handling, do this on corresponding Field event
 		oEvent.preventDefault();
 
-		const iIndex = aFieldGroupIds.indexOf(this.getId());
-		if (iIndex > -1) { //own FieldGroup left
-			if (this._bPendingChange) {
-				const oValueHelp = _getValueHelp.call(this);
-				if (!(oValueHelp && _isFocused.call(oValueHelp))) {
-					const oPromise = _getAsyncPromise.call(this);
-
-					if (oPromise) {
-						_executeChange.call(this, undefined, undefined, undefined, oPromise);
-					} else {
-						_executeChange.call(this, this.getConditions(), !this.isInvalidInput());
-					}
-				}
-			}
-
-			if (aFieldGroupIds.length > 1) {
-				// if there are other FieldGrops fire event without internal FieldGroup
-				aFieldGroupIds.splice(iIndex, 1);
-
-				this.fireValidateFieldGroup({
-					fieldGroupIds: aFieldGroupIds
-				});
-			}
-		} else {
-			// fire event directly
-			this.fireValidateFieldGroup({
-				fieldGroupIds: aFieldGroupIds
-			});
-		}
+		// fire event directly
+		this.fireValidateFieldGroup({
+			fieldGroupIds: aFieldGroupIds
+		});
 
 	}
 
@@ -2060,7 +2057,7 @@ sap.ui.define([
 			oContent.attachEvent("tokenUpdate", _handleTokenUpdate, this);
 		}
 		if (oEvents.validateFieldGroup) {
-			// content has tokenUpdate event -> attach handler
+			// content has validateFieldGroup event -> attach handler
 			oContent.attachEvent("validateFieldGroup", _validateFieldGroup, this);
 		}
 		if (oEvents.parseError) {
@@ -2099,11 +2096,11 @@ sap.ui.define([
 			oContent.detachEvent("valueHelpRequest", _handleContentValueHelpRequest, this);
 		}
 		if (oEvents.tokenUpdate) {
-			// content has tokenUpdate event -> deattach handler
+			// content has tokenUpdate event -> detach handler
 			oContent.detachEvent("tokenUpdate", _handleTokenUpdate, this);
 		}
 		if (oEvents.validateFieldGroup) {
-			// content has tokenUpdate event -> attach handler
+			// content has validateFieldGroup event -> detach handler
 			oContent.detachEvent("validateFieldGroup", _validateFieldGroup, this);
 		}
 		if (oEvents.parseError) {
