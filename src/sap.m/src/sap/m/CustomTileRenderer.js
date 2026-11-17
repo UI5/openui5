@@ -9,7 +9,7 @@ sap.ui.define(['./TileRenderer', 'sap/ui/core/Renderer'],
 	 * CustomTile renderer.
 	 * @namespace
 	 */
-	var CustomTileRenderer = Renderer.extend(TileRenderer);
+	const CustomTileRenderer = Renderer.extend(TileRenderer);
 
 	CustomTileRenderer.apiVersion = 2;
 
@@ -22,8 +22,8 @@ sap.ui.define(['./TileRenderer', 'sap/ui/core/Renderer'],
 	 *                oControl An object representation of the control that should be rendered
 	 */
 	 CustomTileRenderer.render = function(rm, oControl) {
-		var oTileContainer,
-			aVisibleTiles;
+		let oTileContainer;
+		let aVisibleTiles;
 
 		rm.openStart("div", oControl).attr("tabindex", "0");
 		rm.class("sapMCustomTile");
@@ -45,7 +45,7 @@ sap.ui.define(['./TileRenderer', 'sap/ui/core/Renderer'],
 		}
 
 		rm.openEnd();
-		rm.openStart("div", oControl.getId() + "-remove").class("sapMTCRemove").openEnd().close("div");
+		rm.openStart("div", `${oControl.getId()}-remove`).class("sapMTCRemove").openEnd().close("div");
 		rm.openStart("div").class("sapMCustomTileContent").openEnd();
 		this._renderContent(rm, oControl);
 		rm.close("div").close("div");

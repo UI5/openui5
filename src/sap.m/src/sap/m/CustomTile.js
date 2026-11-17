@@ -27,7 +27,7 @@ sap.ui.define(['./Tile', './library', './CustomTileRenderer'],
 	 * @deprecated As of version 1.50, use {@link sap.m.GenericTile} instead
 	 * @alias sap.m.CustomTile
 	 */
-	var CustomTile = Tile.extend("sap.m.CustomTile", /** @lends sap.m.CustomTile.prototype */ {
+	const CustomTile = Tile.extend("sap.m.CustomTile", /** @lends sap.m.CustomTile.prototype */ {
 		metadata : {
 
 			library : "sap.m",

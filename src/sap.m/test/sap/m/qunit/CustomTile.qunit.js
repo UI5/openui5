@@ -8,9 +8,9 @@ sap.ui.define(
 
 		QUnit.test('ShouldHaveAccessibilityAttributes', function (assert) {
 			// SUT
-			var sut = new CustomTile(),
-				tiles = [sut, new CustomTile()],
-				cnt = new TileContainer({tiles: tiles});
+			const sut = new CustomTile();
+			const tiles = [sut, new CustomTile()];
+			const cnt = new TileContainer({tiles: tiles});
 
 			cnt.placeAt("qunit-fixture");
 			// Act
