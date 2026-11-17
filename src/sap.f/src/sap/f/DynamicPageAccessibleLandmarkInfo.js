@@ -61,14 +61,17 @@ sap.ui.define(['sap/ui/core/Element', './library'],
 			contentLabel : {type : "string", defaultValue : null},
 
 			/**
-			 * Landmark role of the header container of the corresponding <code>sap.f.DynamicPage</code> control.
+			 * Landmark role of the title area (<code>sap.f.DynamicPageTitle</code>) of the corresponding <code>sap.f.DynamicPage</code> control.
+			 *
+			 * <b>Note:</b> This applies to the title area, not the collapsible <code>sap.f.DynamicPageHeader</code>.
+			 * To name the collapsible header, use <code>headerContentLabel</code>.
 			 *
 			 * If set to <code>sap.ui.core.AccessibleLandmarkRole.None</code>, no landmark will be added to the container.
 			 */
 			headerRole : {type : "sap.ui.core.AccessibleLandmarkRole", defaultValue : "None"},
 
 			/**
-			 * Texts which describe the landmark of the header container of the corresponding <code>sap.f.DynamicPage</code> control.
+			 * Texts which describe the landmark of the title area (<code>sap.f.DynamicPageTitle</code>) of the corresponding <code>sap.f.DynamicPage</code> control.
 			 *
 			 * If not set (and a landmark different than <code>sap.ui.core.AccessibleLandmarkRole.None</code> is defined), no label is set.
 			 */
@@ -82,7 +85,7 @@ sap.ui.define(['sap/ui/core/Element', './library'],
 			footerRole : {type : "sap.ui.core.AccessibleLandmarkRole", defaultValue : "None"},
 
 			/**
-			 * Texts which describe the landmark of the header container of the corresponding <code>sap.f.DynamicPage</code> control.
+			 * Texts which describe the landmark of the footer container of the corresponding <code>sap.f.DynamicPage</code> control.
 			 *
 			 * If not set (and a landmark different than <code>sap.ui.core.AccessibleLandmarkRole.None</code> is defined), no label is set.
 			 */
@@ -91,7 +94,8 @@ sap.ui.define(['sap/ui/core/Element', './library'],
 			/**
 			* Texts which describe the landmark of the section inside the header container of the corresponding <code>sap.f.DynamicPage</code> control.
 			*
-			* If not set, default "Expanded header" aria-label is set.
+			* Used only while the header is expanded, so header content is visible. If not set, default "Expanded header" aria-label is set.
+			* When collapsed, the label is always "Collapsed header".
 			* @public
 			* @since 1.127.0
 			*/
