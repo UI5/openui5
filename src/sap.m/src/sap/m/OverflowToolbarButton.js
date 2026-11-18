@@ -20,6 +20,10 @@ sap.ui.define(['sap/m/Button', 'sap/m/ButtonRenderer'],
 	 *
 	 * <b>Note:</b> This control is intended to be used exclusively in the context of the <code>OverflowToolbar</code>, whenever it is required
 	 * to have buttons that show only an icon in the toolbar, but icon and text in the overflow menu.
+	 *
+	 * In the toolbar, the button shows only its icon, so set <code>tooltip</code>: without it, the tooltip and the
+	 * accessible name fall back to the icon name instead of <code>text</code>. An <code>icon</code> is required;
+	 * without it, the button is empty in the toolbar.
 	 * @extends sap.m.Button
 	 *
 	 * @implements sap.f.IShellBar

@@ -3536,14 +3536,17 @@ sap.ui.define([
 		Low : "Low",
 
 		/**
-		 * Items with priority <code>Disappear</code> overflow before the items with higher priority,
-		 * such as <code>Low</code> and <code>High</code>, and remain hidden in the overflow area.
+		 * Items with priority <code>Disappear</code> are the first to be hidden when space runs out, before
+		 * <code>Low</code> and <code>High</code> items. They aren't shown in the overflow area either, so the user
+		 * can't reach them until there's enough space again.
 		 * @public
 		 */
 		Disappear : "Disappear",
 
 		/**
 		 * Forces <code>OverflowToolbar</code> items to remain always in the overflow area.
+		 * Has no effect on controls that can't move to the overflow area (see {@link sap.m.OverflowToolbar});
+		 * such controls are then not rendered at all.
 		 * @public
 		 */
 		AlwaysOverflow : "AlwaysOverflow",

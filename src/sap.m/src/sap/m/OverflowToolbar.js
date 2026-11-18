@@ -75,6 +75,9 @@ sap.ui.define([
 	 * the container. It can be accessed by the user through the overflow button that
 	 * opens it in a popover.
 	 *
+	 * Items move to the overflow area before shrinkable items (such as {@link sap.m.Title}) get narrower.
+	 * To change this order, see {@link sap.m.OverflowToolbarLayoutData}.
+	 *
 	 * <b>Note:</b> It is recommended that you use <code>OverflowToolbar</code> over
 	 * {@link sap.m.Toolbar}, unless you want to avoid overflow in favor of shrinking.
 	 *
@@ -110,6 +113,9 @@ sap.ui.define([
 	 * <li>{@link sap.m.ToolbarSeparator}</li>
 	 * <li>{@link sap.ui.comp.smartfield.SmartField}</li>
 	 * <li>{@link sap.ui.comp.smartfield.SmartLabel}</li></ul>
+	 *
+	 * Subclasses of these controls (except subclasses of {@link sap.m.Button}) can't move to the overflow area
+	 * unless they implement the {@link sap.m.IOverflowToolbarContent} interface.
 	 *
 	 * Additionally, any control that implements the {@link sap.m.IOverflowToolbarContent} interface may define
 	 * its behavior (most importantly overflow behavior) when placed inside <code>OverflowToolbar</code>.
