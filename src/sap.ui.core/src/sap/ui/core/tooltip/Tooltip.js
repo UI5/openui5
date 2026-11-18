@@ -87,7 +87,7 @@ sap.ui.define([
 					 * @since 1.151
 					 */
 					placement: {
-						type: "sap.ui.core.popover.PopoverPlacement", group: "Behavior", defaultValue: PopoverPlacement.Top
+						type: "sap.ui.core.popover.PopoverPlacement", group: "Behavior", defaultValue: PopoverPlacement.Bottom
 					},
 
 					/**

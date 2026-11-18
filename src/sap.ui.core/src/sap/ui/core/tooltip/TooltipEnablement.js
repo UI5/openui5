@@ -31,6 +31,7 @@ sap.ui.define([
 		 * @param {function():HTMLElement} [oConfig.domRefProvider] Callback that returns the DOM element for hover events (mouseenter/mouseleave) and tooltip positioning. Defaults to <code>oHost.getFocusDomRef()</code>.
 		 * @param {function():HTMLElement} [oConfig.focusDomRefProvider] Callback that returns the DOM element for focus events (focusin/focusout). Defaults to <code>domRefProvider</code>. Override this when focus events should attach to a different element than hover events.
 		 * @param {sap.ui.core.popover.PopoverHorizontalAlign} [oConfig.horizontalAlign] Horizontal alignment of the tooltip relative to its target, forwarded to the inner {@link sap.ui.core.tooltip.Tooltip#setHorizontalAlign}. Only takes effect for the <code>Top</code> and <code>Bottom</code> placements. Defaults to the <code>Tooltip</code>'s own default (<code>Center</code>).
+		 * @param {sap.ui.core.popover.PopoverPlacement} [oConfig.placement] Placement of the tooltip relative to its target, forwarded to the inner {@link sap.ui.core.tooltip.Tooltip#setPlacement}. Overrides the default <code>Bottom</code> placement — set <code>Top</code> for controls that must show the tooltip above their target. Defaults to the <code>Tooltip</code>'s own default (<code>Bottom</code>).
 		 * @param {string} [oConfig.invisibleTooltipIdSuffix="-invisibleTooltip"] Suffix for the invisible ARIA anchor's id. Set a distinct value when one host owns several <code>TooltipEnablement</code>s so each anchor id stays unique.
 		 * @param {boolean} [oConfig.enableForTouchDevices=true] Whether long-press should open the tooltip on touch devices. Use this to disable it for links.
 		 *
@@ -218,6 +219,7 @@ sap.ui.define([
 				this._fnDomRefProvider = oConfig.domRefProvider || (() => oHost.getFocusDomRef());
 				this._fnFocusDomRefProvider = oConfig.focusDomRefProvider || this._fnDomRefProvider;
 				this._sHorizontalAlign = oConfig.horizontalAlign;
+				this._sPlacement = oConfig.placement;
 				this._sInvisibleTooltipIdSuffix = oConfig.invisibleTooltipIdSuffix || "-invisibleTooltip";
 
 				this._oTooltip = null;
@@ -444,13 +446,11 @@ sap.ui.define([
 
 			this._oTooltip = new Tooltip({
 				text: this._resolveText(),
+				horizontalAlign: this._sHorizontalAlign,
+				placement: this._sPlacement,
 				afterOpen: () => this.fireEvent("afterOpen"),
 				afterClose: () => this.fireEvent("afterClose")
 			});
-
-			if (this._sHorizontalAlign) {
-				this._oTooltip.setHorizontalAlign(this._sHorizontalAlign);
-			}
 
 			return this._oTooltip;
 		};
