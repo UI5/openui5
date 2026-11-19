@@ -39,10 +39,7 @@ sap.ui.define([],
 				rename: function () {
 					return {
 						changeType: "rename",
-						domRef: ".sapUxAPObjectPageSubSectionTitle",
-						isEnabled : function (oElement) {
-							return oElement.$("headerTitle").get(0) != undefined;
-						}
+						domRef: ".sapUxAPObjectPageSubSectionTitle"
 					};
 				}
 			},

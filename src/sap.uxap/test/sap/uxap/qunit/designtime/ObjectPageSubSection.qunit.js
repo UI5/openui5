@@ -1,6 +1,9 @@
+/* global QUnit */
 sap.ui.define([
-	"sap/ui/rta/enablement/elementActionTest"
-], function (elementActionTest) {
+	"sap/ui/rta/enablement/elementActionTest",
+	"sap/uxap/ObjectPageSubSection",
+	"sap/uxap/designtime/ObjectPageSubSection.designtime"
+], function (elementActionTest, ObjectPageSubSection, ObjectPageSubSectionDesigntime) {
 
 	"use strict";
 
@@ -147,5 +150,35 @@ sap.ui.define([
 		afterAction: fnConfirmSubSectionIsVisible.bind(null, "invisibleSubSection"),
 		afterUndo: fnConfirmSubSectionIsInvisible.bind(null, "invisibleSubSection"),
 		afterRedo: fnConfirmSubSectionIsVisible.bind(null, "invisibleSubSection")
+	});
+
+	// Rename action enablement
+	// The rename action deliberately defines no isEnabled gate: a SubSection title can always be
+	// (re)set, including after it was renamed to an empty string. Previously a DOM-based isEnabled
+	// disabled rename whenever the title was not rendered, which locked users out of a SubSection
+	// whose title had been cleared. This test guards against reintroducing such a title-dependent gate.
+	QUnit.module("Rename action enablement");
+
+	// Mimics how RTA evaluates the action: absence of isEnabled means "unconditionally enabled".
+	function isRenameEnabled(oSubSection) {
+		var oRenameAction = ObjectPageSubSectionDesigntime.actions.rename();
+		return oRenameAction.isEnabled ? oRenameAction.isEnabled(oSubSection) : true;
+	}
+
+	QUnit.test("rename is enabled for a SubSection regardless of its title", function (assert) {
+		var oEmptyTitle = new ObjectPageSubSection({ title: "" });
+		var oWithTitle = new ObjectPageSubSection({ title: "Has title" });
+
+		assert.ok(
+			isRenameEnabled(oEmptyTitle),
+			"rename is enabled for a SubSection with an empty title (recovery after an empty rename is possible)"
+		);
+		assert.ok(
+			isRenameEnabled(oWithTitle),
+			"rename is enabled for a SubSection with a title"
+		);
+
+		oEmptyTitle.destroy();
+		oWithTitle.destroy();
 	});
 });
