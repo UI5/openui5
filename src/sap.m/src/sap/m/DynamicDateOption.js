@@ -48,7 +48,7 @@ sap.ui.define([
 		 * @since 1.92
 		 * @alias sap.m.DynamicDateOption
 		 */
-		var DynamicDateOption = Element.extend("sap.m.DynamicDateOption", /** @lends sap.m.DynamicDateOption.prototype */ {
+		const DynamicDateOption = Element.extend("sap.m.DynamicDateOption", /** @lends sap.m.DynamicDateOption.prototype */ {
 			metadata: {
 				library: "sap.m",
 				properties: {
@@ -91,7 +91,7 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.getValueHelpUITypes = function(oControl) {
-			throw new Error("Need implementation for method getValueHelpUITypes. Option: " + this.getKey());
+			throw new Error(`Need implementation for method getValueHelpUITypes. Option: ${this.getKey()}`);
 		};
 
 		/**
@@ -119,11 +119,11 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.createValueHelpUI = function(oControl, fnControlsUpdated) {
-			var oValue = oControl.getValue() && Object.assign({}, oControl.getValue()),
-				aParams = this.getValueHelpUITypes(oControl),
-				valueHelpUiTypesCount = aParams.length,
-				aControls = [],
-				oInputControl;
+			const oValue = oControl.getValue() && Object.assign({}, oControl.getValue());
+			const aParams = this.getValueHelpUITypes(oControl);
+			const valueHelpUiTypesCount = aParams.length;
+			const aControls = [];
+			let oInputControl;
 
 			if (!oControl.aControlsByParameters) {
 				oControl.aControlsByParameters = {};
@@ -131,12 +131,10 @@ sap.ui.define([
 			oControl.aControlsByParameters[this.getKey()] = [];
 
 			if (oValue && oValue.values) {
-				oValue.values = oValue.values.map(function(val) {
-					return val;
-				});
+				oValue.values = oValue.values.map((val) => val);
 			}
 
-			for (var i = 0; i < aParams.length; i++) {
+			for (let i = 0; i < aParams.length; i++) {
 				if (aParams[i].getText()) {
 					aControls.push(
 						new Label({
@@ -165,10 +163,10 @@ sap.ui.define([
 		 * @returns {boolean} value help UI validity indicator
 		 */
 		DynamicDateOption.prototype.validateValueHelpUI = function(oControl) {
-			var aParams = this.getValueHelpUITypes();
+			const aParams = this.getValueHelpUITypes();
 
-			for (var i = 0; i < aParams.length; i++) {
-				var oInputControl = oControl.aControlsByParameters[this.getKey()][i];
+			for (let i = 0; i < aParams.length; i++) {
+				const oInputControl = oControl.aControlsByParameters[this.getKey()][i];
 
 				switch (aParams[i].getType()) {
 					case "int":
@@ -205,16 +203,16 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.getValueHelpOutput = function(oControl) {
-			var aParams = this.getValueHelpUITypes(),
-				aResult = {},
-				vOutput;
+			const aParams = this.getValueHelpUITypes();
+			const aResult = {};
+			let vOutput;
 
 			aResult.operator = this.getKey();
 
 			aResult.values = [];
 
-			for (var i = 0; i < aParams.length; i++) {
-				var oInputControl = oControl.aControlsByParameters[this.getKey()][i];
+			for (let i = 0; i < aParams.length; i++) {
+				const oInputControl = oControl.aControlsByParameters[this.getKey()][i];
 
 				switch (aParams[i].getType()) {
 					case "int":
@@ -242,14 +240,15 @@ sap.ui.define([
 
 						vOutput = oInputControl.getDateValue();
 						break;
-					case "daterange":
+					case "daterange": {
 						if (!oInputControl.getSelectedDates().length) {
 							return null;
 						}
 
-						var oEndDate = oInputControl.getSelectedDates()[0].getEndDate() || oInputControl.getSelectedDates()[0].getStartDate();
+						const oEndDate = oInputControl.getSelectedDates()[0].getEndDate() || oInputControl.getSelectedDates()[0].getStartDate();
 						vOutput = [oInputControl.getSelectedDates()[0].getStartDate(), oEndDate];
 						break;
+					}
 					default:
 						break;
 				}
@@ -289,8 +288,8 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.getGroupHeader = function() {
-			var iGroup = (this.getGroup() > -1 && this.getGroup() < 7) ? this.getGroup() : 0;
-			return Library.getResourceBundleFor("sap.m").getText("DDR_OPTIONS_GROUP_" + iGroup);
+			const iGroup = (this.getGroup() > -1 && this.getGroup() < 7) ? this.getGroup() : 0;
+			return Library.getResourceBundleFor("sap.m").getText(`DDR_OPTIONS_GROUP_${iGroup}`);
 		};
 
 		/**
@@ -301,7 +300,7 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.format = function(oValue) {
-			throw new Error("Need implementation for method format. Option: " + this.getKey());
+			throw new Error(`Need implementation for method format. Option: ${this.getKey()}`);
 		};
 
 		/**
@@ -312,7 +311,7 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.parse = function(sValue) {
-			throw new Error("Need implementation for method parse. Option: " + this.getKey());
+			throw new Error(`Need implementation for method parse. Option: ${this.getKey()}`);
 		};
 
 		/**
@@ -324,7 +323,7 @@ sap.ui.define([
 		 * @public
 		 */
 		DynamicDateOption.prototype.toDates = function(oValue, sCalendarWeekNumbering) {
-			throw new Error("Need implementation for method toDates. Option: " + this.getKey());
+			throw new Error(`Need implementation for method toDates. Option: ${this.getKey()}`);
 		};
 
 		/**
@@ -341,7 +340,7 @@ sap.ui.define([
 		// PRIVATE
 
 		DynamicDateOption.prototype._createControl = function(iIndex, sUIType, oValue, fnControlsUpdated, valueHelpUiTypesCount) {
-			var oInputControl;
+			let oInputControl;
 
 			switch (sUIType) {
 				case "int":
@@ -375,7 +374,7 @@ sap.ui.define([
 		};
 
 		DynamicDateOption.prototype._createIntegerControl = function(oValue, iIndex, fnControlsUpdated) {
-			var oControl = new StepInput({
+			const oControl = new StepInput({
 				width: "10rem"
 			});
 
@@ -384,16 +383,16 @@ sap.ui.define([
 			}
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachChange(function() {
+				oControl.attachChange(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;
 		};
 
 		DynamicDateOption.prototype._createDateTimeControl = function(oValue, iIndex, fnControlsUpdated, bUTC, sCalendarWeekNumbering) {
-			var oControl = new DateTimePicker({
+			const oControl = new DateTimePicker({
 				timezone: TimezoneUtil.getLocalTimezone(),
 				calendarWeekNumbering: sCalendarWeekNumbering
 			});
@@ -403,16 +402,16 @@ sap.ui.define([
 			}
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachChange(function() {
+				oControl.attachChange(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;
 		};
 
 		DynamicDateOption.prototype._createDateControl = function(oValue, iIndex, fnControlsUpdated, sCalendarWeekNumbering) {
-			var oControl = new Calendar({
+			const oControl = new Calendar({
 				width: "100%"
 			});
 
@@ -420,7 +419,7 @@ sap.ui.define([
 				oControl.setCalendarWeekNumbering(sCalendarWeekNumbering);
 			}
 
-			var oInputControlValue;
+			let oInputControlValue;
 
 			if (oValue && this.getKey() === oValue.operator) {
 				oInputControlValue = UI5Date.getInstance(oValue.values[iIndex].getTime());
@@ -431,9 +430,9 @@ sap.ui.define([
 			}
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachSelect(function() {
+				oControl.attachSelect(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;
@@ -443,21 +442,19 @@ sap.ui.define([
 		 * Returns DateTimePicker PopupContent control (single "datetime" option)
 		 */
 		DynamicDateOption.prototype._createDateTimeInnerControl = function(oValue, iIndex, fnControlsUpdated, sCalendarWeekNumbering) {
-			var oControl = new DateTimePicker({
+			const oControl = new DateTimePicker({
 					width: "100%",
 					calendarWeekNumbering: sCalendarWeekNumbering
-				}),
-				oPopupContent;
-
+				});
 			// DateTimePicker is created, but only its internal PopupContent control is used
 			oControl._createPopup();
 			oControl._createPopupContent();
-			oPopupContent = oControl._oPopupContent;
+			const oPopupContent = oControl._oPopupContent;
 			oPopupContent.setForcePhoneView(true);
 			oPopupContent.getCalendar().removeAllSelectedDates();
 
 			if (oValue && this.getKey() === oValue.operator) {
-				var oValueCopy = UI5Date.getInstance(oValue.values[iIndex]); // a copy is used to prevent time setting on pressing Cancel button
+				const oValueCopy = UI5Date.getInstance(oValue.values[iIndex]); // a copy is used to prevent time setting on pressing Cancel button
 
 				oPopupContent.getCalendar().addSelectedDate(new DateRange({
 					startDate: oValueCopy
@@ -467,31 +464,31 @@ sap.ui.define([
 
 			if (fnControlsUpdated instanceof Function) {
 				// capture live clock changes and update the value
-				oPopupContent.getClocks().getAggregation("_clocks").forEach(function(oClock) {
-					oClock.attachChange(function(oEvent) {
+				oPopupContent.getClocks().getAggregation("_clocks").forEach((oClock) => {
+					oClock.attachChange(() => {
 						fnControlsUpdated(this);
-					}.bind(this));
-				}.bind(this));
+					});
+				});
 
 				// capture live AM/PM changes and update the value
 				if (oPopupContent.getClocks().getAggregation("_buttonAmPm")) {
-					oPopupContent.getClocks().getAggregation("_buttonAmPm").attachSelectionChange(function(oEvent) {
+					oPopupContent.getClocks().getAggregation("_buttonAmPm").attachSelectionChange(() => {
 						fnControlsUpdated(this);
-					}.bind(this));
+					});
 				}
 
 				oPopupContent.getClocks()._showFirstClock();
 
-				oPopupContent.getCalendar().attachSelect(function() {
+				oPopupContent.getCalendar().attachSelect(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oPopupContent;
 		};
 
 		DynamicDateOption.prototype._createDateRangeControl = function(oValue, iIndex, fnControlsUpdated, sCalendarWeekNumbering) {
-			var oControl = new Calendar({
+			const oControl = new Calendar({
 				intervalSelection: true,
 				width: "100%",
 				calendarWeekNumbering: sCalendarWeekNumbering
@@ -499,8 +496,8 @@ sap.ui.define([
 			if (oValue && this.getKey() === oValue.operator) {
 				// a date range UI type maps to 2 consecutive date parameters from the value
 				// they also should be the last 2 parameters
-				var oInputControlStartValue = UI5Date.getInstance(oValue.values[iIndex].getTime());
-				var oInputControlEndValue = UI5Date.getInstance(oValue.values[iIndex + 1].getTime());
+				const oInputControlStartValue = UI5Date.getInstance(oValue.values[iIndex].getTime());
+				const oInputControlEndValue = UI5Date.getInstance(oValue.values[iIndex + 1].getTime());
 
 				oControl.addSelectedDate(new DateRange({
 					startDate: oInputControlStartValue,
@@ -509,18 +506,18 @@ sap.ui.define([
 			}
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachSelect(function() {
+				oControl.attachSelect(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;
 		};
 
 		DynamicDateOption.prototype._createMonthControl = function(oValue, iIndex, fnControlsUpdated) {
-			var oControl = new MonthPicker(),
-				oDate = UI5Date.getInstance(),
-				iMonth = (oValue && this.getKey() === oValue.operator) ? oValue.values[iIndex] : oDate.getMonth();
+			const oControl = new MonthPicker();
+			const oDate = UI5Date.getInstance();
+			const iMonth = (oValue && this.getKey() === oValue.operator) ? oValue.values[iIndex] : oDate.getMonth();
 
 			oControl.setMonth(iMonth);
 			oControl.addSelectedDate(new DateRange({
@@ -528,21 +525,21 @@ sap.ui.define([
 			}));
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachSelect(function() {
+				oControl.attachSelect(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;
 		};
 
 		DynamicDateOption.prototype._createCustomMonthControl = function(oValue, iIndex, fnControlsUpdated) {
-			var oControl = new CustomMonthPicker({
+			const oControl = new CustomMonthPicker({
 					width: "100%"
-				}),
-				oDate = UI5Date.getInstance(),
-				iMonth = (oValue && iIndex >= 0 && this.getKey() === oValue.operator) ? oValue.values[iIndex] : oDate.getMonth(),
-				iYear = (oValue  && iIndex >= 0 && this.getKey() === oValue.operator) ? oValue.values[iIndex + 1] : oDate.getFullYear();
+				});
+			const oDate = UI5Date.getInstance();
+			const iMonth = (oValue && iIndex >= 0 && this.getKey() === oValue.operator) ? oValue.values[iIndex] : oDate.getMonth();
+			const iYear = (oValue  && iIndex >= 0 && this.getKey() === oValue.operator) ? oValue.values[iIndex + 1] : oDate.getFullYear();
 
 			oDate.setDate(1);
 			oDate.setMonth(iMonth);
@@ -552,9 +549,9 @@ sap.ui.define([
 			}));
 
 			if (fnControlsUpdated instanceof Function) {
-				oControl.attachSelect(function() {
+				oControl.attachSelect(() => {
 					fnControlsUpdated(this);
-				}, this);
+				});
 			}
 
 			return oControl;

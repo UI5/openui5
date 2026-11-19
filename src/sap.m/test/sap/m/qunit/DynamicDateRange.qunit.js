@@ -302,9 +302,9 @@ sap.ui.define([
 	});
 
 	QUnit.test("createValueHelpUI - no UI types", function(assert) {
-		var oOption = new DynamicDateOption({ key: "KEY" });
+		const oOption = new DynamicDateOption({ key: "KEY" });
 
-		assert.throws(function() {
+		assert.throws(() => {
 			oOption.createValueHelpUI(this.ddr);
 		},
 			/Need implementation for method getValueHelpUITypes/,
@@ -314,7 +314,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("createValueHelpUI - calendar types", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 		oOption.getValueHelpUITypes = function() {
@@ -326,7 +326,7 @@ sap.ui.define([
 				new DynamicDateValueHelpUIType({ type: "int" })];
 		};
 
-		var aControls = oOption.createValueHelpUI(this.ddr);
+		const aControls = oOption.createValueHelpUI(this.ddr);
 
 		assert.strictEqual(aControls.length, 5, "created the correct number of controls");
 		assert.ok(aControls[0].isA("sap.ui.unified.Calendar"), "created the correct control");
@@ -342,10 +342,9 @@ sap.ui.define([
 	});
 
 	QUnit.test("createValueHelpUI - control with label", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
-		}),
-		aControls;
+		});
 
 		oOption.getValueHelpUITypes = function(oControl) {
 			return [
@@ -353,7 +352,7 @@ sap.ui.define([
 			];
 		};
 
-		aControls = oOption.createValueHelpUI(this.ddr);
+		const aControls = oOption.createValueHelpUI(this.ddr);
 
 		assert.strictEqual(aControls.length, 2, "created the correct number of controls");
 		assert.ok(aControls[0].isA("sap.m.Label"), "created an additional label");
@@ -365,21 +364,19 @@ sap.ui.define([
 	});
 
 	QUnit.test("getValueHelpOutput - integer", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
-		}),
-		aControls,
-		oOutput;
+		});
 
 		oOption.getValueHelpUITypes = function(oControl) {
 			return [new DynamicDateValueHelpUIType({ type: "int" })];
 		};
 
-		aControls = oOption.createValueHelpUI(this.ddr);
+		const aControls = oOption.createValueHelpUI(this.ddr);
 
 		aControls[0].setValue(5);
 
-		oOutput = oOption.getValueHelpOutput(this.ddr);
+		const oOutput = oOption.getValueHelpOutput(this.ddr);
 
 		assert.strictEqual(oOutput.operator, "KEY", "returns the correct option key");
 		assert.strictEqual(oOutput.values.length, 1, "returns the correct parameters");
@@ -389,23 +386,21 @@ sap.ui.define([
 	});
 
 	QUnit.test("getValueHelpOutput - date", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
-		}),
-		aControls,
-		oOutput;
+		});
 
 		oOption.getValueHelpUITypes = function(oControl) {
 			return [new DynamicDateValueHelpUIType({ type: "date" })];
 		};
 
-		aControls = oOption.createValueHelpUI(this.ddr);
+		const aControls = oOption.createValueHelpUI(this.ddr);
 
 		aControls[0].addSelectedDate(new DateRange({
 			startDate: UI5Date.getInstance(2021, 3, 3)
 		}));
 
-		oOutput = oOption.getValueHelpOutput(this.ddr);
+		const oOutput = oOption.getValueHelpOutput(this.ddr);
 
 		assert.strictEqual(oOutput.operator, "KEY", "returns the correct option key");
 		assert.strictEqual(oOutput.values.length, 1, "returns the correct parameters");
@@ -417,9 +412,9 @@ sap.ui.define([
 	});
 
 	QUnit.test("no format", function(assert) {
-		var oOption = new DynamicDateOption({ key: "KEY" });
+		const oOption = new DynamicDateOption({ key: "KEY" });
 
-		assert.throws(function() {
+		assert.throws(() => {
 			oOption.format({ operator: "KEY", values: [5] });
 		},
 			/Need implementation for method format/,
@@ -429,9 +424,9 @@ sap.ui.define([
 	});
 
 	QUnit.test("no parse", function(assert) {
-		var oOption = new DynamicDateOption({ key: "KEY" });
+		const oOption = new DynamicDateOption({ key: "KEY" });
 
-		assert.throws(function() {
+		assert.throws(() => {
 			oOption.parse("some 5");
 		},
 			/Need implementation for method parse/,
@@ -445,9 +440,9 @@ sap.ui.define([
 	});
 
 	QUnit.test("no toDates", function(assert) {
-		var oOption = new DynamicDateOption({ key: "KEY" });
+		const oOption = new DynamicDateOption({ key: "KEY" });
 
-		assert.throws(function() {
+		assert.throws(() => {
 			oOption.toDates({ operator: "KEY", values: [5] });
 		},
 			/Need implementation for method toDates/,
@@ -457,7 +452,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("format", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -471,7 +466,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("parse", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -479,7 +474,7 @@ sap.ui.define([
 			return { operator: "KEY", values: [5] };
 		};
 
-		var oValue = oOption.parse("some 5");
+		const oValue = oOption.parse("some 5");
 
 		assert.strictEqual(oValue.operator, "KEY", "custom function is used to parse");
 		assert.strictEqual(oValue.values[0], 5, "custom function is used to parse");
@@ -488,7 +483,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("toDates", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -496,7 +491,7 @@ sap.ui.define([
 			return [UI5Date.getInstance(123456788), UI5Date.getInstance(123456789)];
 		};
 
-		var aDates = oOption.toDates({ operator: "KEY", values: [5] });
+		const aDates = oOption.toDates({ operator: "KEY", values: [5] });
 
 		assert.strictEqual(aDates[0].getTime(), 123456788, "custom function is used to calculate dates");
 		assert.strictEqual(aDates[1].getTime(), 123456789, "custom function is used to calculate dates");
@@ -505,7 +500,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("getText", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -521,7 +516,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("getGroup", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -537,7 +532,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("getGroupHeader", function(assert) {
-		var oOption = new DynamicDateOption({
+		const oOption = new DynamicDateOption({
 			key: "KEY"
 		});
 
@@ -557,13 +552,13 @@ sap.ui.define([
 	});
 
 	QUnit.test("getValueHelpUIFooterFormatTypes returns null by default", function(assert) {
-		var oOption = new DynamicDateOption({ key: "CUSTOM_DATE" });
+		const oOption = new DynamicDateOption({ key: "CUSTOM_DATE" });
 		oOption.getValueHelpUITypes = function() {
 			return [new DynamicDateValueHelpUIType({ type: "date" })];
 		};
 
 		this.ddr._oSelectedOption = oOption;
-		var sType = this.ddr._getValueHelpTypeForFormatter();
+		const sType = this.ddr._getValueHelpTypeForFormatter();
 
 		assert.strictEqual(sType, "date",
 			"_getValueHelpTypeForFormatter falls back to date type from getValueHelpUITypes when getValueHelpUIFooterFormatTypes is not overridden");
@@ -572,7 +567,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("_getValueHelpTypeForFormatter uses getValueHelpUIFooterFormatTypes from custom option", function(assert) {
-		var oOption = new DynamicDateOption({ key: "CUSTOM_DATETIME" });
+		const oOption = new DynamicDateOption({ key: "CUSTOM_DATETIME" });
 		oOption.getValueHelpUITypes = function() {
 			return [new DynamicDateValueHelpUIType({ type: "int" })];
 		};
@@ -581,7 +576,7 @@ sap.ui.define([
 		};
 
 		this.ddr._oSelectedOption = oOption;
-		var sType = this.ddr._getValueHelpTypeForFormatter();
+		const sType = this.ddr._getValueHelpTypeForFormatter();
 
 		assert.strictEqual(sType, "datetime",
 			"_getValueHelpTypeForFormatter returns 'datetime' from custom option's getValueHelpUIFooterFormatTypes");
