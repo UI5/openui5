@@ -865,6 +865,11 @@ sap.ui.define([
 		}
 		if (!oAggregation.hierarchyQualifier) {
 			oCache.fixDuplicatePredicate = _AggregationCache.fixDuplicatePredicate.bind(oCache);
+			if (oGroupNode && bLeaf) {
+				// Note: no #create allowed w/o identity on leaf level
+				oCache.getExclusiveFilter
+					= this.oFirstLevel.getExclusiveFilter.bind(this.oFirstLevel);
+			}
 		}
 
 		return oCache;
