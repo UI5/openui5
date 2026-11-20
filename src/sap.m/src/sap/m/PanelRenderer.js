@@ -88,7 +88,7 @@ sap.ui.define(["sap/m/library", "sap/ui/Device"],
 			oRm.class("sapMPanelStickyHeadingDiv");
 		}
 
-		if (!oHeaderTBar) {
+		if (!oHeaderTBar && !sHeaderText) {
 			oRm.attr('role', 'heading');
 			oRm.attr('aria-level', '2');
 		}
@@ -127,10 +127,10 @@ sap.ui.define(["sap/m/library", "sap/ui/Device"],
 			oRm.renderControl(oHeaderTBar);
 
 		} else if (sHeaderText || bIsExpandable) {
-			oRm.openStart("div", oControl.getId() + "-header");
+			oRm.openStart("div");
 			oRm.class("sapMPanelHdr");
 			oRm.openEnd();
-			oRm.text(sHeaderText);
+			oRm.renderControl(oControl._getHeaderTitle());
 			oRm.close("div");
 		}
 

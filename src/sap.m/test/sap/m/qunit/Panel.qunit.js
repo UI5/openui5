@@ -8,6 +8,7 @@ sap.ui.define([
 	"sap/m/Label",
 	"sap/m/Title",
 	"sap/m/OverflowToolbar",
+	"sap/ui/core/ControlBehavior",
 	"sap/ui/core/tooltip/TooltipEnablement",
 	"sap/ui/core/Lib",
 	"sap/ui/thirdparty/jquery",
@@ -23,6 +24,7 @@ sap.ui.define([
 	Label,
 	Title,
 	OverflowToolbar,
+	ControlBehavior,
 	TooltipEnablement,
 	Library,
 	jQuery,
@@ -915,5 +917,95 @@ sap.ui.define([
 
 		oPanel.destroy();
 		TooltipEnablement.isEnhancedTooltipEnabled.restore();
+	});
+
+	QUnit.module("Extended Keyboard Navigation - header title", {
+		beforeEach: function () {
+			this.oEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+			this.oTruncationStub = sinon.stub(Title.prototype, "_isTextTruncated").returns(false);
+			ControlBehavior.setExtendedKeyboardNavigationEnabled(true);
+		},
+		afterEach: function () {
+			ControlBehavior.setExtendedKeyboardNavigationEnabled(false);
+			if (TooltipEnablement.isEnhancedTooltipEnabled.restore) {
+				TooltipEnablement.isEnhancedTooltipEnabled.restore();
+			}
+			if (Title.prototype._isTextTruncated.restore) {
+				Title.prototype._isTextTruncated.restore();
+			}
+			if (this.oPanel) {
+				this.oPanel.destroy();
+				this.oPanel = null;
+			}
+		}
+	});
+
+	var LONG_TITLE = "Panel Header With Very Long Long Long Long Long Long Text";
+
+	function whenTitleTabIndex(oPanel) {
+		oPanel.placeAt("qunit-fixture");
+		return nextUIUpdate().then(function () {
+			return new Promise(function (resolve) {
+				setTimeout(function () {
+					var oHeaderToolbar = oPanel.getHeaderToolbar(),
+						oTitleDom = oHeaderToolbar
+							? oHeaderToolbar.getTitleControl().getDomRef()
+							: oPanel.getDomRef("header");
+					resolve(oTitleDom ? oTitleDom.getAttribute("tabindex") : null);
+				}, 0);
+			});
+		});
+	}
+
+	QUnit.test("A truncated header title is focusable under Extended Keyboard Navigation", async function (assert) {
+		this.oTruncationStub.returns(true);
+		this.oPanel = new Panel({ expandable: true, expanded: true, headerText: LONG_TITLE });
+
+		var sTabIndex = await whenTitleTabIndex(this.oPanel),
+			oHeading = this.oPanel.getDomRef("heading"),
+			oWrappingDiv = oHeading.querySelector(".sapMPanelWrappingDiv"),
+			oHeaderTitle = this.oPanel.getDomRef("header");
+
+		assert.strictEqual(sTabIndex, "0", "the truncated title is a tab stop");
+		assert.ok(oWrappingDiv.compareDocumentPosition(oHeaderTitle) & Node.DOCUMENT_POSITION_FOLLOWING,
+			"the focusable header wrapping div comes before the title in the tab order");
+	});
+
+	QUnit.test("A non-truncated title is not focusable", async function (assert) {
+		// stub returns false (default from beforeEach) — title fits, no tab stop
+		this.oPanel = new Panel({ headerText: "Short title" });
+
+		var sTabIndex = await whenTitleTabIndex(this.oPanel);
+
+		assert.strictEqual(sTabIndex, null, "a title that is not truncated does not become a tab stop");
+	});
+
+	QUnit.test("The title is not focusable when Extended Keyboard Navigation is disabled", async function (assert) {
+		this.oTruncationStub.returns(true);
+		ControlBehavior.setExtendedKeyboardNavigationEnabled(false);
+		this.oPanel = new Panel({ headerText: LONG_TITLE });
+
+		var sTabIndex = await whenTitleTabIndex(this.oPanel);
+
+		assert.strictEqual(sTabIndex, null, "a truncated title is not a tab stop while the feature is disabled");
+	});
+
+	QUnit.test("The resize handler re-evaluates the title tab stop on panel resize", async function (assert) {
+		// Start non-truncated, then flip stub to simulate a resize making it truncate
+		this.oPanel = new Panel({ headerText: LONG_TITLE });
+
+		var sTabIndex = await whenTitleTabIndex(this.oPanel);
+		assert.strictEqual(sTabIndex, null, "the title is not a tab stop while it fits");
+
+		assert.ok(this.oPanel._sResizeHandlerId, "a resize handler is registered while enhanced tooltips are on");
+
+		// Simulate resize making the title truncate
+		this.oTruncationStub.returns(true);
+		this.oPanel._getHeaderTitleControl().invalidate();
+		await nextUIUpdate();
+		await new Promise(function (resolve) { setTimeout(resolve, 0); });
+
+		assert.strictEqual(this.oPanel.getDomRef("header").getAttribute("tabindex"), "0",
+			"the title becomes a tab stop once it truncates after the panel is narrowed");
 	});
 });
