@@ -496,6 +496,98 @@ sap.ui.define([
 			});
 		});
 
+		[{
+			name: "saving PUBLIC variant content",
+			layer: Layer.PUBLIC,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: false
+		}, {
+			name: "renaming a PUBLIC variant and setting it as favorite",
+			layer: Layer.PUBLIC,
+			variantUpdate: {name: "Renamed variant"},
+			userUpdate: {favorite: true},
+			expectedFavorite: false
+		}, {
+			name: "saving USER variant content",
+			layer: Layer.USER,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: true
+		}, {
+			name: "saving CUSTOMER variant content",
+			layer: Layer.CUSTOMER,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: true
+		}].forEach(function(oTestCase) {
+			QUnit.test("Favorite isolation when " + oTestCase.name, function(assert) {
+				var mPropertyBag = {reference: sComponentId, persistencyKey: "persistency.key"};
+				var oWriteStub = sandbox.stub(Storage, "write").resolves();
+				var oUpdateStub = sandbox.stub(Storage, "update").resolves();
+				var oVariant = CompVariantState.addVariant(Object.assign({}, mPropertyBag, {
+					changeSpecificData: {
+						type: "pageVariant",
+						layer: oTestCase.layer,
+						favorite: true,
+						content: {filter: "original"},
+						texts: {variantName: "Original variant"}
+					},
+					control: {getCurrentVariantId: function() {return "";}}
+				}));
+				mPropertyBag.id = oVariant.getVariantId();
+				var aPersonalChanges;
+				CompVariantState.updateVariant(Object.assign({}, mPropertyBag, {layer: Layer.USER, isUserDependent: true, favorite: true}));
+				return CompVariantState.persist(mPropertyBag).then(function() {
+					aPersonalChanges = oVariant.getChanges().slice();
+
+					// SmartVariantManagement saves the shared content/name first, then the personal settings.
+					// Updating Apply Automatically can reapply favorite:true from an existing USER change.
+					CompVariantState.updateVariant(Object.assign({}, mPropertyBag, {layer: oTestCase.layer}, oTestCase.variantUpdate));
+					CompVariantState.updateVariant(Object.assign({}, mPropertyBag, {layer: Layer.USER, isUserDependent: true}, oTestCase.userUpdate));
+					assert.strictEqual(oVariant.getState(), States.DIRTY, "The existing variant is updated");
+					assert.strictEqual(oVariant.getFavorite(), true, "The personal favorite is true before persisting");
+
+					return CompVariantState.persist(mPropertyBag);
+				}).then(function() {
+					var oVariantCall = oUpdateStub.getCalls().find(function(oCall) {
+						return oCall.args[0].flexObject.fileType === "variant";
+					});
+					assert.ok(oVariantCall, "The variant was sent via Storage.update");
+					var oFileContent = oVariantCall.args[0].flexObject;
+					assert.strictEqual(oFileContent.favorite, oTestCase.expectedFavorite, "The persisted variant has the correct favorite");
+					assert.deepEqual(oFileContent.content, oTestCase.variantUpdate.content || {filter: "original"}, "The content is persisted");
+					assert.strictEqual(oFileContent.texts.variantName.value, oTestCase.variantUpdate.name || "Original variant",
+						"The name is persisted");
+					assert.strictEqual(oVariant.getState(), States.PERSISTED, "The variant is persisted");
+					assert.deepEqual(oVariant.getChanges(), aPersonalChanges, "No extra personal change is created");
+
+					var oReloadedVariant = FlexObjectFactory.createFromFileContent(oFileContent);
+					assert.strictEqual(oReloadedVariant.getFavorite(), oTestCase.expectedFavorite,
+						"Loading only the persisted variant gives the correct favorite");
+					if (aPersonalChanges.length) {
+						var oPersonalCall = oUpdateStub.getCalls().find(function(oCall) {
+							return oCall.args[0].flexObject.fileType === "change";
+						});
+						// Legacy Change does not persist an update when the personal settings are unchanged.
+						var oPersonalWriteCall = oWriteStub.getCalls().find(function(oCall) {
+							return oCall.args[0].flexObjects[0].fileType === "change";
+						});
+						var oPersonalFileContent = oPersonalCall
+							? oPersonalCall.args[0].flexObject
+							: oPersonalWriteCall.args[0].flexObjects[0];
+						assert.strictEqual(oPersonalFileContent.layer, Layer.USER, "The personal favorite stays in the USER layer");
+						assert.strictEqual(oPersonalFileContent.content.favorite, true,
+							"The personal favorite is preserved in the saved change");
+						CompVariantMerger.applyChangeOnVariant(oReloadedVariant, new Change(oPersonalFileContent));
+						assert.strictEqual(oReloadedVariant.getFavorite(), true,
+							"The user's favorite is restored when loading their personal change");
+					}
+					oReloadedVariant.destroy();
+				});
+			});
+		});
+
 		QUnit.test("Given persist is called with all kind of objects (variants, changes, defaultVariant) present", function(assert) {
 			var sPersistencyKey = "persistency.key";
 			assert.equal(CompVariantState.hasDirtyChanges(sComponentId), false, "hasDirtyChanges is false at beginning");
