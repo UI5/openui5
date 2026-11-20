@@ -23,7 +23,7 @@
 	min-width: ~'calc(var(--_sap_ui_mdc_Field_AmmountMinWidth) + 0.5rem + var(--_sap_ui_mdc_Field_UnitMinWidth))'; /* to avoid wrapping of inner controls */
 
 	> *:first-child {
-		max-width: ~'calc(100% -0.5rem - var(--_sap_ui_mdc_Field_UnitMinWidth))'; /* as input has a min-width, to not cut off unit */
+		max-width: ~'calc(100% - 0.5rem - var(--_sap_ui_mdc_Field_UnitMinWidth))'; /* as input has a min-width, to not cut off unit */
 		min-width: var(--_sap_ui_mdc_Field_AmmountMinWidth); /* as inner input has this min-width */
 	}
 
@@ -38,7 +38,7 @@
 		min-width: ~'calc(var(--_sap_ui_mdc_Field_AmmountMinWidth_Compact) + 0.5rem + var(--_sap_ui_mdc_Field_UnitMinWidth_Compact))'; /* to avoid wrapping of inner controls */
 
 		> *:first-child {
-			max-width: ~'calc(100% -0.5rem - var(--_sap_ui_mdc_Field_UnitMinWidth_Compact))'; /* as input has a min-width, to not cut off unit */
+			max-width: ~'calc(100% - 0.5rem - var(--_sap_ui_mdc_Field_UnitMinWidth_Compact))'; /* as input has a min-width, to not cut off unit */
 			min-width: var(--_sap_ui_mdc_Field_AmmountMinWidth_Compact); /* as inner input has this min-width */
 		}
 
