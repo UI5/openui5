@@ -477,6 +477,87 @@ sap.ui.define([
 			});
 		});
 
+		[{
+			name: "saving PUBLIC variant content",
+			layer: Layer.PUBLIC,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: false
+		}, {
+			name: "renaming a PUBLIC variant and setting it as favorite",
+			layer: Layer.PUBLIC,
+			variantUpdate: {name: "Renamed variant"},
+			userUpdate: {favorite: true},
+			expectedFavorite: false
+		}, {
+			name: "saving USER variant content",
+			layer: Layer.USER,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: true
+		}, {
+			name: "saving CUSTOMER variant content",
+			layer: Layer.CUSTOMER,
+			variantUpdate: {content: {filter: "updated"}},
+			userUpdate: {executeOnSelection: false},
+			expectedFavorite: true
+		}].forEach(function(oTestCase) {
+			QUnit.test(`Favorite isolation when ${oTestCase.name}`, async function(assert) {
+				const mPropertyBag = {reference: sComponentId, persistencyKey: "persistency.key"};
+				sandbox.stub(Storage, "write").resolves();
+				const oUpdateStub = sandbox.stub(Storage, "update").resolves();
+				const oVariant = CompVariantState.addVariant({
+					...mPropertyBag,
+					changeSpecificData: {
+						type: "pageVariant",
+						layer: oTestCase.layer,
+						favorite: true,
+						content: {filter: "original"},
+						texts: {variantName: "Original variant"}
+					},
+					control: {getCurrentVariantId() {return "";}}
+				});
+				mPropertyBag.id = oVariant.getVariantId();
+				CompVariantState.updateVariant({...mPropertyBag, isUserDependent: true, favorite: true});
+				await CompVariantState.persist(mPropertyBag);
+				const aPersonalChanges = oVariant.getChanges().slice();
+
+				// SmartVariantManagement saves the shared content/name first, then the personal settings.
+				// Updating Apply Automatically can reapply favorite:true from an existing USER change.
+				CompVariantState.updateVariant({...mPropertyBag, layer: oTestCase.layer, ...oTestCase.variantUpdate});
+				CompVariantState.updateVariant({...mPropertyBag, isUserDependent: true, ...oTestCase.userUpdate});
+				assert.strictEqual(oVariant.getState(), States.LifecycleState.UPDATED, "The existing variant is updated");
+				assert.strictEqual(oVariant.getFavorite(), true, "The personal favorite is true before persisting");
+
+				await CompVariantState.persist(mPropertyBag);
+
+				const oVariantCall = oUpdateStub.getCalls().find((oCall) => oCall.args[0].flexObject.fileType === "variant");
+				assert.ok(oVariantCall, "The variant was sent via Storage.update");
+				const oFileContent = oVariantCall.args[0].flexObject;
+				assert.strictEqual(oFileContent.favorite, oTestCase.expectedFavorite, "The persisted variant has the correct favorite");
+				assert.deepEqual(oFileContent.content, oTestCase.variantUpdate.content || {filter: "original"}, "The content is persisted");
+				assert.strictEqual(oFileContent.texts.variantName.value, oTestCase.variantUpdate.name || "Original variant",
+					"The name is persisted");
+				assert.strictEqual(oVariant.getState(), States.LifecycleState.PERSISTED, "The variant is persisted");
+				assert.deepEqual(oVariant.getChanges(), aPersonalChanges, "No extra personal change is created");
+
+				const oReloadedVariant = FlexObjectFactory.createFromFileContent(oFileContent);
+				assert.strictEqual(oReloadedVariant.getFavorite(), oTestCase.expectedFavorite,
+					"Loading only the persisted variant gives the correct favorite");
+				if (aPersonalChanges.length) {
+					const oPersonalCall = oUpdateStub.getCalls().find((oCall) => oCall.args[0].flexObject.fileType === "change");
+					const oPersonalFileContent = oPersonalCall.args[0].flexObject;
+					assert.strictEqual(oPersonalFileContent.layer, Layer.USER, "The personal favorite stays in the USER layer");
+					assert.strictEqual(oPersonalFileContent.content.favorite, true,
+						"The personal favorite is preserved in the saved change");
+					CompVariantMerger.applyChangeOnVariant(oReloadedVariant, FlexObjectFactory.createFromFileContent(oPersonalFileContent));
+					assert.strictEqual(oReloadedVariant.getFavorite(), true,
+						"The user's favorite is restored when loading their personal change");
+				}
+				oReloadedVariant.destroy();
+			});
+		});
+
 		QUnit.test("Given persist is called with all kind of objects (variants, changes, defaultVariant) present", function(assert) {
 			var sPersistencyKey = "persistency.key";
 			assert.equal(CompVariantState.hasDirtyChanges(sComponentId), false, "hasDirtyChanges is false at beginning");
