@@ -426,35 +426,40 @@ html.sap-desktop {
 .sapMITBFilter .sapMITBText::before,
 .sapMITBFilter.sapMITBVertical .sapMITBTab::after,
 .sapMITBSelectItem .sapMITBText::before {
-	font-family: var(--sapContent_IconFontFamily);
-	font-size: 0.75rem;
+	width: 0.75rem;
+	height: 0.75rem;
+	mask-size: contain;
+	mask-repeat: no-repeat;
+	mask-position: center;
 	margin-right: 0.5rem;
 	speak: none;
-	-webkit-font-smoothing: antialiased;
 }
 
 .sapMITBHorizontal.sapMITBFilterPositive .sapMITBText::before,
 .sapMITBTextOnly .sapMITBFilterPositive .sapMITBText::before,
 .sapMITBVertical.sapMITBFilterPositive .sapMITBTab::after,
 .sapMITBSelectItem.sapMITBFilterPositive .sapMITBText::before {
-	color: var(--sapPositiveTextColor);
-	content: '\e1c1';
+	content: '';
+	background-color: var(--sapPositiveTextColor);
+	mask-image: var(--sapIcons_sys-enter-2);
 }
 
 .sapMITBHorizontal.sapMITBFilterNegative .sapMITBText::before,
 .sapMITBTextOnly .sapMITBFilterNegative .sapMITBText::before,
 .sapMITBVertical.sapMITBFilterNegative .sapMITBTab::after,
 .sapMITBSelectItem.sapMITBFilterNegative .sapMITBText::before {
-	color: var(--sapNegativeTextColor);
-	content: '\e1ec';
+	content: '';
+	background-color: var(--sapNegativeTextColor);
+	mask-image: var(--sapIcons_error);
 }
 
 .sapMITBHorizontal.sapMITBFilterCritical .sapMITBText::before,
 .sapMITBTextOnly .sapMITBFilterCritical .sapMITBText::before,
 .sapMITBVertical.sapMITBFilterCritical .sapMITBTab::after,
 .sapMITBSelectItem.sapMITBFilterCritical .sapMITBText::before {
-	color: var(--sapCriticalTextColor);
-	content: '\e053';
+	content: '';
+	background-color: var(--sapCriticalTextColor);
+	mask-image: var(--sapIcons_alert);
 }
 
 .sapMITBVertical.sapMITBFilter .sapMITBTab::after {
