@@ -590,6 +590,43 @@ sap.ui.define([
 		assert.ok(document.querySelector(".sapMMenu"), "Context menu is opened after pressing Shift + F10");
 	});
 
+	QUnit.test("Context menu from an unfocused resize bar preserves the layout", async function (assert) {
+		addItems(this.oSP);
+		this.oSP.addMainContent(new Title({text: "Main content"}));
+		this.oSP.setSidePanelResizable(true);
+		this.oSP.setSelectedItem(this.oSP.getItems()[0]);
+		await nextUIUpdate();
+
+		const oDomRef = this.oSP.getDomRef(),
+			oMain = oDomRef.querySelector(".sapFSPMain"),
+			oSide = oDomRef.querySelector(".sapFSPSide"),
+			oSideRect = oSide.getBoundingClientRect(),
+			oResizeBar = oDomRef.querySelector(".sapFSPSplitterBar"),
+			oResizeBarRect = oResizeBar.getBoundingClientRect();
+
+		this.oSP.getAggregation("_arrowButton").focus();
+		oResizeBar.dispatchEvent(new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+			button: 2,
+			clientX: oResizeBarRect.x + oResizeBarRect.width / 2,
+			clientY: oResizeBarRect.y + oResizeBarRect.height / 2
+		}));
+		await nextUIUpdate();
+
+		const oMenu = this.oSP.getAggregation("_contextMenu");
+		assert.ok(oMenu.isOpen(), "Resize context menu is open");
+		assert.strictEqual(oMenu.getItems().length, 3, "All three resize options are available");
+		assert.strictEqual(oDomRef.querySelector(".sapFSPMain"), oMain, "Main content container is preserved");
+		assert.strictEqual(oSide.getBoundingClientRect().x, oSideRect.x, "Side panel position is unchanged");
+		assert.strictEqual(oSide.getBoundingClientRect().width, oSideRect.width, "Side panel width is unchanged");
+
+		oMenu.close();
+		await nextUIUpdate();
+
+		assert.strictEqual(oDomRef.querySelector(".sapFSPMain"), oMain, "Closing the menu preserves the main content container");
+	});
+
 
 	QUnit.test("Icon with empty src is not rendered when side panel is expanded", async function (assert) {
 		addItems(this.oSP);

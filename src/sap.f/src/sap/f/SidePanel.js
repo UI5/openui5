@@ -689,7 +689,8 @@ sap.ui.define([
 					}
 				}.bind(this)
 			});
-			this.setAggregation("_contextMenu", oContextMenu);
+			// The popup is rendered separately; rerendering here would patch its temporary anchor.
+			this.setAggregation("_contextMenu", oContextMenu, true);
 		}
 
 		return oContextMenu;
