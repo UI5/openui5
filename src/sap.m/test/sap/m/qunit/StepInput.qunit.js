@@ -1978,6 +1978,42 @@ sap.ui.define([
 		assert.equal(this.oResetSpinSpy.callCount, 1, "Reset spin should be called once");
 	});
 
+	QUnit.test("mousedown on increment button does not focus the aria-hidden icon", function (assert) {
+		const oIncBtn = this.stepInput._getNumericInput()._getIncrementButton(),
+			oEvent = { button: 0, preventDefault: this.spy() };
+
+		oIncBtn.aBeforeDelegates[0].oDelegate.onmousedown.call(oIncBtn, oEvent);
+
+		assert.ok(oEvent.preventDefault.calledOnce, "preventDefault was called to block focus on aria-hidden icon");
+	});
+
+	QUnit.test("mousedown on decrement button does not focus the aria-hidden icon", function (assert) {
+		const oDecBtn = this.stepInput._getNumericInput()._getDecrementButton(),
+			oEvent = { button: 0, preventDefault: this.spy() };
+
+		oDecBtn.aBeforeDelegates[0].oDelegate.onmousedown.call(oDecBtn, oEvent);
+
+		assert.ok(oEvent.preventDefault.calledOnce, "preventDefault was called to block focus on aria-hidden icon");
+	});
+
+	QUnit.test("mousedown on increment button does not call preventDefault when event is not cancelable", function (assert) {
+		const oIncBtn = this.stepInput._getNumericInput()._getIncrementButton(),
+			oEvent = { button: 0, cancelable: false, preventDefault: this.spy() };
+
+		oIncBtn.aBeforeDelegates[0].oDelegate.onmousedown.call(oIncBtn, oEvent);
+
+		assert.ok(oEvent.preventDefault.notCalled, "preventDefault was not called for non-cancelable event");
+	});
+
+	QUnit.test("mousedown on decrement button does not call preventDefault when event is not cancelable", function (assert) {
+		const oDecBtn = this.stepInput._getNumericInput()._getDecrementButton(),
+			oEvent = { button: 0, cancelable: false, preventDefault: this.spy() };
+
+		oDecBtn.aBeforeDelegates[0].oDelegate.onmousedown.call(oDecBtn, oEvent);
+
+		assert.ok(oEvent.preventDefault.notCalled, "preventDefault was not called for non-cancelable event");
+	});
+
 
 	QUnit.module("Touch events on increment/decrement button", {
 		beforeEach: function () {
