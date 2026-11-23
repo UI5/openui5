@@ -20,7 +20,19 @@ sap.ui.define([
 	 * @param {object} [mSettings] Initial settings for the new control
 	 *
 	 * @class
-	 * A draft indicator is {@link sap.m.Label}.
+	 * A passive, read-only indicator that displays short status text for a draft that is being autosaved.
+	 *
+	 * It is typically placed near the edited content and shows one of three states: <code>Saving</code>,
+	 * <code>Saved</code> or <code>Clear</code> (no text). Drive it either through the <code>state</code>
+	 * property or through the {@link #showDraftSaving}, {@link #showDraftSaved} and {@link #clearDraftState}
+	 * methods.
+	 *
+	 * <b>Note:</b> The <code>Saving</code> state is transient - it is shown for <code>minDisplayTime</code>
+	 * and then clears itself automatically. The <code>Saved</code> state is persistent and stays until it is
+	 * explicitly cleared.
+	 *
+	 * <b>Note:</b> Consecutive state changes are queued and played out in order; each non-clear state is shown
+	 * for at least <code>minDisplayTime</code> before the next one appears.
 	 *
 	 * @extends sap.ui.core.Control
 	 *
@@ -40,6 +52,10 @@ sap.ui.define([
 			properties : {
 				/**
 				 * State of the indicator. Could be "Saving", "Saved" and "Clear".
+				 *
+				 * <b>Note:</b> Setting the state to "Saving" is transient: it is shown for
+				 * <code>minDisplayTime</code> and then clears itself automatically, regardless of whether
+				 * the save is still in progress. "Saved" stays until it is explicitly cleared.
 				 */
 				state : {
 					type: "sap.m.DraftIndicatorState",
@@ -47,7 +63,9 @@ sap.ui.define([
 					defaultValue : DraftIndicatorState.Clear
 				},
 				/**
-				 * Minimum time in milliseconds for showing the draft indicator
+				 * Minimum time in milliseconds a non-clear state ("Saving" or "Saved") is shown before the
+				 * indicator proceeds to the next queued state. The "Clear" state is applied immediately and
+				 * is not held for this time.
 				 */
 				minDisplayTime : {
 					type: "int",
@@ -103,7 +121,12 @@ sap.ui.define([
 	};
 
 	/**
-	 * Sets the indicator in "Saving..." state
+	 * Sets the indicator in "Saving..." state.
+	 *
+	 * The "Saving..." text is shown only for <code>minDisplayTime</code> and then clears itself
+	 * automatically; it is not tied to the actual duration of the save. For a long-running save, call
+	 * {@link #showDraftSaved} once it completes (or re-trigger this method) rather than relying on the
+	 * text to remain visible.
 	 *
 	 * @public
 	 */
