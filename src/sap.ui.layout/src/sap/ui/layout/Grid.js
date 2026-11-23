@@ -96,21 +96,21 @@ sap.ui.define([
 
 				/**
 				 * Optional. A string type that represents the span values of the <code>Grid</code> for
-				 * large, medium and small screens. Allowed values are separated by space with case insensitive Letters XL, L, M or S followed
-				 * by number of columns from 1 to 12 that the container has to take, for example, <code>L2 M4 S6</code>,
+				 * extra large, large, medium and small screens. Allowed values are separated by space with case insensitive Letters XL, L, M or S followed
+				 * by number of columns from 1 to 12 that the container has to take, for example, <code>XL3 L2 M4 S6</code>,
 				 * <code>M12</code>, <code>s10</code> or <code>l4 m4</code>.
 				 *
-				 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+				 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 				 */
 				defaultSpan : {type : "sap.ui.layout.GridSpan", group : "Behavior", defaultValue : "XL3 L3 M6 S12"},
 
 				/**
 				 * Optional. Defines default for the whole Grid numbers of empty columns before the current span begins.
-				 * It can be defined for large, medium and small screens. Allowed values are separated by space with case insensitive Letters XL,
+				 * It can be defined for extra large, large, medium and small screens. Allowed values are separated by space with case insensitive Letters XL,
 				 * L, M or S followed by number of columns from 0 to 11 that the container has to take, for example,
-				 * <code>L2 M4 S6</code>, <code>M11</code>, <code>s10</code> or <code>l4 m4</code>.
+				 * <code>XL2 L2 M4 S6</code>, <code>M11</code>, <code>s10</code> or <code>l4 m4</code>.
 				 *
-				 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+				 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 				 */
 				defaultIndent : {type : "sap.ui.layout.GridIndent", group : "Behavior", defaultValue : "XL0 L0 M0 S0"},
 
