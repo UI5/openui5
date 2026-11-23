@@ -30,6 +30,8 @@ sap.ui.define([
 	 * On touch devices it gets hidden by default and when the user pulls down the page far enough, it gets visible and triggers the "refresh" event.
 	 * In non-touch browsers where scrollbars are used for scrolling, it is always visible and triggers the "refresh" event when clicked.
 	 *
+	 * To use the control, the application listens to the <code>refresh</code> event, reloads its data there, and then calls {@link #hide} to reset the control from the loading state back to normal. If <code>hide</code> is not called, the control stays in the loading state (showing the busy indicator on touch devices).
+	 *
 	 * @see {@link topic:fde40159afce478eb488ee4d0f9ebb99 Pull to Refresh}
 	 *
 	 * @extends sap.ui.core.Control
@@ -54,11 +56,15 @@ sap.ui.define([
 
 				/**
 				 * Set to true to display an icon/logo. Icon must be set either in the customIcon property or in the CSS theme for the PullToRefresh control.
+				 *
+				 * This property must be <code>true</code> for any icon to be rendered, including a custom icon provided via <code>customIcon</code>.
 				 */
 				showIcon : {type : "boolean", group : "Appearance", defaultValue : false},
 
 				/**
 				 * Provide a URI to a custom icon image to replace the SAP logo. Large images are scaled down to max 50px height.
+				 *
+				 * The custom icon is only rendered when <code>showIcon</code> is set to <code>true</code>.
 				 */
 				customIcon : {type : "sap.ui.core.URI", group : "Appearance", defaultValue : null},
 
@@ -66,13 +72,15 @@ sap.ui.define([
 				 * By default, this is set to true but then one or more requests are sent trying to get the density perfect version of image if this version of image doesn't exist on the server.
 				 *
 				 * If bandwidth is the key for the application, set this value to false.
+				 *
+				 * This property only has an effect when a <code>customIcon</code> is set.
 				 */
 				iconDensityAware : {type : "boolean", group : "Appearance", defaultValue : true}
 			},
 			events : {
 
 				/**
-				 * Event indicates that the user has requested new data
+				 * Event indicates that the user has requested new data. Besides pull-and-release on touch devices and a click in non-touch browsers, the event is also fired via the keyboard (F5, Enter, or Space) when the control is focused.
 				 */
 				refresh : {}
 			}
@@ -338,6 +346,8 @@ sap.ui.define([
 
 	/**
 	 * Hides the control and resets it to the normal state. In non-touch environments the control is not hidden.
+	 *
+	 * The application should call this method once the data reload triggered by the <code>refresh</code> event has finished, to reset the control from the loading state.
 	 *
 	 * @public
 	 */
