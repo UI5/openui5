@@ -674,6 +674,31 @@ sap.ui.define([
 		assert.ok(sStyleClass.indexOf("sapMFeedListItemImageInactive") >= 0, "Css class 'sapMFeedListItemImageInactive' is present");
 	});
 
+	QUnit.test("Sender name reserves action-button space only when an action button is present", async function (assert) {
+		//Arrange
+		var oFeedListItem = new FeedListItem({
+			sender: "A very long sender name that would otherwise be clipped",
+			senderActive: false,
+			showIcon: false,
+			text: "Short"
+		}).placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		//Assert
+		assert.notOk(oFeedListItem.getDomRef().querySelector(".sapMFeedListItemActionButton"), "No action button is rendered");
+		assert.strictEqual(window.getComputedStyle(oFeedListItem.getDomRef("name")).maxWidth, "100%", "Sender name uses the full width when no action button is present");
+
+		//Act
+		oFeedListItem.addAction(new FeedListItemAction({ text: "Delete", icon: "sap-icon://delete", key: "delete" }));
+		await nextUIUpdate();
+
+		//Assert
+		assert.ok(oFeedListItem.getDomRef().querySelector(".sapMFeedListItemActionButton"), "The action button is rendered");
+		assert.notStrictEqual(window.getComputedStyle(oFeedListItem.getDomRef("name")).maxWidth, "100%", "Sender name reserves action-button space when an action button is present");
+
+		oFeedListItem.destroy();
+	});
+
 	QUnit.module("Customizing LESS/MORE strings");
 
 	QUnit.test("Default behaviour of expand collapse text", function (assert) {
