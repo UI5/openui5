@@ -343,6 +343,9 @@ function(
 					/**
 					 * Indicates whether the text values of the <code>additionalText</code> property of a
 					 * {@link sap.ui.core.ListItem} are shown.
+					 *
+					 * <b>Note:</b> Plain <code>sap.ui.core.Item</code> entries have no <code>additionalText</code>,
+					 * so the column stays empty unless the items are {@link sap.ui.core.ListItem}.
 					 * @since 1.40
 					 */
 					showSecondaryValues: {
@@ -364,6 +367,11 @@ function(
 
 					/**
 					 * Indicates whether the selection is restricted to one of the items in the list.
+					 *
+					 * When set to the default value <code>true</code> and no selection is set, the first
+					 * enabled item is selected automatically on rendering. When set to <code>false</code>,
+					 * the control starts with no item selected.
+					 *
 					 * <b>Note:</b> We strongly recommend that you always set this property to <code>false</code> and bind
 					 * the <code>selectedKey</code> property to the desired value for better interoperability with data binding.
 					 * @since 1.34
@@ -405,6 +413,9 @@ function(
 					required : {type : "boolean", group : "Misc", defaultValue : false},
 					/**
 					 * Defines the separator type for the two columns layout when Select is in read-only mode.
+					 *
+					 * The two-columns layout and the separator are applied only when <code>showSecondaryValues</code> is set to <code>true</code> and the displayed
+					 * value comes from a {@link sap.ui.core.ListItem} that has an <code>additionalText</code>.
 					 * @since 1.140
 					 */
 					twoColumnSeparator: { type: "sap.m.SelectTwoColumnSeparator", group: "Appearance", defaultValue: TwoColumnSeparator.Dash }
