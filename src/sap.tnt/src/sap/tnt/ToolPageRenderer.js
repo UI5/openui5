@@ -89,7 +89,7 @@ sap.ui.define([
 		oRM.openStart("div").class("sapTntToolPageContentWrapper");
 
 		if (oControl._isLayoutS() || !oControl.getSideExpanded()) {
-			oRM.class("sapTntToolPageAsideCollapsed");
+			oRM.class("sapTntToolPageSideCollapsed");
 		}
 
 		oRM.openEnd();
@@ -106,9 +106,9 @@ sap.ui.define([
 			return;
 		}
 
-		oRM.openStart("aside", oControl.getId() + "-aside").class("sapTntToolPageAside").openEnd();
+		oRM.openStart("div", oControl.getId() + "-side").class("sapTntToolPageSide").openEnd();
 
-			oRM.openStart("div").class("sapTntToolPageAsideContent").openEnd();
+			oRM.openStart("div").class("sapTntToolPageSideContent").openEnd();
 
 			var bSideExpanded = oControl.getSideExpanded();
 			if (oSideContent && oSideContent.getExpanded() !== bSideExpanded) {
@@ -121,7 +121,7 @@ sap.ui.define([
 
 			oRM.close("div");
 
-		oRM.close("aside");
+		oRM.close("div");
 	};
 
 	ToolPageRenderer.renderMainContent = function (oRM, oControl) {
