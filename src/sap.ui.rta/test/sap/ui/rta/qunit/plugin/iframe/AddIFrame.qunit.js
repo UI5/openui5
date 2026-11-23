@@ -5,6 +5,7 @@ sap.ui.define([
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
 	"sap/ui/fl/Utils",
+	"sap/ui/fl/util/IFrame",
 	"sap/ui/layout/VerticalLayout",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/Util",
@@ -26,6 +27,7 @@ sap.ui.define([
 	IconPool,
 	Lib,
 	Utils,
+	IFrame,
 	VerticalLayout,
 	DesignTime,
 	DtUtil,
@@ -725,14 +727,56 @@ sap.ui.define([
 		}, ["isSibling", "aggregation", "index", "frameUrl"]);
 
 		QUnit.test("when getContext is called", async function(assert) {
-			const mUrlParameters = { some: "parameter" };
-			const oBuildStub = sandbox.stub(AddIFrameDialog, "buildUrlBuilderParametersFor").resolves(mUrlParameters);
+			const aUrlParameters = [
+				{ label: "ProductID", key: "{ProductID}", value: "SYNTHETIC-PRODUCT-607", type: "Edm.String" },
+				{ label: "email", key: "{$user>/email}", value: "private-iframe-user-607@example.invalid" }
+			];
+			const oBuildStub = sandbox.stub(AddIFrameDialog, "buildUrlBuilderParametersFor").resolves(aUrlParameters);
 
 			const mContext = await this.oAddIFrame.getContext(this.oObjectPageSectionOverlay);
 
 			assert.strictEqual(oBuildStub.callCount, 1, "then the url builder parameters are collected once");
-			assert.strictEqual(mContext.parameters.value, mUrlParameters, "then the collected parameters are returned as context");
+			assert.deepEqual(mContext.parameters.value, [
+				{ label: "ProductID", key: "{ProductID}", type: "Edm.String" },
+				{ label: "email", key: "{$user>/email}" }
+			], "then only names, binding keys and type metadata are returned");
+			assert.strictEqual(aUrlParameters[0].value, "SYNTHETIC-PRODUCT-607", "then local sample values are not modified");
+			assert.notOk(JSON.stringify(mContext).includes("SYNTHETIC-PRODUCT-607"), "then sample Product IDs are absent");
+			assert.notOk(JSON.stringify(mContext).includes("private-iframe-user-607"), "then profile values are absent");
 			assert.ok(mContext.parameters.description, "then the context parameters carry a description");
+		});
+
+		QUnit.test("when getContext cannot collect URL parameters", async function(assert) {
+			sandbox.stub(AddIFrameDialog, "buildUrlBuilderParametersFor")
+			.rejects(new Error("Failed reading /Products('SYNTHETIC-PRODUCT-607') for private-iframe-user-607@example.invalid"));
+			let oError;
+			try {
+				await this.oAddIFrame.getContext(this.oObjectPageSectionOverlay);
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(
+				oError?.message, "Could not collect iframe binding parameters",
+				"then the error returned to a programmatic consumer contains no source data"
+			);
+		});
+
+		QUnit.test("when getContext metadata is used to create a binding-based iframe", async function(assert) {
+			sandbox.stub(AddIFrameDialog, "buildUrlBuilderParametersFor").resolves([
+				{ label: "ProductID", key: "{ProductID}", value: "SYNTHETIC-PRODUCT-607" },
+				{ label: "email", key: "{$user>/email}", value: "private-iframe-user-607@example.invalid" }
+			]);
+			const mContext = await this.oAddIFrame.getContext(this.oObjectPageSectionOverlay);
+			const [oProductParameter, oUserParameter] = mContext.parameters.value;
+			const sFrameUrl = `https://example.invalid/${oProductParameter.key}?user=${oUserParameter.key}`;
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				aggregation: "sections",
+				index: 0,
+				frameUrl: sFrameUrl
+			});
+			assert.strictEqual(oCommand.getUrl(), "https://example.invalid/{ProductID}?user={$user>/email}",
+				"then the command stores bindings instead of resolved sample values");
+			oCommand.destroy();
 		});
 
 		QUnit.test("when createCommands is called directly for a container (with getCreatedContainerId)", async function(assert) {
@@ -855,6 +899,25 @@ sap.ui.define([
 
 			assert.ok(oError, "then createCommands rejects when no URL is provided");
 			assert.strictEqual(oFireStub.callCount, 0, "then no elementModified event is fired");
+		});
+
+		QUnit.test("when URL validation fails, createCommands does not expose resolved values in the error or stack", async function(assert) {
+			const sUrl = "https://example.invalid/SYNTHETIC-PRODUCT-607?user=private-iframe-user-607@example.invalid";
+			sandbox.stub(IFrame, "_toUrl").throws(new Error(`Failed to validate ${sUrl}`));
+			let oError;
+			try {
+				await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+					aggregation: "sections",
+					index: 0,
+					frameUrl: sUrl
+				});
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(oError?.message, "The provided URL is not valid: invalidUrl", "then only the error code is exposed");
+			assert.strictEqual(typeof oError?.stack, "string", "then the returned error has a stack");
+			assert.notOk(oError?.stack.includes("SYNTHETIC-PRODUCT-607"), "then the stack contains no resolved business value");
+			assert.notOk(oError?.stack.includes("private-iframe-user-607"), "then the stack contains no resolved user-profile value");
 		});
 	});
 

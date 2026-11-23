@@ -218,6 +218,8 @@ sap.ui.define([
 	};
 
 	IFrame.isValidUrl = function(sUrl) {
+		// The URL may contain resolved business or user-profile values. Return only validation error codes;
+		// never include the URL or propagate original errors or stacks, as callers may expose them to programmatic consumers.
 		if (typeof sUrl !== "string" || sUrl.trim() === "") {
 			return {
 				result: false,

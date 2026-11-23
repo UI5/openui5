@@ -479,6 +479,36 @@ sap.ui.define([
 			sandbox.restore();
 		}
 	}, () => {
+		[
+			{ url: "https://[SYNTHETIC-PRODUCT-607]?user=private-iframe-user-607@example.invalid", error: "INVALID_URL" },
+			// eslint-disable-next-line no-script-url
+			{ url: "javascript:SYNTHETIC-PRODUCT-607?user=private-iframe-user-607@example.invalid", error: "UNSAFE_PROTOCOL" },
+			{ url: "http://example.invalid/SYNTHETIC-PRODUCT-607?user=private-iframe-user-607@example.invalid", error: "MIXED_CONTENT" },
+			{ url: "file:///SYNTHETIC-PRODUCT-607?user=private-iframe-user-607@example.invalid", error: "FORBIDDEN_URL" }
+		].forEach(({ url: sUrl, error: sError }) => {
+			QUnit.test(`when validation returns ${sError}, resolved values are not exposed`, function(assert) {
+				sandbox.stub(IFrame, "_getDocumentLocation").returns({ protocol: "https:", href: "https://example.invalid" });
+				const oResult = IFrame.isValidUrl(sUrl);
+				assert.deepEqual(oResult, { result: false, error: IFrame.VALIDATION_ERROR[sError] },
+					"then only the validation result and error code are returned, without source data or a stack");
+			});
+		});
+
+		["URL parsing", "customer URL validation"].forEach((sFailureSource) => {
+			QUnit.test(`when ${sFailureSource} throws an error containing resolved values`, function(assert) {
+				const sUrl = "https://example.invalid/SYNTHETIC-PRODUCT-607?user=private-iframe-user-607@example.invalid";
+				const oSourceError = new Error(`Failed to validate ${sUrl}`);
+				if (sFailureSource === "URL parsing") {
+					sandbox.stub(IFrame, "_toUrl").throws(oSourceError);
+				} else {
+					sandbox.stub(URLListValidator, "validate").throws(oSourceError);
+				}
+				const oResult = IFrame.isValidUrl(sUrl);
+				assert.deepEqual(oResult, { result: false, error: IFrame.VALIDATION_ERROR.INVALID_URL },
+					"then neither the original error message nor its stack is propagated");
+			});
+		});
+
 		QUnit.test("when providing an empty string", function(assert) {
 			const { result, error } = IFrame.isValidUrl("");
 			assert.strictEqual(result, false);
