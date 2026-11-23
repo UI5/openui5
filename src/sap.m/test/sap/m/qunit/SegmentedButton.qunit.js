@@ -3154,6 +3154,22 @@ sap.ui.define([
 		await nextUIUpdate(this.clock);
 	});
 
+	QUnit.test("Combined(text + icon) SegmentedButtonItem's ARIA width set tooltip", async function (assert) {
+		var oItem = new SegmentedButtonItem({ text: "Something", icon: "sap-icon://list", tooltip: "some tooltip"}),
+			oSegmentedButton = new SegmentedButton({ items: oItem }),
+			oItemDomRef;
+
+		oSegmentedButton.placeAt("qunit-fixture");
+		await nextUIUpdate(this.clock);
+
+		oItemDomRef = oItem.getDomRef();
+		assert.ok(oItemDomRef.getAttribute("title"), "Default tooltip is added");
+		assert.equal(oItemDomRef.getAttribute("aria-label"), "Something some tooltip", "aria label contains the text and the tooltip");
+
+		oSegmentedButton.destroy();
+		await nextUIUpdate(this.clock);
+	});
+
 	/**
 	 * @deprecated Since version 1.28.
 	 */

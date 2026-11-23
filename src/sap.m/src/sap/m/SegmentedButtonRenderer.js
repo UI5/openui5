@@ -36,7 +36,8 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/InvisibleRenderer", "sap/ui/c
 		let iVisibleButtonPos = 0,
 			oButton,
 			sButtonWidth,
-			sButtonTextDirection;
+			sButtonTextDirection,
+			sAriaLabel;
 
 		// Select representation mockup
 		if (oControl._bInOverflow) {
@@ -137,14 +138,19 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/InvisibleRenderer", "sap/ui/c
 					sButtonTooltip = sButtonTooltip || sIconAriaLabel; // Prefer user-provided tooltips, as they bring better semantics
 				}
 
+				sAriaLabel = sButtonText ? "" : sButtonTooltip;
+
 				if (sButtonTooltip && !oButton._oTooltipEnablement) {
 					oRM.attr("title", sButtonTooltip);
+					if (sButtonText) {
+						sAriaLabel = sButtonText + " " + sButtonTooltip;
+					}
 				}
 
 				// Inner buttons' ARIA
 				var mButtonAccessibilityState = {
 					role : "option",
-					label: sButtonText ? "" : sButtonTooltip,
+					label: sAriaLabel,
 					posinset: iVisibleButtonPos,
 					setsize: aVisibleButtons.length,
 					selected: sSelectedButton === oButton.getId()
