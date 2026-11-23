@@ -45,12 +45,20 @@ sap.ui.define([
 	 *
 	 * There are various size setting options available, and the images can be combined with actions.
 	 *
+	 * The <code>Image</code> becomes focusable and keyboard-operable (it receives <code>tabindex="0"</code> and
+	 * <code>role="button"</code>, and reacts to SPACE/ENTER) only when a <code>press</code> handler is attached.
+	 * Setting a <code>detailBox</code> attaches such a handler internally, so it also makes the image keyboard-operable.
+	 *
 	 * From version 1.30, a new image mode {@link sap.m.ImageMode.Background} is added. When this mode
 	 * is set, the <code>src</code> property is set using the CSS style <code>background-image</code>.
 	 * The properties <code>backgroundSize</code>, <code>backgroundPosition</code>, and <code>backgroundRepeat</code>
 	 * take effect only when the image is in <code>sap.m.ImageMode.Background</code> mode. In order to display
 	 * the high density image correctly, the <code>backgroundSize</code> should be set to the dimension of the
 	 * normal density version.
+	 *
+	 * The <code>mode</code> property also supports {@link sap.m.ImageMode.InlineSvg}, which renders the SVG
+	 * referenced by <code>src</code> inline (the <code>src</code> must end with <code>.svg</code> and is
+	 * subject to the browser's Cross-Origin Resource Sharing policy).
 	 *
 	 * @see {@link topic:f86dbe9d7f7d48dea5286003b1322165 Image}
 	 * @see {@link fiori:https://experience.sap.com/fiori-design-web/image/ Image}
@@ -114,7 +122,7 @@ sap.ui.define([
 				/**
 				 * The alternative text that is displayed in case the image is not available, or cannot be displayed.
 				 *
-				 * If the image is set to decorative, this property is ignored.
+				 * If the image is set to decorative (default value), this property is ignored.
 				 */
 				alt : {type : "string", group : "Accessibility", defaultValue : null},
 
@@ -187,7 +195,8 @@ sap.ui.define([
 				* the user scrolls near them.
 				*
 				* <b>Note:</b> Keep in mind that the property uses the loading attribute of HTML <code>&lt;img&gt;</code> element
-				* which is not supported for Internet Explorer.
+				* which is not supported for Internet Explorer. It therefore takes effect only in the default
+				* <code>sap.m.ImageMode.Image</code> mode and has no effect in <code>Background</code> or <code>InlineSvg</code> mode.
 				*
 				* @since 1.87
 				*/
