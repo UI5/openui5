@@ -208,6 +208,8 @@ sap.ui.define([
 
 				/**
 				 * Accepts the core enumeration ValueState.type that supports 'None', 'Error', 'Warning', 'Success' and 'Information'.
+				 *
+				 * <b>Note:</b> The value state visual (color and tooltip) is applied only when the <code>CheckBox</code> is both editable and enabled. When the control is disabled or read-only, setting this property has no visible effect.
 				 * @since 1.38
 				 */
 				valueState : {type : "sap.ui.core.ValueState", group : "Data", defaultValue : ValueState.None},
@@ -225,7 +227,7 @@ sap.ui.define([
 				 * When set to <code>true</code>, the <code>CheckBox</code> is not interactive, not editable, not focusable
 				 * and not in the tab chain. This setting is used for forms in review mode.
 				 *
-				 * <Note:> When the property <code>enabled</code> is set to <code>false</code> this property has no effect.
+				 * <b>Note:</b> When the property <code>enabled</code> is set to <code>false</code> this property has no effect.
 				 * @since 1.54
 				 */
 				displayOnly : {type : "boolean", group : "Behavior", defaultValue : false},
@@ -278,6 +280,8 @@ sap.ui.define([
 
 				/**
 				 * Event is triggered when the control status is changed by the user by selecting or deselecting the checkbox.
+				 *
+				 * <b>Note:</b> When the user selects a partially selected checkbox, it always becomes selected (not deselected) and <code>partiallySelected</code> is reset to <code>false</code>.
 				 */
 				select : {
 					parameters : {
