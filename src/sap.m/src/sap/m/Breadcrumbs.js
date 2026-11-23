@@ -65,8 +65,8 @@ sap.ui.define([
 	 *
 	 * @class
 	 * Enables users to navigate between items by providing a list of links to previous steps in the user's
-	 * navigation path. The last three steps can be accessed as links directly, while the remaining links prior to them
-	 * are available in a drop-down menu.
+	 * navigation path. As many of the most recent steps as fit the available width are shown as links directly;
+	 * the earlier links that do not fit move into a drop-down menu at the start of the path.
 	 *
 	 * @see {@link fiori:https://experience.sap.com/fiori-design-web/breadcrumb/ Breadcrumbs}
 	 *
@@ -97,6 +97,7 @@ sap.ui.define([
 				/**
 				 * Determines the text of current/last element in the Breadcrumbs path.
 				 * @since 1.34
+				 * @deprecated As of version 1.123. Use the <code>currentLocation</code> aggregation instead.
 				 */
 				currentLocationText: {type: "string", group: "Data", defaultValue: null},
 				/**
@@ -113,6 +114,8 @@ sap.ui.define([
 
 				/**
 				 * Link determing the current/last element in the Breadcrumbs path.
+				 * <b>Note:</b> When set to a link with non-empty text, this aggregation takes precedence over the
+				 * <code>currentLocationText</code> property, and the current location is rendered as a clickable link.
 				 * @since 1.123
 				 */
 				currentLocation: {type: "sap.m.Link", multiple: false},
