@@ -4,6 +4,8 @@
 /* ======================================= */
 
 .sapUiTableAction {
+	display: flex;
+	align-items: center;
 	padding: 0 var(--_sap_ui_table_RowActionPadding);
 
 	&.sapUiTableActionHidden,
@@ -14,9 +16,11 @@
 }
 
 .sapUiTableActionIcon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	height: var(--_sap_ui_table_RowActionItemSize);
 	width: var(--_sap_ui_table_RowActionItemSize);
-	line-height: var(--_sap_ui_table_RowActionItemSize);
 	color: var(--sapContent_IconColor);
 	font-size: 1rem;
 	padding: var(--sapContent_FocusWidth);
@@ -47,13 +51,11 @@
 	.sapUiSizeCozy & {
 		height: var(--_sap_ui_table_RowActionItemSizeCozy);
 		width: var(--_sap_ui_table_RowActionItemSizeCozy);
-		line-height: var(--_sap_ui_table_RowActionItemSizeCozy);
 	}
 
 	.sapUiSizeCondensed & {
 		height: var(--_sap_ui_table_RowActionItemSizeCondensed);
 		width: var(--_sap_ui_table_RowActionItemSizeCondensed);
-		line-height: var(--_sap_ui_table_RowActionItemSizeCondensed);
 		font-size: 0.75rem;
 	}
 }
