@@ -179,7 +179,7 @@ sap.ui.define([
 				 * <ul>
 				 * <li>Specific default tooltips are displayed for each of the predefined <code>badgeIcons</code>.</li>
 				 * <li>For any other icons, the displayed tooltip is the same as the main control tooltip.</li>
-				 * <ul>
+				 * </ul>
 				 *
 				 * @since 1.77
 				 */
@@ -218,12 +218,12 @@ sap.ui.define([
 				},
 
 				/**
-		 		* Defines the color of the badge icon.
-		 		* This color is used to style the badge, indicating different statuses or categories.
-				* Acceptable values include predefined `sap.m.AvatarBadgeColor` options.
-		 		*
-		 		* @since 1.132.0
-				*/
+				 * Defines the color of the badge icon.
+				 * This color is used to style the badge, indicating different statuses or categories.
+				 * Acceptable values include predefined {@link sap.m.AvatarBadgeColor} options.
+				 *
+				 * @since 1.132.0
+				 */
 				badgeIconColor: {
 					type: "sap.m.AvatarBadgeColor",
 					group: "Appearance",
@@ -232,7 +232,7 @@ sap.ui.define([
 
 				/**
 				 * Determines whether the <code>Avatar</code> is enabled (default is set to <code>true</code>).
-				 * A disabled <code>Button</code> has different colors depending on the {@link sap.m.AvatarColor AvatarColor}.
+				 * A disabled <code>Avatar</code> has different colors depending on the {@link sap.m.AvatarColor AvatarColor}.
 				 * @since 1.117.0
 				 */
 				enabled : {type : "boolean", group : "Behavior", defaultValue : true},
@@ -248,6 +248,8 @@ sap.ui.define([
 			aggregations : {
 				/**
 				 * A <code>sap.m.LightBox</code> instance, that will be opened automatically when the user interacts with the <code>Avatar</code> control.
+				 *
+				 * The control automatically provides the affordance to open the <code>detailBox</code>, but only when the <code>src</code> is an image. If <code>src</code> is an icon, the <code>detailBox</code> is ignored.
 				 *
 				 * The <code>press</code> event will still be fired.
 				 * @public
