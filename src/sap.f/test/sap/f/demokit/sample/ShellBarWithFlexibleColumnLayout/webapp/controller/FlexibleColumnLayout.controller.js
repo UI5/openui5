@@ -3,6 +3,12 @@ sap.ui.define([
 ], function (Controller) {
 	"use strict";
 
+	/*
+	 * Root FCL controller (router-driven), same pattern as the other routing samples: onStateChanged re-navigates
+	 * (replace) with the new layout on arrow navigation; _updateUIElements pushes getCurrentUIState() into the model
+	 * to drive column button visibility. handleBackButtonPressed is wired to the ShellBar nav button and steps back
+	 * in browser history.
+	 */
 	return Controller.extend("sap.f.ShellBarWithFlexibleColumnLayout.controller.FlexibleColumnLayout", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

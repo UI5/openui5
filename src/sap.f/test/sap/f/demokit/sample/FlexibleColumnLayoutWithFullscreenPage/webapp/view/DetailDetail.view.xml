@@ -5,6 +5,7 @@
 		xmlns:f="sap.f"
 		xmlns:form="sap.ui.layout.form">
 
+	<!-- Mid column (product detail). Selecting a supplier navTo("detailDetailDetail", ThreeColumnsMidExpanded); fullscreen/close buttons navTo via navigateToView with layouts from /actionButtonsInfo/midColumn. -->
 	<ObjectPageLayout id="ObjectPageLayout"
 					 showTitleInHeaderContent="true"
 					alwaysShowContentHeader="false"

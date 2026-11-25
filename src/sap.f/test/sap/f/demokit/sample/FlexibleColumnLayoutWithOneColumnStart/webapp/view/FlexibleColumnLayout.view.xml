@@ -1,4 +1,21 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.FlexibleColumnLayoutWithOneColumnStart.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Canonical ROUTER-driven FCL that starts in one column (layout defaults to OneColumn). The layout property is
+		bound to the model (/layout), which the router keeps in sync with the URL, so every 1/2/3-column state is
+		bookmarkable and the browser back button works. Non-obvious parts:
+		- stateChange fires when the user drags a separator or clicks a separator arrow; the controller re-navigates
+		  (replacing the URL) only when isNavigationArrow is true, so arrow interactions stay bookmarkable.
+		- columnsDistributionChange (since 1.128) fires when the user resizes columns; the controller persists the
+		  new per-media, per-layout column sizes into the columnsDistribution model.
+		- FlexibleColumnLayoutData + FlexibleColumnLayoutDataForDesktop/ForTablet feed those stored sizes back in as
+		  the initial column-width distribution for each multi-column layout (e.g. "25/75/0").
+		- restoreFocusOnBackNavigation="true" (since 1.77) and autoFocus="false" tune focus handling; backgroundDesign
+		  (since 1.54) is Translucent here. Column-open/close/fullscreen decisions come from FlexibleColumnLayoutSemanticHelper.
+
+		Minimal usage (router-driven):
+		<FlexibleColumnLayout layout="{/layout}" stateChange=".onStateChanged"/>
+		This sample adds on top: persisted column-size distribution and the SemanticHelper-driven button states.
+	-->
 	<FlexibleColumnLayout
 		autoFocus="false"
 		id="fcl"

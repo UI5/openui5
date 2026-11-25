@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	// Mid-column controller: handleClose navTo("list") with the layout from /actionButtonsInfo/midColumn (collapse to one column). The columnResize scroll-restore logic lives in List.controller.
 	return Controller.extend("sap.f.FlexibleColumnLayoutColumnResize.controller.Detail", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

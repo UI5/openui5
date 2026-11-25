@@ -3,6 +3,12 @@ sap.ui.define([
 ], function (Controller) {
 	"use strict";
 
+	/*
+	 * Root FCL controller (router-driven). onInit immediately navTo's the "detail" route with
+	 * layout "TwoColumnsMidExpanded" and a fixed product, so the app opens showing begin + mid columns rather than
+	 * the default OneColumn. onStateChanged re-syncs the URL on arrow navigation; _updateUIElements pushes
+	 * getCurrentUIState() into the model to drive the column button states.
+	 */
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithTwoColumnStart.controller.FlexibleColumnLayout", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

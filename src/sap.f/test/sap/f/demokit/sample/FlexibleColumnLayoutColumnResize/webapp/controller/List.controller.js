@@ -7,6 +7,13 @@ sap.ui.define([
 	// shortcut for sap.f.LayoutType
 	var LT = fioriLibrary.LayoutType;
 
+	/*
+	 * Begin-column controller holding this sample's distinctive logic. It attaches to the FCL columnResize event
+	 * (since 1.76) and, when the begin column is resized while the layout is OneColumn (i.e. the detail column was
+	 * closed), scrolls its ObjectPageLayout back to the previously selected section via setSelectedSection. The
+	 * selected section index is kept in the URL (section route param), updated on ObjectPage navigate, so the scroll
+	 * position is restored on reload/back too.
+	 */
 	return Controller.extend("sap.f.FlexibleColumnLayoutColumnResize.controller.List", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

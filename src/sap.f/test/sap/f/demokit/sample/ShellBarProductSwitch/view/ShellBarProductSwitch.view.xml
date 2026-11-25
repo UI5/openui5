@@ -5,6 +5,17 @@
 	xmlns:m="sap.m"
 	xmlns:layout= "sap.ui.layout"
 	height="100%">
+	<!--
+		Integrates the ProductSwitch into a ShellBar. The ShellBar has a built-in product-switcher button: set
+		showProductSwitcher="true" to show it, and handle productSwitcherPressed to open your own popover. That
+		event exposes a "button" parameter (the switcher button) which you pass to Popover.openBy so the popover
+		is anchored correctly. The ProductSwitch grid itself lives in the ProductSwitchPopover fragment.
+
+		Minimal usage:
+		<ShellBar showProductSwitcher="true" productSwitcherPressed=".onOpen"/>
+		This sample adds on top: a lazy-loaded ResponsivePopover hosting a data-bound ProductSwitch, plus a Close
+		button on phones.
+	-->
 	<ShellBar
 			homeIcon="https://www.sap.com/dam/application/shared/logos/sap-logo-svg.svg.adapt.svg/1493030643828.svg"
 			showCopilot="true"

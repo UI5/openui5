@@ -1,4 +1,5 @@
 <mvc:View xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" xmlns:f="sap.f" controllerName="sap.f.FlexibleColumnLayoutWithTwoColumnStart.controller.AboutPage" height="100%">
+	<!-- Standalone full-screen page (reached from the end column via the "page2" route). Close/back call window.history.go(-1). -->
 	<f:DynamicPage toggleHeaderOnTitleClick="false">
 		<!-- DynamicPage Title -->
 		<f:title>

@@ -6,6 +6,13 @@ sap.ui.define([
 ], function (fioriLibrary, SplitContainer, Controller, XMLView) {
 	"use strict";
 
+	/*
+	 * FCL controller (routerless). It subscribes to EventBus messages on channel "flexible" that the list pages
+	 * publish, then lazy-creates the target column page and advances the FCL layout:
+	 * - setDetailPage: add the mid page, layout -> TwoColumnsBeginExpanded.
+	 * - setDetailDetailPage: add the end page, layout -> ThreeColumnsMidExpanded.
+	 * _loadView caches each XMLView so a column is created only once, on first navigation to it.
+	 */
 	var LayoutType = fioriLibrary.LayoutType;
 
 	return Controller.extend("sap.f.sample.FlexibleColumnLayoutSimple.controller.FlexibleColumnLayout", {

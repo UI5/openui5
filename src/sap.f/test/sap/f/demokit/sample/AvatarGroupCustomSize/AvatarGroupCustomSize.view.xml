@@ -1,0 +1,50 @@
+<mvc:View
+		xmlns:mvc="sap.ui.core.mvc"
+		xmlns="sap.f"
+		xmlns:m="sap.m"
+		xmlns:l="sap.ui.layout"
+		height="100%">
+		<!--
+			Focused sample: custom avatar sizing in sap.f.AvatarGroup (since 1.103).
+			When a preset XS-XL is not the right fit, set avatarDisplaySize="Custom" and then control the exact
+			dimensions with avatarCustomDisplaySize (the avatar box) and avatarCustomFontSize (the initials inside it).
+			Both properties accept only px or rem values, and both take effect ONLY while avatarDisplaySize="Custom";
+			with any preset size they are ignored. Defaults are avatarCustomDisplaySize="3rem" and avatarCustomFontSize="1.125rem".
+			Each group below picks a different custom box/font pairing so you can see them scale together.
+
+			Minimal usage:
+			<AvatarGroup avatarDisplaySize="Custom" avatarCustomDisplaySize="4rem" avatarCustomFontSize="1.5rem">
+				<AvatarGroupItem initials="JD"/>
+				<AvatarGroupItem initials="SP"/>
+			</AvatarGroup>
+			This sample adds on top: a Label per pairing and three box/font sizes (rem and px).
+		-->
+		<l:VerticalLayout width="100%" class="sapUiContentPadding">
+			<m:Label text="avatarCustomDisplaySize=2.5rem, avatarCustomFontSize=1rem" class="sapUiSmallMarginBottom sapUiMediumMarginTop"/>
+			<AvatarGroup groupType="Individual" avatarDisplaySize="Custom" avatarCustomDisplaySize="2.5rem" avatarCustomFontSize="1rem">
+				<AvatarGroupItem initials="JD"/>
+				<AvatarGroupItem initials="SP"/>
+				<AvatarGroupItem src="./test-resources/sap/f/images/Woman_avatar_01.png"/>
+				<AvatarGroupItem initials="JG"/>
+				<AvatarGroupItem fallbackIcon="sap-icon://person-placeholder"/>
+			</AvatarGroup>
+
+			<m:Label text="avatarCustomDisplaySize=4rem, avatarCustomFontSize=1.5rem" class="sapUiSmallMarginBottom sapUiMediumMarginTop"/>
+			<AvatarGroup groupType="Individual" avatarDisplaySize="Custom" avatarCustomDisplaySize="4rem" avatarCustomFontSize="1.5rem">
+				<AvatarGroupItem initials="JD"/>
+				<AvatarGroupItem initials="SP"/>
+				<AvatarGroupItem src="./test-resources/sap/f/images/Woman_avatar_01.png"/>
+				<AvatarGroupItem initials="JG"/>
+				<AvatarGroupItem fallbackIcon="sap-icon://person-placeholder"/>
+			</AvatarGroup>
+
+			<m:Label text="avatarCustomDisplaySize=80px, avatarCustomFontSize=30px" class="sapUiSmallMarginBottom sapUiMediumMarginTop"/>
+			<AvatarGroup groupType="Individual" avatarDisplaySize="Custom" avatarCustomDisplaySize="80px" avatarCustomFontSize="30px">
+				<AvatarGroupItem initials="JD"/>
+				<AvatarGroupItem initials="SP"/>
+				<AvatarGroupItem src="./test-resources/sap/f/images/Woman_avatar_01.png"/>
+				<AvatarGroupItem initials="JG"/>
+				<AvatarGroupItem fallbackIcon="sap-icon://person-placeholder"/>
+			</AvatarGroup>
+		</l:VerticalLayout>
+</mvc:View>

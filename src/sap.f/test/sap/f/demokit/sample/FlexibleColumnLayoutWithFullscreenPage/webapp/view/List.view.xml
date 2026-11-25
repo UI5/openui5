@@ -2,6 +2,7 @@
 	  xmlns="sap.m"
 	  xmlns:f="sap.f"
 	  xmlns:mvc="sap.ui.core.mvc">
+	<!-- Full-screen landing page (categories). onListItemPress navTo("detail", OneColumn) for a category, or directly navTo("detailDetail", TwoColumnsMidExpanded) for a product; the category travels in the URL. -->
 	<f:DynamicPage id="dynamicPageId"
 				   toggleHeaderOnTitleClick="false">
 		<!-- DynamicPage Title -->

@@ -1,4 +1,21 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.sample.FlexibleColumnLayoutLandmarkInfoArrow.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Demonstrates the landmarkInfo aggregation (FlexibleColumnLayoutAccessibleLandmarkInfo, since 1.95), which
+		assigns accessible ARIA labels. Unlike the companion sample LandmarkInfo (which labels the columns), this one
+		labels the column-separator NAVIGATION ARROWS that expand/collapse columns:
+		firstColumnBackArrowLabel, middleColumnForwardArrowLabel, middleColumnBackArrowLabel and
+		lastColumnForwardArrowLabel. Screen readers announce these when focusing the arrows. If landmarkInfo is not
+		set, no landmarks are written. Navigation itself is routerless (EventBus + setLayout).
+
+		Minimal usage:
+		<FlexibleColumnLayout>
+			<landmarkInfo>
+				<FlexibleColumnLayoutAccessibleLandmarkInfo firstColumnBackArrowLabel="Back to list"/>
+			</landmarkInfo>
+			<beginColumnPages><mvc:XMLView viewName="my.List"/></beginColumnPages>
+		</FlexibleColumnLayout>
+		This sample adds on top: labels for all four separator arrows plus EventBus-driven layout transitions.
+	-->
 	<FlexibleColumnLayout id="fcl">
 		<landmarkInfo>
 			<FlexibleColumnLayoutAccessibleLandmarkInfo

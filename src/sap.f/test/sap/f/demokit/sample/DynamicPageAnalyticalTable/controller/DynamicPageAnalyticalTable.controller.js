@@ -10,6 +10,14 @@ sap.ui.define([
 ], function (jQuery, Controller, JSONModel, MessageToast, DateFormat, Log, Fragment, UI5Date) {
 	"use strict";
 
+	/*
+	 * Controller for the List-Report-style DynamicPage. Points the view cannot show:
+	 * - initSampleDataModel loads the shared sap/ui/demo/mock/products.json and derives Suppliers/Categories lists,
+	 *   per-row DeliveryDate, Heavy (WeightMeasure > 1000) and Available flags into a sample-local JSONModel (the
+	 *   shared fixture file itself is not mutated).
+	 * - formatAvailableToObjectState / formatAvailableToIcon are binding formatters used by the table cells.
+	 * - onGenericTagPress opens the Card popover by the pressed title GenericTag.
+	 */
 	return Controller.extend("sap.f.sample.DynamicPageAnalyticalTable.controller.DynamicPageAnalyticalTable", {
 		onInit: function () {
 			var oJSONModel = this.initSampleDataModel();

@@ -12,6 +12,7 @@ sap.ui.define([
 	// shortcut for sap.f.LayoutType
 	var LayoutType = fioriLibrary.LayoutType;
 
+	// Begin-column controller (products of a category): onListItemPress navTo("detailDetail", TwoColumnsMidExpanded) with the product; onSearch/onSort/onAdd act on the list.
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.Detail", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

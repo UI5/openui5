@@ -1,4 +1,18 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	<!--
+		The ProductSwitch control: a responsive grid of ProductSwitchItems, shown here inside a ResponsivePopover.
+		Items are data-bound; each ProductSwitchItem has src (icon), title, subTitle and the app-defined targetSrc/
+		target (ProductSwitch does not navigate on its own). The change event fires when an item is pressed and
+		exposes itemPressed (the pressed ProductSwitchItem), which the controller inspects to drive navigation.
+
+		Minimal usage:
+		<f:ProductSwitch>
+			<f:items>
+				<f:ProductSwitchItem src="sap-icon://home" title="Home"/>
+			</f:items>
+		</f:ProductSwitch>
+		This fragment adds on top: items bound to a JSONModel with subTitle and targetSrc/target, and a change handler.
+	-->
 	<ResponsivePopover placement="Bottom" showHeader="false">
 		<f:ProductSwitch change=".fnChange"
 			items="{

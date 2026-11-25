@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (Controller, MessageToast) {
 	"use strict";
 
+	// End-column controller: handleClose publishes "setDetailPage" to collapse the end column back to two columns.
 	return Controller.extend("sap.f.sample.FlexibleColumnLayoutSimple.controller.DetailDetail", {
 		onInit: function () {
 			this.bus = this.getOwnerComponent().getEventBus();

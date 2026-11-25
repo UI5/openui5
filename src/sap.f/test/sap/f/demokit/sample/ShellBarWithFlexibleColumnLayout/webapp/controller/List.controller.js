@@ -8,6 +8,7 @@ sap.ui.define([
 ], function (JSONModel, Controller, Filter, FilterOperator, Sorter, MessageBox) {
 	"use strict";
 
+	// Begin-column (master list) controller: onListItemPress uses getHelper().getNextUIState(1) + navTo("detail", {layout, product}) so the chosen layout is bookmarkable; onSearch/onSort/onAdd act on the list.
 	return Controller.extend("sap.f.ShellBarWithFlexibleColumnLayout.controller.List", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

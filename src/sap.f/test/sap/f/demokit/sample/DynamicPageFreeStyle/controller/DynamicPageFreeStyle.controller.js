@@ -5,6 +5,13 @@ sap.ui.define([
 ], function (Controller, JSONModel, Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the freestyle DynamicPage. Points the view cannot show:
+	 * - toggleAreaPriority flips DynamicPageTitle.areaShrinkRatio between its default and "1.6:1:1.6" to show how the
+	 *   title heading/content/actions areas share horizontal space when the title is crowded.
+	 * - onToggleFooter flips DynamicPage.showFooter (default false) to reveal/hide the finalize footer.
+	 * - The content Table binds the shared sap/ui/demo/mock/products.json JSONModel (read-only shared fixture).
+	 */
 	return Controller.extend("sap.f.sample.DynamicPageFreeStyle.controller.DynamicPageFreeStyle", {
 		onInit: function () {
 			var oModel = new JSONModel(sap.ui.require.toUrl("sap/ui/demo/mock/products.json"));

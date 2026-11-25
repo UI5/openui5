@@ -5,6 +5,12 @@ sap.ui.define([
 ], function (Controller, JSONModel, Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the sticky-subheader DynamicPage. Points the view cannot show:
+	 * - onToggleFooter flips DynamicPage.showFooter; onGenericTagPress opens the Card popover by the title GenericTag.
+	 * - The content Table binds the shared sap/ui/demo/mock/products.json JSONModel (read-only shared fixture).
+	 * The stickySubheaderProvider wiring itself is declarative in the view (IconTabBar id -> association).
+	 */
 	return Controller.extend("sap.f.sample.DynamicPageWithStickySubheader.controller.DynamicPageWithStickySubheader", {
 		onInit: function () {
 			var oModel = new JSONModel(sap.ui.require.toUrl("sap/ui/demo/mock/products.json"));

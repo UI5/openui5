@@ -1,4 +1,15 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.FlexibleColumnLayoutColumnResize.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Router-driven FCL used to demonstrate reacting to the columnResize event (since 1.76). The FCL markup here is
+		a plain routed setup (layout="{/layout}"); the distinctive behavior lives in the List controller, which
+		listens to columnResize and, when the begin column returns to OneColumn, programmatically scrolls its
+		ObjectPageLayout back to the section the user had selected (setSelectedSection). Use this pattern to restore
+		scroll/selection state when a column collapses.
+
+		Minimal usage:
+		<FlexibleColumnLayout layout="{/layout}"/>
+		This sample adds on top: a columnResize listener that re-selects an ObjectPageLayout section on collapse.
+	-->
 	<FlexibleColumnLayout
 		autoFocus="false"
 		id="fcl"

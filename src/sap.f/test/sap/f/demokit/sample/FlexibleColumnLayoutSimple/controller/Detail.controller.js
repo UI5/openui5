@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (Controller, MessageToast) {
 	"use strict";
 
+	// Mid-column controller: handleDetailPress publishes "setDetailDetailPage" (the FCL controller opens the end column).
 	return Controller.extend("sap.f.sample.FlexibleColumnLayoutSimple.controller.Detail", {
 		onInit: function () {
 			this.bus = this.getOwnerComponent().getEventBus();

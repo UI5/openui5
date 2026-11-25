@@ -8,6 +8,7 @@ sap.ui.define([
 	// shortcut for sap.f.LayoutType
 	var LayoutType = fioriLibrary.LayoutType;
 
+	// Mid-column controller: handleItemPress navTo("detailDetailDetail", ThreeColumnsMidExpanded); handleFullScreen/handleExitFullScreen/handleClose go through navigateToView with layouts from /actionButtonsInfo/midColumn.
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.DetailDetail", {
 		onInit: function () {
 			var oExitButton = this.getView().byId("exitFullScreenBtn"),

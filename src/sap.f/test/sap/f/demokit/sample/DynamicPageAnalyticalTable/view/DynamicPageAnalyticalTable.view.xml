@@ -8,6 +8,22 @@
 		xmlns:f="sap.f"
 		xmlns:layout="sap.ui.layout"
 		height="100%">
+		<!--
+			DynamicPage hosting a grid sap.ui.table.Table, aligned with the SAP Fiori List Report floorplan.
+			Two properties make this scenario work and are the reason for this sample:
+			- preserveHeaderStateOnScroll="true" locks the header expanded/collapsed state instead of snapping it on
+			  scroll, which suits a page whose single scroll area is the table (the header will still snap if it is
+			  taller than the allowed height).
+			- fitContent="true" lets the table stretch to fill the exact space between header and footer; enable it
+			  only for height-stretchable content such as sap.ui.table.Table/AnalyticalTable (otherwise content looks squashed).
+
+			Minimal usage:
+			<f:DynamicPage fitContent="true" preserveHeaderStateOnScroll="true">
+				<f:title><f:DynamicPageTitle><f:heading><Title text="Title"/></f:heading></f:DynamicPageTitle></f:title>
+				<f:content><t:Table rows="{/rows}" rowMode="Auto"/></f:content>
+			</f:DynamicPage>
+			This sample adds on top: a pinnable header, a title GenericTag popover, and a full editable grid table.
+		-->
 		<f:DynamicPage id="dynamicPageId" preserveHeaderStateOnScroll="true" headerExpanded="{/headerExpanded}" showFooter="true" fitContent="true">
 			<!-- DynamicPage Title -->
 			<f:title>
@@ -71,7 +87,7 @@
 											<layout:VerticalLayout
 													class="sapUiMediumMarginEnd">
 												<ObjectAttribute title="Location" text="Warehouse A"/>
-												<ObjectAttribute title="Halway" text="23L"/>
+												<ObjectAttribute title="Hallway" text="23L"/>
 												<ObjectAttribute title="Rack" text="34"/>
 											</layout:VerticalLayout>
 											<layout:VerticalLayout>

@@ -8,6 +8,7 @@ sap.ui.define([
 	// shortcut for sap.f.LayoutType
 	var LayoutType = fioriLibrary.LayoutType;
 
+	// Landing-page controller (shown full screen): onListItemPress navTo("detail", OneColumn) for a category or navTo("detailDetail", TwoColumnsMidExpanded) for a product; layouts here are explicit LayoutType values.
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.List", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

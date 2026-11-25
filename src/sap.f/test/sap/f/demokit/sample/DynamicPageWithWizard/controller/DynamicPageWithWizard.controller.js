@@ -11,6 +11,16 @@ sap.ui.define([
 		prevDiffDeliverySelect: null
 	};
 
+	/*
+	 * Controller for the Wizard-in-DynamicPage checkout. Points the view cannot show:
+	 * - Branching: goToPaymentStep/billingAddressComplete call WizardStep.setNextStep to choose among the
+	 *   subsequentSteps declared in the view, so the path depends on the selected payment/delivery options.
+	 * - Per-step validation: checkCreditCardStep/checkCashOnDeliveryStep/checkBillingStep call
+	 *   Wizard.validateStep / invalidateStep to gate progress until required fields have >= 3 characters.
+	 * - setDiscardableProperty warns (MessageBox) before discardProgress throws away later steps when an earlier
+	 *   choice changes; completedHandler navigates the NavContainer to the review page.
+	 * - Model is the shared sap/ui/demo/mock/products.json, trimmed to 5 items into a sample-local JSONModel.
+	 */
 	return Controller.extend("sap.f.sample.DynamicPageWithWizard.controller.DynamicPageWithWizard", {
 		onInit: function () {
 			this._wizard = this.byId("ShoppingCartWizard");

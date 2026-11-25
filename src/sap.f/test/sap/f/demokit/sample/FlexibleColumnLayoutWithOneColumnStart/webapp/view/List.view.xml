@@ -2,6 +2,7 @@
 	  xmlns="sap.m"
 	  xmlns:f="sap.f"
 	  xmlns:mvc="sap.ui.core.mvc">
+	<!-- Begin (master) column: products list. Selecting a row calls SemanticHelper.getNextUIState(1) and navTo("detail", {layout, product}); the layout travels in the URL so the two-column state is bookmarkable. -->
 	<f:DynamicPage id="dynamicPageId"
 				   toggleHeaderOnTitleClick="false">
 		<!-- DynamicPage Title -->

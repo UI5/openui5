@@ -2,6 +2,7 @@
 	  xmlns="sap.m"
 	  xmlns:f="sap.f"
 	  xmlns:mvc="sap.ui.core.mvc">
+	<!-- Begin column (products of the selected category). Selecting a product navTo("detailDetail", TwoColumnsMidExpanded) with the product id. -->
 	<f:DynamicPage id="dynamicPageId"
 				   toggleHeaderOnTitleClick="false">
 		<!-- DynamicPage Title -->

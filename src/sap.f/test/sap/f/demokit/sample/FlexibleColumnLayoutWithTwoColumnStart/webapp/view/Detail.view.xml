@@ -5,6 +5,7 @@
 		xmlns:f="sap.f"
 		xmlns:form="sap.ui.layout.form">
 
+	<!-- Mid (detail) column: product ObjectPageLayout. Picking a supplier uses getNextUIState(2) -> navTo("detailDetail"); the fullscreen/close buttons navTo with layouts from the model's /actionButtonsInfo/midColumn (set by the SemanticHelper). -->
 	<ObjectPageLayout id="ObjectPageLayout"
 					 showTitleInHeaderContent="true"
 					alwaysShowContentHeader="false"

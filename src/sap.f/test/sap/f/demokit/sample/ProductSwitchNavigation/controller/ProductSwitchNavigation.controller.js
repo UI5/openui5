@@ -12,6 +12,12 @@ sap.ui.define([
 	// Shortcut for sap.m.URLHelper
 	var URLHelper = library.URLHelper;
 
+	/*
+	 * Controller for the ProductSwitch navigation sample. The key method is fnChange: the ProductSwitch change event
+	 * exposes itemPressed (the pressed ProductSwitchItem); the app reads its targetSrc and navigates itself with
+	 * URLHelper.redirect(targetSrc, true) (second arg opens in a new window). The control does NOT navigate on its
+	 * own - targetSrc/target are plain data the app chooses how to use. fnOpen opens the lazy-loaded popover by the button.
+	 */
 	return Controller.extend("sap.f.sample.ProductSwitchNavigation.controller.ProductSwitchNavigation", {
 		onInit: function () {
 			var oModel = new JSONModel(sap.ui.require.toUrl("sap/f/sample/ProductSwitchNavigation/model/data.json")),

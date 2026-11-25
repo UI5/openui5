@@ -5,6 +5,18 @@ sap.ui.define([
 ], function (Controller, JSONModel,  Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the AvatarGroup overview. It wires the single "press" event of both AvatarGroups
+	 * to Popover-based business cards. Key points the view cannot show:
+	 * - The press parameters drive the branching: "overflowButtonPressed" means the "+N" show-more button
+	 *   was hit (route to the group list), "groupType" tells Individual vs Group, "avatarsDisplayed" is the
+	 *   count of currently visible avatars, and "eventSource" is the pressed item/button used to open the Popover by.
+	 * - In Individual mode a single avatar press opens that person's card; pressing the overflow button instead
+	 *   shows only the hidden (overflowed) avatars, so the count/slice is derived from "avatarsDisplayed".
+	 * - In Group mode the whole group shares one tap area, so the source is the AvatarGroup itself (getSource()).
+	 * - backgroundColor is read back from each item via getAvatarColor() (colors are auto-assigned by the control)
+	 *   so the popover avatars match what the group rendered.
+	 */
 	return Controller.extend("sap.f.sample.AvatarGroup.controller.AvatarGroup", {
 
 		onInit: function () {

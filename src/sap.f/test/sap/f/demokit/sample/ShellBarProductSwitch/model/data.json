@@ -3,17 +3,17 @@
 		{
 			"src": "sap-icon://home",
 			"title": "Home",
-			"subtitle": "Central Home"
+			"subTitle": "Central Home"
 		},
 		{
 			"src": "sap-icon://business-objects-experience",
 			"title": "Analytics Cloud",
-			"subtitle": "Analytics Cloud"
+			"subTitle": "Analytics Cloud"
 		},
 		{
 			"src": "sap-icon://contacts",
 			"title": "Catalog",
-			"subtitle": "Ariba"
+			"subTitle": "Ariba"
 		},
 		{
 			"src": "sap-icon://credit-card",
@@ -26,12 +26,12 @@
 		{
 			"src": "sap-icon://flight",
 			"title": "Travel & Expense",
-			"subtitle": "Concur"
+			"subTitle": "Concur"
 		},
 		{
 			"src": "sap-icon://shipping-status",
 			"title": "Vendor Management",
-			"subtitle": "Fieldglass"
+			"subTitle": "Fieldglass"
 		},
 		{
 			"src": "sap-icon://customer",
@@ -40,17 +40,17 @@
 		{
 			"src": "sap-icon://sales-notification",
 			"title": "Sales Cloud",
-			"subtitle": "Sales Cloud"
+			"subTitle": "Sales Cloud"
 		},
 		{
 			"src": "sap-icon://retail-store",
 			"title": "Commerce Cloud",
-			"subtitle": "Commerce cloud"
+			"subTitle": "Commerce cloud"
 		},
 		{
 			"src": "sap-icon://marketing-campaign",
 			"title": "Marketing Cloud",
-			"subtitle": "Marketing Cloud"
+			"subTitle": "Marketing Cloud"
 		},
 		{
 			"src": "sap-icon://family-care",

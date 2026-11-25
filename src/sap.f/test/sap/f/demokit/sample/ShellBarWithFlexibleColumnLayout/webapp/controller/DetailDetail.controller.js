@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	// End-column controller: handleAboutPress uses getNextUIState(3) + navTo("page2"); handleFullScreen/handleExitFullScreen/handleClose navTo with layouts read from /actionButtonsInfo/endColumn.
 	return Controller.extend("sap.f.ShellBarWithFlexibleColumnLayout.controller.DetailDetail", {
 		onInit: function () {
 			var oExitButton = this.getView().byId("exitFullScreenBtn"),

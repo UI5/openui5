@@ -6,6 +6,20 @@
 	xmlns:form="sap.ui.layout.form"
 	xmlns:layout="sap.ui.layout"
 	height="100%">
+	<!--
+		DynamicPage whose sticky subheader is a branching Wizard: the WizardProgressNavigator stays stuck below the
+		title while each step's content scrolls. stickySubheaderProvider (since 1.65) points at the Wizard id because
+		Wizard implements sap.f.IDynamicPageStickyContent. enableBranching="true" lets a step declare subsequentSteps
+		and the controller pick the real nextStep at runtime (setNextStep). On complete the view navigates, via the
+		outer NavContainer, to a read-only review Page.
+
+		Minimal usage (Wizard as sticky subheader):
+		<f:DynamicPage stickySubheaderProvider="wiz">
+			<f:title><f:DynamicPageTitle><f:heading><Title text="Title"/></f:heading></f:DynamicPageTitle></f:title>
+			<f:content><Wizard id="wiz"><WizardStep title="Step 1"/></Wizard></f:content>
+		</f:DynamicPage>
+		This sample adds on top: branching steps, per-step validation, and a NavContainer review/submit page.
+	-->
 	<NavContainer id="navContainer">
 		<pages>
 			<f:DynamicPage
@@ -207,7 +221,7 @@
 							title="Delivery type"
 							icon="sap-icon://insurance-car">
 							<Text class="sapUiSmallMarginBottom"
-							      text="Standard delivery will be delivered within 5 workdays. Be aware, that around high-season sales, standard delivery may take up to one additional day. Express delivery is delivered within 36 hours. A service fee of 5.49 EUR is charged for Express delivery on a workday. For a holiday delivery, the service fee is 8,00 EUR. Express delivery is only available for inland deliveries. All service fees vary for deliveries  abroad."/>
+							      text="Standard delivery will be delivered within 5 workdays. Be aware, that around high-season sales, standard delivery may take up to one additional day. Express delivery is delivered within 36 hours. A service fee of 5.49 EUR is charged for Express delivery on a workday. For a holiday delivery, the service fee is 8,00 EUR. Express delivery is only available for inland deliveries. All service fees vary for deliveries abroad."/>
 							<HBox
 								alignItems="Center"
 								justifyContent="Center"
