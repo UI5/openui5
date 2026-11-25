@@ -763,6 +763,7 @@ sap.ui.define([
 				);
 				// Enter must not bypass the disabled save button
 				oInput.fireSubmit();
+				Element.getElementById("sapUiRtaChangeAnnotationDialog_saveButton").firePress();
 				const oCancelButton = Element.getElementById("sapUiRtaChangeAnnotationDialog_cancelButton");
 				oCancelButton.firePress();
 			};
@@ -1023,7 +1024,17 @@ sap.ui.define([
 				);
 
 				// With more than one field, Enter must not submit (it is ambiguous which field to save)
-				const oInput = aFormElements[0].getFields().filter((oField) => oField.getVisible())[0];
+				const oToggleSwitch = Element.getElementById("sapUiRtaChangeAnnotationDialog_toggleShowAllPropertiesSwitch");
+				assert.deepEqual(
+					oList.getModel().getProperty("/editableProperties").map((oProperty) => oProperty.annotationPath),
+					["path/to/first", "path/to/second"],
+					"then editableProperties contains only editable targets"
+				);
+				oToggleSwitch.fireChange({ state: true });
+				assert.strictEqual(oList.getFormElements().length, 0, "then unchanged targets are hidden");
+				oToggleSwitch.fireChange({ state: false });
+				assert.strictEqual(oList.getFormElements().length, 2, "then toggling back does not expose the unrelated property");
+				const oInput = oList.getFormElements()[0].getFields().filter((oField) => oField.getVisible())[0];
 				oInput.fireLiveChange({ newValue: "My New Value" });
 				oInput.fireSubmit();
 
@@ -1199,6 +1210,28 @@ sap.ui.define([
 				oCancelButton.firePress();
 			};
 			await openDialog(sandbox, oActionConfig, fnAfterOpen);
+		});
+
+		QUnit.test("when a custom validator accepts input, saving does not repeat validation", async function(assert) {
+			const fnValidator = sandbox.stub().returns(true);
+			const oActionConfig = {
+				title: "Change Some String Prop",
+				type: AnnotationTypes.StringType,
+				delegate: createStringTestDelegate(),
+				validators: [{ validatorFunction: fnValidator }]
+			};
+			const fnAfterOpen = () => {
+				const oList = Element.getElementById("sapUiRtaChangeAnnotationDialog_propertyList");
+				const oInput = oList.getFormElements()[0].getFields().filter((oField) => oField.getVisible())[0];
+				oInput.fireLiveChange({ newValue: "  New Label  " });
+				assert.strictEqual(fnValidator.callCount, 1, "then live change runs the custom validator once");
+				assert.strictEqual(fnValidator.firstCall.args[0], "New Label", "then the validator receives normalized text");
+				Element.getElementById("sapUiRtaChangeAnnotationDialog_saveButton").firePress();
+			};
+			const aChanges = await openDialog(sandbox, oActionConfig, fnAfterOpen);
+			assert.strictEqual(fnValidator.callCount, 1, "then save does not run the validator again");
+			assert.strictEqual(aChanges.length, 1, "then the valid edit is saved");
+			assert.strictEqual(aChanges[0].content.text, "New Label", "then the saved label is normalized");
 		});
 
 		QUnit.test("when a custom validator rejects the input", async function(assert) {
@@ -1707,6 +1740,31 @@ sap.ui.define([
 			assert.strictEqual(aChanges.length, 1, "then one change was returned");
 			assert.strictEqual(aChanges[0].content.annotationPath, sAnnotationPath, "then the correct path was returned");
 			assert.strictEqual(aChanges[0].content.text, "Trimmed Value", "then the saved text has the trailing blank removed");
+		});
+
+		QUnit.test("when an edited property is hidden by the search filter, it is still saved", async function(assert) {
+			const oActionConfig = {
+				title: "Change Some String Prop",
+				type: AnnotationTypes.StringType,
+				delegate: createStringTestDelegate()
+			};
+			let sAnnotationPath;
+			const fnAfterOpen = () => {
+				const oList = Element.getElementById("sapUiRtaChangeAnnotationDialog_propertyList");
+				const oInput = oList.getFormElements()[0].getFields().filter((oField) => oField.getVisible())[0];
+				sAnnotationPath = oInput.getBindingContext().getProperty("annotationPath");
+				oInput.fireLiveChange({ newValue: "Edited Label" });
+
+				const oSearchField = Element.getElementById("sapUiRtaChangeAnnotationDialog_propertiesFilter");
+				oSearchField.setValue("No Matching Property");
+				oSearchField.fireLiveChange({ newValue: "No Matching Property" });
+				assert.strictEqual(oList.getFormElements().length, 0, "then the edited property is not displayed");
+				Element.getElementById("sapUiRtaChangeAnnotationDialog_saveButton").firePress();
+			};
+			const aChanges = await openDialog(sandbox, oActionConfig, fnAfterOpen);
+			assert.strictEqual(aChanges.length, 1, "then the hidden edit is saved");
+			assert.strictEqual(aChanges[0].content.annotationPath, sAnnotationPath, "then the correct target is saved");
+			assert.strictEqual(aChanges[0].content.text, "Edited Label", "then the edited value is retained");
 		});
 
 		QUnit.test("when a string value differs only by a trailing blank, it is not listed as changed", async function(assert) {

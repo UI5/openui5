@@ -8,14 +8,16 @@ sap.ui.define([
 	"sap/ui/fl/Utils",
 	"sap/ui/rta/plugin/rename/RenameDialog",
 	"sap/ui/rta/plugin/BaseCreate",
-	"sap/ui/rta/plugin/Plugin"
+	"sap/ui/rta/plugin/Plugin",
+	"sap/ui/rta/util/validateText"
 ], function(
 	uid,
 	DtUtil,
 	FlexUtils,
 	RenameDialog,
 	BaseCreate,
-	Plugin
+	Plugin,
+	validateText
 ) {
 	"use strict";
 
@@ -38,6 +40,39 @@ sap.ui.define([
 			library: "sap.ui.rta"
 		}
 	});
+
+	/**
+	 * Creates a container command from a label already validated by the dialog or the programmatic entry point.
+	 * @param {sap.ui.dt.ElementOverlay} oParentOverlay - Overlay of the parent element
+	 * @param {sap.ui.core.Element|null} oSiblingElement - Sibling element, or null when creating a child
+	 * @param {object} oAction - Resolved create action
+	 * @param {string} sLabel - Validated, normalized label
+	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} Resolves with the created command
+	 * @private
+	 */
+	async function createContainerCommand(oParentOverlay, oSiblingElement, oAction, sLabel) {
+		const oParent = oParentOverlay.getElement();
+		const oDesignTimeMetadata = oParentOverlay.getDesignTimeMetadata();
+		const oView = FlexUtils.getViewForControl(oParent);
+		const sNewControlID = oView.createId(uid());
+		const fnGetIndex = oDesignTimeMetadata.getAggregation(oAction.aggregation).getIndex;
+		const iIndex = this._determineIndex(oParent, oSiblingElement, oAction.aggregation, fnGetIndex);
+		const sVariantManagementReference = this.getVariantManagementReference(oParentOverlay);
+
+		const oCreateCommand = await this.getCommandFactory().getCommandFor(oParent, "createContainer", {
+			newControlId: sNewControlID,
+			label: sLabel,
+			index: iIndex,
+			parentId: oParent.getId()
+		}, oDesignTimeMetadata, sVariantManagementReference);
+
+		this.fireElementModified({
+			command: oCreateCommand,
+			action: oAction,
+			newControlId: sNewControlID
+		});
+		return oCreateCommand;
+	}
 
 	CreateContainer.prototype.init = function(...aArgs) {
 		Plugin.prototype.init.apply(this, aArgs);
@@ -84,11 +119,7 @@ sap.ui.define([
 		}
 
 		try {
-			return await this.createCommands(oOverlay, {
-				isSibling: bAsSibling,
-				label: sNewText,
-				action: oAction
-			});
+			return await createContainerCommand.call(this, oParentOverlay, bAsSibling ? oOverlay.getElement() : null, oAction, sNewText);
 		} catch (oError) {
 			throw DtUtil.propagateError(
 				oError,
@@ -162,6 +193,9 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	CreateContainer.prototype.createCommands = async function(oOverlay, mParameters) {
+		if (typeof mParameters?.label !== "string") {
+			throw new Error("The container label must be a string");
+		}
 		const bAsSibling = !!mParameters.isSibling;
 		const oAction = mParameters.action || this.getCreateActions(oOverlay, bAsSibling)[0];
 		if (!oAction) {
@@ -171,26 +205,11 @@ sap.ui.define([
 		const oParentOverlay = this._getParentOverlay(bAsSibling, oOverlay);
 		const oParent = oParentOverlay.getElement();
 		const oDesignTimeMetadata = oParentOverlay.getDesignTimeMetadata();
-		const oView = FlexUtils.getViewForControl(oParent);
-		const oSiblingElement = bAsSibling ? oOverlay.getElement() : null;
-		const sNewControlID = oView.createId(uid());
-		const fnGetIndex = oDesignTimeMetadata.getAggregation(oAction.aggregation).getIndex;
-		const iIndex = this._determineIndex(oParent, oSiblingElement, oAction.aggregation, fnGetIndex);
-		const sVariantManagementReference = this.getVariantManagementReference(oParentOverlay);
-
-		const oCreateCommand = await this.getCommandFactory().getCommandFor(oParent, "createContainer", {
-			newControlId: sNewControlID,
-			label: mParameters.label,
-			index: iIndex,
-			parentId: oParent.getId()
-		}, oDesignTimeMetadata, sVariantManagementReference);
-
-		this.fireElementModified({
-			command: oCreateCommand,
-			action: oAction,
-			newControlId: sNewControlID
-		});
-		return oCreateCommand;
+		const sLabel = validateText.getTrimmedText(mParameters.label);
+		const sDefaultTitle = validateText.getTrimmedText(this._getContainerTitle(oAction, oParent, oDesignTimeMetadata));
+		// Validate before the command constructor can interpret the label as a binding, also without a dialog.
+		validateText(sLabel, sDefaultTitle, { ...oAction, skipSameTextValidator: true });
+		return await createContainerCommand.call(this, oParentOverlay, bAsSibling ? oOverlay.getElement() : null, oAction, sLabel);
 	};
 
 	CreateContainer.prototype.destroy = function(...args) {

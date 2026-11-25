@@ -352,12 +352,17 @@ sap.ui.define([
 		}
 	}, function() {
 		QUnit.test("when the Label was selected and gets renamed", async function(assert) {
+			const fnValidator = sandbox.stub().returns(true);
+			addValidators(this.oLayoutOverlay.getDesignTimeMetadata(), [{ validatorFunction: fnValidator }]);
 			assert.ok(this.oLayoutOverlay.getSelected(), "then the overlay is initially selected");
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
+			let pRename;
 			await RtaQunitUtils.simulateRename(sandbox, "New Text", async () => {
 				const aMenuItems = await this.oRenamePlugin.getMenuItems([this.oLayoutOverlay]);
-				this.oRenamePlugin.handler([this.oLayoutOverlay], { menuItem: aMenuItems[0] });
+				pRename = this.oRenamePlugin.handler([this.oLayoutOverlay], { menuItem: aMenuItems[0] });
 			});
+			await pRename;
+			assert.strictEqual(fnValidator.callCount, 2, "then only live change and dialog save run the validator");
 			assert.ok(this.oLayoutOverlay.getSelected(), "then the overlay is still selected after the rename");
 		});
 
@@ -374,12 +379,14 @@ sap.ui.define([
 			});
 
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
+			let pRename;
 			await RtaQunitUtils.simulateRename(sandbox, "New Text", async () => {
 				const aMenuItems = await this.oRenamePlugin.getMenuItems([this.oLayoutOverlay]);
-				this.oRenamePlugin.handler([this.oLayoutOverlay], { menuItem: aMenuItems[0] });
+				pRename = this.oRenamePlugin.handler([this.oLayoutOverlay], { menuItem: aMenuItems[0] });
 			});
+			await pRename;
 
-			assert.strictEqual(oGetLabelStub.callCount, 1, "then the custom getter is called");
+			assert.strictEqual(oGetLabelStub.callCount, 2, "then the custom getter is used for the dialog and command change detection");
 		});
 
 		QUnit.test("when the Label gets renamed with a responsible element", function(assert) {
@@ -428,7 +435,7 @@ sap.ui.define([
 		});
 
 		QUnit.test("when the Label gets renamed and the new value is interpreted as a binding", async function(assert) {
-			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin, "createRenameCommand");
+			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin.getCommandFactory(), "getCommandFor");
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
 			await RtaQunitUtils.simulateRename(
 				sandbox,
@@ -449,7 +456,7 @@ sap.ui.define([
 		});
 
 		QUnit.test("when the Label gets renamed to }{", async function(assert) {
-			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin, "createRenameCommand");
+			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin.getCommandFactory(), "getCommandFor");
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
 			await RtaQunitUtils.simulateRename(
 				sandbox,
@@ -473,7 +480,7 @@ sap.ui.define([
 			addValidators(this.oLayoutOverlay.getDesignTimeMetadata(), [
 				"noEmptyText"
 			]);
-			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin, "createRenameCommand");
+			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin.getCommandFactory(), "getCommandFor");
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
 			await RtaQunitUtils.simulateRename(
 				sandbox,
@@ -501,7 +508,7 @@ sap.ui.define([
 			this.oButtonOverlay.setSelectable(true);
 			this.oButtonOverlay.setSelected(true);
 
-			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin, "createRenameCommand");
+			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin.getCommandFactory(), "getCommandFor");
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
 			await RtaQunitUtils.simulateRename(
 				sandbox,
@@ -533,7 +540,7 @@ sap.ui.define([
 			]);
 
 			sandbox.stub(this.oRenamePlugin, "isAvailable").returns(true);
-			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin, "createRenameCommand");
+			const oCreateCommandSpy = sandbox.spy(this.oRenamePlugin.getCommandFactory(), "getCommandFor");
 			await RtaQunitUtils.simulateRename(
 				sandbox,
 				"",
@@ -578,6 +585,96 @@ sap.ui.define([
 				"then createRenameCommand is called with the new value from the parameters"
 			);
 			assert.strictEqual(vResult, oExpectedCommand, "then createCommands returns the created command");
+		});
+	});
+
+	QUnit.module("Programmatic rename input validation", {
+		beforeEach() {
+			this.oCommandFactory = new CommandFactory();
+			this.oPlugin = new RenamePlugin({ commandFactory: this.oCommandFactory });
+			this.oElement = new Button({ text: "Old Label" });
+			this.oOverlay = {
+				getElement: () => this.oElement,
+				getDesignTimeMetadata: () => ({ getLabel: () => "Old Label" })
+			};
+			this.oAction = { validators: [] };
+			sandbox.stub(this.oPlugin, "getResponsibleElementOverlay").returns(this.oOverlay);
+			sandbox.stub(this.oPlugin, "getAction").returns(this.oAction);
+			sandbox.stub(this.oPlugin, "getVariantManagementReference");
+			this.oCreateStub = sandbox.stub(this.oCommandFactory, "getCommandFor").resolves({});
+			this.oDialogStub = sandbox.stub(this.oPlugin._oDialog, "openDialogAndHandleRename");
+			this.oModifiedSpy = sandbox.spy();
+			this.oPlugin.attachElementModified(this.oModifiedSpy);
+		},
+		afterEach() {
+			this.oPlugin.destroy();
+			this.oElement.destroy();
+			this.oCommandFactory.destroy();
+			sandbox.restore();
+		}
+	}, function() {
+		const aInvalidCases = [undefined, null, false, 0, {}, [], "{Property}", "{= ${Property} }", "}{"]
+		.flatMap((vValue, iIndex) => ["createCommands", "createRenameCommand"].map((sMethod) => ({ vValue, iIndex, sMethod })));
+		aInvalidCases.forEach(({ vValue, iIndex, sMethod }) => {
+			QUnit.test(`${sMethod} rejects invalid input ${iIndex + 1} without interaction`, async function(assert) {
+				let oError;
+				try {
+					await this.oPlugin[sMethod](this.oOverlay, sMethod === "createCommands" ? { newValue: vValue } : vValue);
+				} catch (oCaughtError) {
+					oError = oCaughtError;
+				}
+				assert.ok(oError, "then invalid input is rejected");
+				assert.strictEqual(this.oCreateStub.callCount, 0, "then the command factory is not called");
+				assert.strictEqual(this.oModifiedSpy.callCount, 0, "then no command is dispatched");
+				assert.strictEqual(this.oDialogStub.callCount, 0, "then no dialog is used");
+			});
+		});
+
+		QUnit.test("configured empty-text validation also runs without interaction", async function(assert) {
+			this.oAction.validators = ["noEmptyText"];
+			let oError;
+			try {
+				await this.oPlugin.createCommands(this.oOverlay, { newValue: "   " });
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.ok(oError, "then whitespace-only input is rejected by the configured validator");
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("custom text-length validation also runs without interaction", async function(assert) {
+			this.oAction.validators = [{ validatorFunction: (sText) => sText.length <= 5, errorMessage: "Text is too long" }];
+			let oError;
+			try {
+				await this.oPlugin.createCommands(this.oOverlay, { newValue: "Too long" });
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(oError?.message, "Text is too long", "then the metadata-supplied validator is used");
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("valid text is normalized as in the dialog", async function(assert) {
+			const fnValidator = sandbox.stub().returns(true);
+			this.oAction.validators = [{ validatorFunction: fnValidator }];
+			await this.oPlugin.createCommands(this.oOverlay, { newValue: "  New Label  " });
+			assert.strictEqual(fnValidator.callCount, 1, "then the programmatic entry point validates once");
+			assert.strictEqual(this.oCreateStub.firstCall.args[2].newValue, "New Label", "then surrounding whitespace is not saved");
+			assert.strictEqual(this.oModifiedSpy.callCount, 1, "then the valid command is dispatched");
+			assert.strictEqual(this.oDialogStub.callCount, 0, "then validation requires no dialog");
+		});
+
+		QUnit.test("unchanged text does not create a command", async function(assert) {
+			await this.oPlugin.createCommands(this.oOverlay, { newValue: "Old Label " });
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then an unchanged normalized label is a no-op");
+		});
+
+		QUnit.test("unchanged dialog text does not create a command", async function(assert) {
+			sandbox.stub(this.oPlugin, "getSelectedOverlays").returns([]);
+			this.oDialogStub.resolves("Old Label");
+			await this.oPlugin.handler([this.oOverlay], { menuItem: { action: this.oAction } });
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then an unchanged dialog label is a no-op");
+			assert.strictEqual(this.oModifiedSpy.callCount, 0, "then no command is dispatched");
 		});
 	});
 

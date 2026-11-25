@@ -4,12 +4,16 @@
 
 sap.ui.define([
 	"sap/base/Log",
+	"sap/base/util/isPlainObject",
 	"sap/ui/rta/plugin/rename/RenameDialog",
-	"sap/ui/rta/plugin/Plugin"
+	"sap/ui/rta/plugin/Plugin",
+	"sap/ui/rta/util/validateText"
 ], function(
 	Log,
+	isPlainObject,
 	RenameDialog,
-	Plugin
+	Plugin,
+	validateText
 ) {
 	"use strict";
 
@@ -54,6 +58,38 @@ sap.ui.define([
 		}
 	});
 
+	/**
+	 * Creates a rename command from text already validated by the dialog or the programmatic entry point.
+	 * @param {sap.ui.dt.ElementOverlay} oResponsibleElementOverlay - Overlay of the responsible element
+	 * @param {string} sNewText - Validated, normalized text
+	 * @returns {Promise} Resolves once the command has been created and the event has been fired
+	 * @private
+	 */
+	function createRenameCommand(oResponsibleElementOverlay, sNewText) {
+		const oRenamedElement = oResponsibleElementOverlay.getElement();
+		const oDesignTimeMetadata = oResponsibleElementOverlay.getDesignTimeMetadata();
+		const sOldText = validateText.getTrimmedText(oDesignTimeMetadata.getLabel(oRenamedElement));
+		if (sNewText === sOldText) {
+			return Promise.resolve();
+		}
+		const sVariantManagementReference = this.getVariantManagementReference(oResponsibleElementOverlay);
+
+		return this.getCommandFactory().getCommandFor(oRenamedElement, "rename", {
+			renamedElement: oRenamedElement,
+			newValue: sNewText
+		}, oDesignTimeMetadata, sVariantManagementReference)
+
+		.then(function(oRenameCommand) {
+			this.fireElementModified({
+				command: oRenameCommand
+			});
+		}.bind(this))
+
+		.catch(function(oError) {
+			Log.error("Error during rename: ", oError);
+		});
+	}
+
 	Rename.prototype.init = function(...aArgs) {
 		Plugin.prototype.init.apply(this, aArgs);
 		this._oDialog = new RenameDialog();
@@ -70,8 +106,9 @@ sap.ui.define([
 			action: mPropertyBag.menuItem.action
 		});
 		if (sNewText) {
-			this.createCommands(oOverlay, { newValue: sNewText });
+			return createRenameCommand.call(this, this.getResponsibleElementOverlay(oOverlay), sNewText);
 		}
+		return undefined;
 	};
 
 	/**
@@ -93,6 +130,9 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	Rename.prototype.createCommands = function(oOverlay, mParameters) {
+		if (!isPlainObject(mParameters) || !Object.hasOwn(mParameters, "newValue")) {
+			return Promise.reject(new Error("Rename parameters must contain a newValue"));
+		}
 		return this.createRenameCommand(oOverlay, mParameters.newValue);
 	};
 
@@ -104,25 +144,24 @@ sap.ui.define([
 	};
 
 	Rename.prototype.createRenameCommand = function(oElementOverlay, sNewText) {
+		if (typeof sNewText !== "string") {
+			return Promise.reject(new Error("The new rename value must be a string"));
+		}
 		var oResponsibleElementOverlay = this.getResponsibleElementOverlay(oElementOverlay);
 		var oRenamedElement = oResponsibleElementOverlay.getElement();
 		var oDesignTimeMetadata = oResponsibleElementOverlay.getDesignTimeMetadata();
-		var sVariantManagementReference = this.getVariantManagementReference(oResponsibleElementOverlay);
-
-		return this.getCommandFactory().getCommandFor(oRenamedElement, "rename", {
-			renamedElement: oRenamedElement,
-			newValue: sNewText
-		}, oDesignTimeMetadata, sVariantManagementReference)
-
-		.then(function(oRenameCommand) {
-			this.fireElementModified({
-				command: oRenameCommand
+		const sOldText = validateText.getTrimmedText(oDesignTimeMetadata.getLabel(oRenamedElement));
+		sNewText = validateText.getTrimmedText(sNewText);
+		try {
+			// Command creation is also called without a dialog (programmatic). Apply the same text and custom validators here.
+			validateText(sNewText, sOldText, {
+				...this.getAction(oResponsibleElementOverlay),
+				skipSameTextValidator: true
 			});
-		}.bind(this))
-
-		.catch(function(oError) {
-			Log.error("Error during rename: ", oError);
-		});
+		} catch (oError) {
+			return Promise.reject(oError);
+		}
+		return createRenameCommand.call(this, oResponsibleElementOverlay, sNewText);
 	};
 
 	/**

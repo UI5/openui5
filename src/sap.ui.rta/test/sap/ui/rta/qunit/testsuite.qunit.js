@@ -811,6 +811,12 @@ sap.ui.define([
 					only: ["sap/ui/rta/util/adaptationStarter"]
 				}
 			},
+			"util/AnnotationChangeUtils": {
+				group: "Util",
+				coverage: {
+					only: ["sap/ui/rta/util/AnnotationChangeUtils"]
+				}
+			},
 			"util/PluginManager": {
 				group: "util",
 				coverage: {

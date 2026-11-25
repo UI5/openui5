@@ -4,24 +4,30 @@
 
 sap.ui.define([
 	"sap/base/Log",
+	"sap/base/util/isPlainObject",
 	"sap/ui/base/DesignTime",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
+	"sap/ui/dt/ElementUtil",
 	"sap/ui/dt/Util",
 	"sap/ui/fl/write/api/PersistenceWriteAPI",
 	"sap/ui/fl/Utils",
 	"sap/ui/rta/plugin/annotations/AnnotationChangeDialog",
 	"sap/ui/rta/plugin/annotations/AnnotationTypes",
-	"sap/ui/rta/plugin/Plugin"
+	"sap/ui/rta/plugin/Plugin",
+	"sap/ui/rta/util/AnnotationChangeUtils"
 ], function(
 	BaseLog,
+	isPlainObject,
 	DesignTime,
 	JsControlTreeModifier,
+	ElementUtil,
 	DtUtil,
 	PersistenceWriteAPI,
 	Utils,
 	AnnotationChangeDialog,
 	AnnotationTypes,
-	Plugin
+	Plugin,
+	AnnotationChangeUtils
 ) {
 	"use strict";
 
@@ -287,12 +293,16 @@ sap.ui.define([
 			// the delegate provides the service url and the element-specific annotation properties
 			// eslint-disable-next-line no-await-in-loop
 			const oChangeInfo = await oAction.delegate.getAnnotationsChangeInfo(oElement, oAction.annotation);
+			const aProperties = AnnotationChangeUtils.getEditableProperties(oChangeInfo.properties || [], {
+				singleRename: oAction.singleRename,
+				preSelectedProperty: oChangeInfo.preSelectedProperty
+			}, oAction.singleRename ? ElementUtil.getLabelForElement(oElement) : "");
 			mAnnotationActions[sKey] = {
 				title: this.getActionText(oResponsibleElementOverlay, oAction),
 				valueType: oAction.type,
 				changeType: oAction.changeType,
 				serviceUrl: oChangeInfo.serviceUrl,
-				properties: (oChangeInfo.properties || []).map((oProperty) => ({
+				properties: aProperties.map((oProperty) => ({
 					annotationPath: oProperty.annotationPath,
 					propertyName: oProperty.propertyName,
 					label: oProperty.label || oProperty.propertyName,
@@ -327,10 +337,21 @@ sap.ui.define([
 	 * @override
 	 */
 	AnnotationPlugin.prototype.createCommands = async function(oOverlay, mParameters) {
+		if (
+			!isPlainObject(mParameters)
+			|| !Object.hasOwn(mParameters, "featureKey")
+			|| !Object.hasOwn(mParameters, "changes")
+			|| typeof mParameters.featureKey !== "string"
+			|| !Array.isArray(mParameters.changes)
+		) {
+			throw new Error("Annotation parameters must contain a feature key and a changes array");
+		}
 		const oResponsibleElementOverlay = this.getResponsibleElementOverlay(oOverlay);
 		const oElement = oResponsibleElementOverlay.getElement();
 		const oAnnotationActionMap = this.getAction(oResponsibleElementOverlay) || {};
-		const oAction = oAnnotationActionMap[mParameters.featureKey];
+		const oAction = Object.hasOwn(oAnnotationActionMap, mParameters.featureKey) ?
+			oAnnotationActionMap[mParameters.featureKey]
+			: undefined;
 
 		if (!oAction) {
 			throw new Error(`No annotation action found for feature key '${mParameters.featureKey}'`);
@@ -338,22 +359,30 @@ sap.ui.define([
 		if (!checkDesigntimeActionProperties(oAction)) {
 			throw new Error(`The annotation action for feature key '${mParameters.featureKey}' is not configured correctly`);
 		}
-		oAction.featureKey = mParameters.featureKey;
-
-		const aChanges = mParameters.changes || [];
+		const aChanges = mParameters.changes;
 		if (!aChanges.length) {
 			return;
 		}
 
-		const { serviceUrl: sServiceUrl } = await oAction.delegate.getAnnotationsChangeInfo(oElement, oAction.annotation);
+		const oChangeInfo = await oAction.delegate.getAnnotationsChangeInfo(oElement, oAction.annotation);
+		const aValidatedChanges = AnnotationChangeUtils.validateChanges(aChanges, {
+			...oChangeInfo,
+			properties: AnnotationChangeUtils.getEditableProperties(oChangeInfo.properties || [], {
+				singleRename: oAction.singleRename,
+				preSelectedProperty: oChangeInfo.preSelectedProperty
+			}, oAction.singleRename ? ElementUtil.getLabelForElement(oElement) : ""),
+			type: oAction.type,
+			validators: oAction.validators
+		});
+		oAction.featureKey = mParameters.featureKey;
 		const bIsStringType = oAction.type === AnnotationTypes.StringType;
 
-		const aAnnotationChanges = aChanges.map((oChange) => {
+		const aAnnotationChanges = aValidatedChanges.map((oChange) => {
 			const oContent = { annotationPath: oChange.annotationPath };
 			// String type annotations are saved as translatable text, all other types as plain value
 			oContent[bIsStringType ? "text" : "value"] = oChange.value;
 			return {
-				serviceUrl: sServiceUrl,
+				serviceUrl: oChangeInfo.serviceUrl,
 				content: oContent
 			};
 		});

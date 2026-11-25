@@ -45,7 +45,7 @@
 						placeholder="{i18n>ANNOTATION_CHANGE_DIALOG_PROPERTY_SEARCH}"
 						value="{/filterText}"
 						liveChange=".onFilterProperties"
-						enabled="{= ${/properties}.length > 0}"
+						enabled="{= ${/editableProperties}.length > 0}"
 					>
 						<layoutData>
 							<FlexItemData growFactor="1" styleClass="sapUiSmallMarginEnd"/>
@@ -61,14 +61,14 @@
 							change=".switchDisplayMode"
 							customTextOn=" "
 							customTextOff=" "
-							enabled="{= ${/properties}.length > 0}"
+							enabled="{= ${/editableProperties}.length > 0}"
 						/>
 					</HBox>
 				</HBox>
 				<f:Form
 					id="sapUiRtaChangeAnnotationDialog_propertyListForm"
 					editable="true"
-					visible="{= ${/properties}.length > 0}"
+					visible="{= ${/editableProperties}.length > 0}"
 				>
 					<f:layout>
 						<f:ResponsiveGridLayout
@@ -97,7 +97,7 @@
 					enableVerticalResponsiveness="true"
 					title="{i18n>ANNOTATION_CHANGE_DIALOG_NO_PROPERTIES_TITLE}"
 					description="{i18n>ANNOTATION_CHANGE_DIALOG_NO_PROPERTIES_DESCRIPTION}"
-					visible="{= ${/properties}.length === 0}"
+					visible="{= ${/editableProperties}.length === 0}"
 				/>
 			</VBox>
 		</content>
@@ -107,7 +107,7 @@
 				type="Emphasized"
 				text="{i18n>ANNOTATION_CHANGE_DIALOG_CONFIRM}"
 				press=".onSave"
-				visible="{= ${/properties}.length > 0}"
+				visible="{= ${/editableProperties}.length > 0}"
 				enabled="{/isSaveEnabled}"
 			/>
 		</beginButton>
