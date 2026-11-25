@@ -663,14 +663,12 @@ function(
 			this._oClearIconTooltip = new TooltipEnablement(this, {
 				textProvider: () => this._oRb.getText("INPUT_CLEAR_ICON_ALT"),
 				domRefProvider: () => (this._oClearButton ? this._oClearButton.getDomRef() : null),
-				focusDomRefProvider: () => (this._oClearButton ? this._oClearButton.getDomRef() : null),
 				invisibleTooltipIdSuffix: "-clearIconTooltip"
 			});
 
 			this._oValueHelpIconTooltip = new TooltipEnablement(this, {
 				textProvider: () => this._oRb.getText("INPUT_VALUEHELP_BUTTON_TOOLTIP"),
 				domRefProvider: () => (this._oValueHelpIcon ? this._oValueHelpIcon.getDomRef() : null),
-				focusDomRefProvider: () => (this._oValueHelpIcon ? this._oValueHelpIcon.getDomRef() : null),
 				invisibleTooltipIdSuffix: "-valueHelpIconTooltip"
 			});
 

@@ -330,12 +330,10 @@ sap.ui.define([
 		if (TooltipEnablement.isEnhancedTooltipEnabled()) {
 			this._oTooltipMonth = new TooltipEnablement(this, {
 				textProvider: () => this.getTooltip_AsString() || "",
-				domRefProvider: () => this.getDomRef(),
-				focusDomRefProvider: () => this.getDomRef()
+				domRefProvider: () => this.getDomRef()
 			});
 			this._oTooltipWeekHeader = new TooltipEnablement(this, {
 				domRefProvider: () => this.getDomRef("WH-Head"),
-				focusDomRefProvider: () => this.getDomRef("WH-Head"),
 				textProvider: () => Library.getResourceBundleFor("sap.ui.unified").getText("CALENDAR_WEEK")
 			});
 			this._oTooltipWeekHeader._ensureTooltip = function() {
@@ -459,7 +457,6 @@ sap.ui.define([
 	Month.prototype._createWeekNumberTooltip = function(iWeekNumber) {
 		const oTip = new TooltipEnablement(this, {
 			domRefProvider: () => this.getDomRef("WNum-" + iWeekNumber),
-			focusDomRefProvider: () => this.getDomRef("WNum-" + iWeekNumber),
 			invisibleTooltipIdSuffix: `-WNum-${iWeekNumber}-invisibleTooltip`,
 			textProvider: () => this._oUnifiedRB.getText("CALENDAR_WEEK_NUMBER", [iWeekNumber])
 		});

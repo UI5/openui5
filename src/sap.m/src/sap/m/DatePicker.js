@@ -468,8 +468,7 @@ sap.ui.define([
 
 			this._oIconTooltipEnablement = new TooltipEnablement(this, {
 				textProvider: () => this._getIconTooltipTextProvider(),
-				domRefProvider: () => oIcon.getDomRef(),
-				focusDomRefProvider: () => oIcon.getDomRef()
+				domRefProvider: () => oIcon.getDomRef()
 			});
 
 			ShortcutHintsMixin.setPopupSuppressed(this, true);

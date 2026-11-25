@@ -373,8 +373,7 @@ sap.ui.define([
 					oTextBtn.getEnabled() ? ShortcutHintsMixin.getTooltipWithShortcut(this, getMainButtonTooltip()) : ""
 				),
 				invisibleTextProvider: getMainButtonTooltip,
-				domRefProvider: () => oBtn.getDomRef(),
-				focusDomRefProvider: () => oBtn.getDomRef()
+				domRefProvider: () => oBtn.getDomRef()
 			});
 			// Apply tooltip on hover only over the text button, the arrow has its own tooltip
 			oTextBtn._oTooltipEnablement._oEventTrigger._fnDomRefProvider = () => oTextBtn.getDomRef();

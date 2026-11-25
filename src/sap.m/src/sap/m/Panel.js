@@ -215,10 +215,6 @@ sap.ui.define([
 			this._oHeaderTooltipEnablement = new TooltipEnablement(this, {
 				textProvider: this._getHeaderTooltipText.bind(this),
 				domRefProvider: () => (this.getExpandable() && !this.getHeaderToolbar() ? this.getDomRef("heading") : null),
-				focusDomRefProvider: () => {
-					var oDomRef = (this.getExpandable() && !this.getHeaderToolbar()) ? this.getDomRef("heading") : null;
-					return oDomRef ? oDomRef.querySelector(".sapMPanelWrappingDiv") : null;
-				},
 				invisibleTooltipIdSuffix: "-headerTooltip"
 			});
 		}

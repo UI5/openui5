@@ -496,7 +496,6 @@ function(
 				ShortcutHintsMixin.addConfig(oIcon, { shortcut: "F4" }, this);
 				this._oIconTooltip = new TooltipEnablement(this, {
 					domRefProvider: () => oIcon.getDomRef(),
-					focusDomRefProvider: () => oIcon.getDomRef(),
 					textProvider: () => this._getIconTooltipTextProvider()
 				});
 

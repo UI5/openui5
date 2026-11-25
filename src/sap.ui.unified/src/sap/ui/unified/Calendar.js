@@ -440,8 +440,7 @@ sap.ui.define([
 		if (TooltipEnablement.isEnhancedTooltipEnabled()) {
 			this._oTooltipRoot = new TooltipEnablement(this, {
 				textProvider: () => this.getTooltip_AsString() || "",
-				domRefProvider: () => this.getDomRef(),
-				focusDomRefProvider: () => this.getDomRef()
+				domRefProvider: () => this.getDomRef()
 			});
 		}
 	};
