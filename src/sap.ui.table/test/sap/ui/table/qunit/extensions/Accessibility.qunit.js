@@ -192,7 +192,6 @@ sap.ui.define([
 		aLabels.push(sTableId + "-rownumberofrows");
 		aLabels.push(sTableId + "-colnumberofcols");
 
-		var oColumn = oTable._getVisibleColumns()[iCol];
 		var oRow = oTable.getRows()[iRow];
 		var sRowId = oRow.getId();
 		var oCell = oRow.getCells()[iCol];
@@ -212,8 +211,6 @@ sap.ui.define([
 		if (!bGroup && !bSum) {
 			aLabels.push(sRowId + "-highlighttext");
 		}
-
-		aLabels.push(oColumn.getId() + "-inner");
 
 		if (iIndex == 0) {
 			aLabels.push(sTableId + "-ariafixedcolumn");
@@ -259,12 +256,10 @@ sap.ui.define([
 		var mParams = mParams || {};
 		var aLabels = [];
 		var oTable = !mParams.table ? window.oTable : mParams.table;
-		var oColumn = oTable._getVisibleColumns()[iCol];
 		var oRow = oTable.getRows()[iRow];
 		var oCell = oRow.getCells()[iCol];
 		var iIndex = Column.ofCell(oCell).getIndex();
 
-		aLabels.push(oColumn.getId() + "-inner");
 		if (iIndex == 0) {
 			aLabels.push(oTable.getId() + "-ariafixedcolumn");
 		}

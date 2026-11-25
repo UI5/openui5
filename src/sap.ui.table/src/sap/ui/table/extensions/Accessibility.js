@@ -723,11 +723,7 @@ sap.ui.define([
 					mAttributes["aria-colindex"] = mParams.index + 1 + (TableUtils.hasRowHeader(oTable) ? 1 : 0);
 
 					if (mParams.column) {
-						var aLabels = ExtensionHelper.getRelevantColumnHeaders(oTable, mParams.column);
-
-						for (var i = 0; i < aLabels.length; i++) {
-							aLabels[i] = aLabels[i] + "-inner";
-						}
+						var aLabels = [];
 
 						if (mParams && mParams.fixed) {
 							aLabels.push(sTableId + "-ariafixedcolumn");
@@ -737,7 +733,7 @@ sap.ui.define([
 					}
 					break;
 
-				case AccExtension.ELEMENTTYPES.ROOT: //The tables root dom element
+				case AccExtension.ELEMENTTYPES.ROOT: //The table's root dom element
 					break;
 
 				case AccExtension.ELEMENTTYPES.TABLE: //The "real" table element(s)
