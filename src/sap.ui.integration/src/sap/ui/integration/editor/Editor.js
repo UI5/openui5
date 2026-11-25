@@ -446,8 +446,9 @@ sap.ui.define([
 				//add a context model
 				EditorContext.createContextModel(this, CONTEXT_ENTRIES, "editor.internal");
 				if (this._oManifest.getResourceBundle()) {
-					this._enhanceI18nModel(this._oManifest.getResourceBundle());
+					await this._enhanceI18nModel(this._oManifest.getResourceBundle());
 				}
+				this._oResourceBundle = await this.getModel("i18n").getResourceBundle();
 				return this._loadExtension().then(function() {
 					this._initInternal();
 				}.bind(this));
@@ -674,7 +675,6 @@ sap.ui.define([
 		}
 		this._language = sValue.replaceAll('_', '-');
 		if (this.getLanguage() != sValue) {
-			//reload resource bundler if language changed
 			this._loadDefaultTranslations();
 		}
 		this.setProperty("language", sValue, bSuppress);
@@ -1255,6 +1255,7 @@ sap.ui.define([
 		this._aAppliedLayerChanges = [];
 		this._oBeforeLayerChange = {};
 		this._oCurrentLayerChange = {};
+		this._defaultTranslationsLoaded = false;
 
 		this.resetProperty("designtime");
 		this.destroyAggregation("_formContent");

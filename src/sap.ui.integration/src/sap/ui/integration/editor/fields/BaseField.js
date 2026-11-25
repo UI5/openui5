@@ -205,7 +205,8 @@ sap.ui.define([
 	};
 
 	BaseField.prototype.getResourceBundle = function() {
-		return this.getModel("i18n").getResourceBundle();
+		const oEditor = Element.getElementById(this.getAssociation("_editor"));
+		return oEditor && oEditor._oResourceBundle;
 	};
 
 	BaseField.prototype.setConfiguration = function (oConfig, bSuppress) {

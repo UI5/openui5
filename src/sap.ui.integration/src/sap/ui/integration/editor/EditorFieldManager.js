@@ -759,7 +759,7 @@ sap.ui.define([
 						}
 						var sTranslationValueinTexts = oEditor.getTranslationValueInTexts(sLanguage, oItem.manifestpath);
 						if (sTranslationTextKey) {
-							oItem._translatedValue = oEditor.getModel("i18n").getResourceBundle().getText(sTranslationTextKey);
+							oItem._translatedValue = oEditor._oResourceBundle.getText(sTranslationTextKey);
 							if (oItem._changed) {
 								oItem.value = sCurrentLayerValue;
 							} else if (oItem.value === oItem._translatedDefaultPlaceholder) {
@@ -815,7 +815,7 @@ sap.ui.define([
 					if (oItem.label && oEditor._isValueWithHandlebarsTranslation(oItem.label)) {
 						var sTranslationLabelKey = oItem.label.substring(2, oItem.label.length - 2);
 						if (sTranslationLabelKey) {
-							oItem.label = oEditor.getModel("i18n").getResourceBundle().getText(sTranslationLabelKey);
+							oItem.label = oEditor._oResourceBundle.getText(sTranslationLabelKey);
 						}
 					}
 				}
