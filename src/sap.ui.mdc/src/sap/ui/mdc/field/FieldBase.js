@@ -187,6 +187,10 @@ sap.ui.define([
 				 * Defines the horizontal alignment of the text that is shown inside the input field.
 				 *
 				 * <b>Note:</b> If the rendered control doesn't support this feature, this property is ignored.
+				 *
+				 * <b>Note:</b> For a unit/currency field, the alignment is only done for the number part.
+				 * If the alignment of the unit/currency part needs to be changed this can be done in {@link module:sap/ui/mdc/field/FieldBaseDelegate.createContent FieldBaseDelegate.createContent}
+				 * by changing the <code>textAlign</code> property of the unit/currency control.
 				 */
 				textAlign: {
 					type: "sap.ui.core.TextAlign",
