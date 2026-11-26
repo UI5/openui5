@@ -31,8 +31,10 @@ sap.ui.define([
 	"sap/ui/model/Sorter",
 	"sap/ui/core/date/UI5Date",
 	"sap/m/GroupHeaderListItem",
-	"sap/ui/core/InvisibleText"
-], function(Library, jQuery, nextUIUpdate, createAndAppendDiv, qutils, JSONModel, Parameters, CustomData, coreLibrary, library, Device, App, Page, Avatar, Button, List, DisplayListItem, StandardListItem, InputListItem, CustomListItem, ActionListItem, Input, Text, KeyCodes, Control, Element, ListItemBase, Log, Sorter, UI5Date, GroupHeaderListItem, InvisibleText) {
+	"sap/ui/core/InvisibleText",
+	"sap/ui/core/InvisibleMessage",
+	"sap/ui/core/ControlBehavior"
+], function(Library, jQuery, nextUIUpdate, createAndAppendDiv, qutils, JSONModel, Parameters, CustomData, coreLibrary, library, Device, App, Page, Avatar, Button, List, DisplayListItem, StandardListItem, InputListItem, CustomListItem, ActionListItem, Input, Text, KeyCodes, Control, Element, ListItemBase, Log, Sorter, UI5Date, GroupHeaderListItem, InvisibleText, InvisibleMessage, ControlBehavior) {
 	"use strict";
 	createAndAppendDiv("content").style.height = "100%";
 
@@ -2830,5 +2832,113 @@ sap.ui.define([
 				assert.ok(oSubListRef.getAttribute("aria-owns").indexOf(sId) > -1, "mapped items are set to aria-owns attribute");
 			});
 		});
+	});
+
+	QUnit.module("F2 hint announcement", {
+		beforeEach: async function() {
+			this.oInput = new Input();
+			this.oItemWithInput = new CustomListItem({
+				content: [this.oInput]
+			});
+			this.oItemPlain = new StandardListItem({title: "Plain item"});
+			this.oList = new List({
+				items: [this.oItemWithInput, this.oItemPlain]
+			});
+			this.oList.placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			this.oAccStub = sinon.stub(ControlBehavior, "isAccessibilityEnabled").returns(true);
+			this.oAnnounceSpy = sinon.spy(InvisibleMessage.getInstance(), "announce");
+		},
+		afterEach: function() {
+			this.oAccStub.restore();
+			this.oAnnounceSpy.restore();
+			this.oList.destroy();
+		}
+	});
+
+	QUnit.test("Announces the correct F2 Hint when the focus lands on list item with tabbable content", async function(assert) {
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+
+		const oBundle = Library.getResourceBundleFor("sap.m");
+		assert.ok(this.oAnnounceSpy.calledOnceWithExactly(oBundle.getText("LIST_ITEM_F2_MOVE_TO_CONTENT"), "Polite"),
+			"Announced once with correct text and Polite urgency");
+		assert.ok(this.oList._bMoveToContentHintAnnounced, "Content hint flag set after announcement");
+		assert.notOk(this.oList._bMoveToItemHintAnnounced, "Item hint flag not set");
+	});
+
+	QUnit.test("Does not announce when the focus lands on list item without tabbable content", async function(assert) {
+		this.oItemPlain.getDomRef().focus();
+		await nextUIUpdate();
+
+		assert.strictEqual(this.oAnnounceSpy.callCount, 0, "No announcement for item without tabbables");
+		assert.notOk(this.oList._bMoveToContentHintAnnounced, "Content hint flag not set");
+	});
+
+	QUnit.test("Announces the correct F2 Hint when focus lands on interactive element inside item", async function(assert) {
+		this.oInput.getFocusDomRef().focus();
+		await nextUIUpdate();
+
+		const oBundle = Library.getResourceBundleFor("sap.m");
+		assert.ok(this.oAnnounceSpy.calledOnceWithExactly(oBundle.getText("LIST_ITEM_F2_MOVE_TO_ITEM"), "Polite"),
+			"Announced once with correct text and Polite urgency");
+		assert.ok(this.oList._bMoveToItemHintAnnounced, "Item hint flag set after announcement");
+		assert.notOk(this.oList._bMoveToContentHintAnnounced, "Content hint flag not set");
+	});
+
+	QUnit.test("Each hint is announced independently and only once", async function(assert) {
+		const oBundle = Library.getResourceBundleFor("sap.m");
+
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+		assert.strictEqual(this.oAnnounceSpy.callCount, 1, "Content hint announced on first item focus");
+
+		this.oInput.getFocusDomRef().focus();
+		await nextUIUpdate();
+		assert.strictEqual(this.oAnnounceSpy.callCount, 2, "Item hint announced independently when focus moves to interactive element");
+		assert.ok(this.oAnnounceSpy.secondCall.calledWithExactly(oBundle.getText("LIST_ITEM_F2_MOVE_TO_ITEM"), "Polite"),
+			"Second announcement is the item hint");
+
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+		assert.strictEqual(this.oAnnounceSpy.callCount, 2, "No further announcement after both hints have been given");
+	});
+
+	QUnit.test("Skips items without tabbables and announces for the first item that has tabbables", async function(assert) {
+		this.oItemPlain.getDomRef().focus();
+		await nextUIUpdate();
+		assert.strictEqual(this.oAnnounceSpy.callCount, 0, "No announcement for item without tabbables");
+		assert.notOk(this.oList._bMoveToContentHintAnnounced, "Content hint flag not set");
+
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+		assert.strictEqual(this.oAnnounceSpy.callCount, 1, "Announced for first item with tabbables");
+		assert.ok(this.oList._bMoveToContentHintAnnounced, "Content hint flag set");
+	});
+
+	QUnit.test("No announcement when accessibility is disabled", async function(assert) {
+		this.oAccStub.returns(false);
+
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+
+		assert.strictEqual(this.oAnnounceSpy.callCount, 0, "No announcement when accessibility disabled");
+	});
+
+	QUnit.test("applyNavigationHintKeys overrides the announced hint messages", async function(assert) {
+		this.oList.applyNavigationHintKeys("MOVE_TO_CONTENT", "MOVE_TO_ITEM");
+
+		const oBundle = Library.getResourceBundleFor("sap.m");
+
+		this.oItemWithInput.getDomRef().focus();
+		await nextUIUpdate();
+		assert.ok(this.oAnnounceSpy.calledWithExactly(oBundle.getText("MOVE_TO_CONTENT"), "Polite"),
+			"Updated navigation hint is announced to move to content");
+
+		this.oInput.getFocusDomRef().focus();
+		await nextUIUpdate();
+		assert.ok(this.oAnnounceSpy.calledWithExactly(oBundle.getText("MOVE_TO_ITEM"), "Polite"),
+			"Updated navigation hint is announced to move to item");
 	});
 });

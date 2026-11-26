@@ -1148,7 +1148,7 @@ sap.ui.define([
 				noDataText: this._setListNoDataText()
 			});
 			this._oList.addStyleClass("sapMUCList");
-			this._oList.applyAriaRoleDescription("UPLOAD_SET_LIST_ROLE_DESCRIPTION");
+			this._oList.applyNavigationHintKeys("UPLOAD_SET_ITEM_F7_MOVE_TO_CONTENT", "UPLOAD_SET_ITEM_F7_MOVE_TO_ITEM");
 			this.addDependent(this._oList);
 		}
 
@@ -1167,7 +1167,7 @@ sap.ui.define([
 		var oDragSession = oEvent.getParameter("dragSession");
 		var oDraggedControl = oDragSession.getDragControl();
 		this._oDragIndicator = true;
-	this._getIllustratedMessage();
+		this._getIllustratedMessage();
 		if (oDraggedControl) {
 			oEvent.preventDefault();
 		}
