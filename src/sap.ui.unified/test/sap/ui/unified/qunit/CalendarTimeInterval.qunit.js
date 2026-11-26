@@ -1540,4 +1540,63 @@ sap.ui.define([
 		// destroy
 		oCTI.destroy();
 	});
+
+	QUnit.module("Header prev/next button labels", {
+		beforeEach: function() {
+			this.oRB = Library.getResourceBundleFor("sap.ui.unified");
+		},
+		afterEach: function() {
+			Localization.setLanguage("en_US");
+		}
+	});
+
+	function getTIHeaderButton(oCal, sWhich) {
+		return document.getElementById(oCal.getAggregation("header").getId() + "-" + sWhich);
+	}
+
+	QUnit.test("Times view label is the paging step expressed as hours and minutes", async function(assert) {
+		const oRB = this.oRB;
+		const oCal = new CalendarTimeInterval("ti-hours", { items: 12, intervalMinutes: 60, startDate: UI5Date.getInstance(2015, 1, 2) }).placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		const sExpectedNext = oRB.getText("CALENDAR_BTN_NEXT_DURATION", [oRB.getText("CALENDAR_DURATION_HOURS_PLURAL", [12])]);
+		const sExpectedPrev = oRB.getText("CALENDAR_BTN_PREV_DURATION", [oRB.getText("CALENDAR_DURATION_HOURS_PLURAL", [12])]);
+		assert.strictEqual(getTIHeaderButton(oCal, "next").getAttribute("aria-label"), sExpectedNext, "times view: 12 items x 60 min = 12 hours");
+		assert.strictEqual(getTIHeaderButton(oCal, "prev").getAttribute("aria-label"), sExpectedPrev, "times view: previous label mirrors the step");
+
+		oCal.destroy();
+	});
+
+	QUnit.test("Times view label combines hours and minutes", async function(assert) {
+		const oRB = this.oRB;
+		const oCal = new CalendarTimeInterval("ti-frac", { items: 13, intervalMinutes: 30, startDate: UI5Date.getInstance(2015, 1, 2) }).placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		const sDuration = oRB.getText("CALENDAR_DURATION_HOURS_AND_MINUTES", [oRB.getText("CALENDAR_DURATION_HOURS_PLURAL", [6]), oRB.getText("CALENDAR_DURATION_MINUTES_PLURAL", [30])]);
+		assert.strictEqual(getTIHeaderButton(oCal, "next").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_NEXT_DURATION", [sDuration]), "times view: 13 x 30 min = 6 hours and 30 minutes");
+
+		oCal.destroy();
+	});
+
+	QUnit.test("Times view label uses the singular for a one-hour step", async function(assert) {
+		const oRB = this.oRB;
+		const oCal = new CalendarTimeInterval("ti-single", { items: 2, intervalMinutes: 30, startDate: UI5Date.getInstance(2015, 1, 2) }).placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		const sExpected = oRB.getText("CALENDAR_BTN_NEXT_DURATION", [oRB.getText("CALENDAR_DURATION_HOUR_SINGULAR", [1])]);
+		assert.strictEqual(getTIHeaderButton(oCal, "next").getAttribute("aria-label"), sExpected, "a one-hour step reads 'Next 1 hour'");
+
+		oCal.destroy();
+	});
+
+	QUnit.test("Times view label reads in minutes when the step is under an hour", async function(assert) {
+		const oRB = this.oRB;
+		const oCal = new CalendarTimeInterval("ti-min", { items: 6, intervalMinutes: 6, startDate: UI5Date.getInstance(2015, 1, 2) }).placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		const sExpected = oRB.getText("CALENDAR_BTN_NEXT_DURATION", [oRB.getText("CALENDAR_DURATION_MINUTES_PLURAL", [36])]);
+		assert.strictEqual(getTIHeaderButton(oCal, "next").getAttribute("aria-label"), sExpected, "times view: 6 x 6 min = 36 minutes");
+
+		oCal.destroy();
+	});
 });
