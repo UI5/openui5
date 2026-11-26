@@ -577,20 +577,61 @@ sap.ui.define([
 		this.oButton.firePress();
 		this.clock.tick(500);
 
-		var oPage = this.oQuickView.getPages()[0],
-			oHeaderTitle = this.oQuickView._oPopover.$().find(".sapMQuickViewTitle");
+		var $popover = this.oQuickView._oPopover.$();
+		var $headerTitle = $popover.find(".sapMQuickViewTitle");
+		assert.strictEqual($headerTitle[0].tagName, "H1", "bar header title has correct heading level");
 
-		assert.strictEqual(oHeaderTitle.attr("role"), "heading", "title heading has correct aria-role");
-		assert.strictEqual(oHeaderTitle.attr("aria-level"), "2", "title heading has correct level");
+		var $currentPage = $popover.find(".sapMQuickViewPage:visible");
+		var $pageTitle = $currentPage.find(".sapUiVltCell .sapMTitle");
+		assert.strictEqual($pageTitle[0].tagName, "H2", "page heading has correct level");
 
-		var oPageTitle = oPage._oPageTitle.getDomRef();
-		assert.strictEqual(oPageTitle.tagName, "H3", "page heading has correct level");
+		var $groupTitle = $currentPage.find(".sapUiFormTitle");
+		assert.strictEqual($groupTitle[0].tagName, "H3", "quick view group headings have correct level");
+	});
 
-		var oGroupTitle = oPage._mPageContent.form.getContent()[0];
-		var oFormContainer = oGroupTitle.getParent();
-		var oRenderedTitle = oFormContainer.getAggregation("_renderingTitle") || oGroupTitle;
-		var oGroupTitleDomRef = oRenderedTitle.getDomRef();
-		assert.strictEqual(oGroupTitleDomRef.tagName, "H4", "quick view group headings have correct level");
+	QUnit.test("Levels of headings without page header", function (assert) {
+		var oQuickViewNoHeader = new QuickView({
+			pages: [
+				new QuickViewPage({
+					title: "Test Title",
+					groups: [
+						new QuickViewGroup({
+							heading: "Test Group",
+							elements: [
+								new QuickViewGroupElement({
+									label: "Label",
+									value: "Value"
+								})
+							]
+						})
+					]
+				})
+			]
+		});
+
+		var oBtn = new Button({
+			press: function () {
+				oQuickViewNoHeader.openBy(this);
+			}
+		});
+		oPage.addContent(oBtn);
+		Core.applyChanges();
+
+		oBtn.firePress();
+		this.clock.tick(500);
+
+		var $popover = oQuickViewNoHeader._oPopover.$();
+		var $currentPage = $popover.find(".sapMQuickViewPage:visible");
+		var $pageTitle = $currentPage.find(".sapUiVltCell .sapMTitle");
+		assert.strictEqual($pageTitle[0].tagName, "H1", "page title is H1 when no bar header");
+
+		var $groupTitle = $currentPage.find(".sapUiFormTitle");
+		assert.strictEqual($groupTitle[0].tagName, "H2", "group heading is H2 when no bar header");
+
+		oQuickViewNoHeader.close();
+		this.clock.tick(500);
+		oBtn.destroy();
+		oQuickViewNoHeader.destroy();
 	});
 
 
