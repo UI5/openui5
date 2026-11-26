@@ -392,15 +392,17 @@ html.sap-desktop .sapUiCalItem:focus > .sapUiCalItemText,
 		}
 
 		&.sapUiCalItemSelBetween {
-			line-height: normal;
 
-			.sapUiCalItemText {
+			// Scalable pseudo-element outline so the selection box stays aligned with the "today" ring
+			.sapUiCalItemText::before {
+				position: absolute;
+				top: 0.1875rem;
+				left: 0.1875rem;
+				right: 0.1875rem;
+				bottom: 0.1875rem;
 				border: 0.0625rem solid var(--sapList_SelectionBorderColor);
-				border-radius: 0.3125rem;
-				margin: 0.125rem;
-				width: 2.0625rem;
-				height: 2.375rem;
-				line-height: 2.375rem;
+				content: '';
+				border-radius: 0.1875rem;
 			}
 
 			.sapUiCalSpecialDate {
@@ -1594,6 +1596,15 @@ html.sap-desktop .sapUiSizeCompact .sapUiCalMonthSecType .sapUiCalItem.sapUiCalI
 		background-color: @color;
 		border-bottom-left-radius: 0.5rem;
 		border-bottom-right-radius: 0.5rem;
+	}
+
+	// Nest the bar's corners inside the inset selection outline instead of the cell's larger radius
+	.@{class}.sapUiCalItemSel:not(.sapUiCalItemNow) > .sapUiCalSpecialDate,
+	.@{class}.sapUiCalItemSelStart:not(.sapUiCalItemNow) > .sapUiCalSpecialDate,
+	.@{class}.sapUiCalItemSelEnd:not(.sapUiCalItemNow) > .sapUiCalSpecialDate,
+	.@{class}.sapUiCalItemSelBetween:not(.sapUiCalItemNow) > .sapUiCalSpecialDate {
+		border-bottom-left-radius: 0.25rem;
+		border-bottom-right-radius: 0.25rem;
 	}
 
 	.@{class}.sapUiCalItemNow > .sapUiCalSpecialDate {
