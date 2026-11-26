@@ -9,7 +9,8 @@ sap.ui.define([
 	'sap/ui/unified/CalendarLegendRenderer',
 	"sap/ui/core/date/UI5Date",
 	'sap/ui/unified/library',
-	"sap/base/Log"
+	"sap/base/Log",
+	"sap/ui/core/tooltip/TooltipEnablement"
 ],
 	function(
 		Element,
@@ -18,7 +19,8 @@ sap.ui.define([
 		CalendarLegendRenderer,
 		UI5Date,
 		library,
-		Log
+		Log,
+		TooltipEnablement
 	) {
 		"use strict";
 
@@ -256,10 +258,16 @@ sap.ui.define([
 			mAccProps["describedby"] = mAccProps["describedby"] + " " + oHelper.sId + "-End";
 		}
 
+		let sTimeTooltipInvisibleId;
 		if (oType && oType.type != CalendarDayType.None) {
 			oRm.class("sapUiCalItem" + oType.type);
 			if (oType.tooltip) {
-				oRm.attr('title', oType.tooltip);
+				if (TooltipEnablement.isEnhancedTooltipEnabled()) {
+					sTimeTooltipInvisibleId = `${oHelper.sId}-${sYyyyMMddHHmm}-invisibleTooltip`;
+					mAccProps["describedby"] = `${mAccProps["describedby"] || ""} ${sTimeTooltipInvisibleId}`.trim();
+				} else {
+					oRm.attr("title", oType.tooltip);
+				}
 			}
 		}
 
@@ -278,6 +286,14 @@ sap.ui.define([
 
 		oRm.accessibilityState(null, mAccProps);
 		oRm.openEnd();
+
+		if (sTimeTooltipInvisibleId) {
+			oRm.openStart("span", sTimeTooltipInvisibleId);
+			oRm.class("sapUiInvisibleText");
+			oRm.openEnd();
+			oRm.text(oType.tooltip);
+			oRm.close("span");
+		}
 
 		if (oType && oType.type != CalendarDayType.None){ //if there's a special date, render it
 			oRm.openStart("div");

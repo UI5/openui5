@@ -298,6 +298,15 @@ sap.ui.define(function() {
 					only: ["sap/ui/unified/calendar/TimesRow"]
 				}
 			},
+			"MonthsRow":{
+				group: "Calendar",
+				qunit: {
+					reorder: false
+				},
+				coverage: {
+					only: ["sap/ui/unified/calendar/MonthsRow"]
+				}
+			},
 			"WeeksRow":{
 				group: "Calendar",
 				qunit: {

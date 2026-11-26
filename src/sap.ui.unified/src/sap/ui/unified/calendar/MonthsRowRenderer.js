@@ -2,8 +2,8 @@
  * ${copyright}
  */
 
-sap.ui.define(["sap/ui/core/Element", 'sap/ui/unified/calendar/CalendarUtils', 'sap/ui/unified/calendar/CalendarDate', 'sap/ui/unified/CalendarLegendRenderer', 'sap/ui/unified/library', "sap/base/Log", "sap/ui/core/date/UI5Date"],
-	function(Element, CalendarUtils, CalendarDate, CalendarLegendRenderer, library, Log, UI5Date) {
+sap.ui.define(["sap/ui/core/Element", 'sap/ui/unified/calendar/CalendarUtils', 'sap/ui/unified/calendar/CalendarDate', 'sap/ui/unified/CalendarLegendRenderer', 'sap/ui/unified/library', "sap/base/Log", "sap/ui/core/date/UI5Date", "sap/ui/core/tooltip/TooltipEnablement"],
+	function(Element, CalendarUtils, CalendarDate, CalendarLegendRenderer, library, Log, UI5Date, TooltipEnablement) {
 		"use strict";
 
 
@@ -303,10 +303,16 @@ sap.ui.define(["sap/ui/core/Element", 'sap/ui/unified/calendar/CalendarUtils', '
 			mAccProps["describedby"] = mAccProps["describedby"] + " " + oHelper.sId + "-End";
 		}
 
+		let sMonthTooltipInvisibleId;
 		if (oType && oType.type != CalendarDayType.None) {
 			oRm.class("sapUiCalItem" + oType.type);
 			if (oType.tooltip) {
-				oRm.attr('title', oType.tooltip);
+				if (TooltipEnablement.isEnhancedTooltipEnabled()) {
+					sMonthTooltipInvisibleId = `${oHelper.sId}-${sYyyymm}-invisibleTooltip`;
+					mAccProps["describedby"] = `${mAccProps["describedby"] || ""} ${sMonthTooltipInvisibleId}`.trim();
+				} else {
+					oRm.attr("title", oType.tooltip);
+				}
 			}
 		}
 
@@ -332,6 +338,13 @@ sap.ui.define(["sap/ui/core/Element", 'sap/ui/unified/calendar/CalendarUtils', '
 		}
 
 		oRm.openEnd();
+		if (sMonthTooltipInvisibleId) {
+			oRm.openStart("span", sMonthTooltipInvisibleId);
+			oRm.class("sapUiInvisibleText");
+			oRm.openEnd();
+			oRm.text(oType.tooltip);
+			oRm.close("span");
+		}
 		oRm.openStart("span");
 		oRm.class("sapUiCalItemText");
 		oRm.openEnd();
