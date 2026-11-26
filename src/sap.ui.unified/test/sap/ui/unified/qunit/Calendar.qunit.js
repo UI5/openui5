@@ -668,6 +668,36 @@ sap.ui.define([
 		oCal.destroy();
 	});
 
+	QUnit.test("Year-range view header buttons read as a year-range interval count", function(assert) {
+		// Prepare
+		const oCal = new Calendar("cal-yr-labels").placeAt("qunit-fixture");
+		oCore.applyChanges();
+		const sHeaderId = oCal.getAggregation("header").getId();
+		const oRB = Lib.getResourceBundleFor("sap.ui.unified");
+
+		// Act - open the year picker
+		qutils.triggerEvent("click", sHeaderId + "-B2");
+		oCore.applyChanges();
+
+		// Assert - year picker keeps the default title (no stale year-range override)
+		assert.strictEqual(document.getElementById(sHeaderId + "-next").getAttribute("aria-label"),
+			oRB.getText("CALENDAR_BTN_NEXT_YEAR_RANGE_TITLE"),
+			"year picker view keeps the default year-range title");
+
+		// Act - open the year range picker
+		qutils.triggerEvent("click", sHeaderId + "-B2");
+		oCore.applyChanges();
+
+		// Assert - year-range view switches to the count-based interval label
+		const iRanges = oCal._getYearRangePicker().getYears();
+		assert.strictEqual(document.getElementById(sHeaderId + "-next").getAttribute("aria-label"),
+			oRB.getText("CALENDAR_BTN_NEXT_YEAR_RANGES_PLURAL", [iRanges]),
+			"year-range view: next button label is the year-range interval count");
+
+		// Clean
+		oCal.destroy();
+	});
+
 	QUnit.test("secondaryCalendarType", function(assert) {
 		this.oCal2.setSecondaryCalendarType(CalendarType.Islamic);
 		oCore.applyChanges();

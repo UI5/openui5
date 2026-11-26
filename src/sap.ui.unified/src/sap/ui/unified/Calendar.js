@@ -2088,6 +2088,7 @@ sap.ui.define([
 
 		this._togglePrevNext(oDate, true);
 		this._setHeaderText(this._getFocusedDate());
+		this._refreshHeaderButtonsLabels();
 	};
 
 	/**
@@ -2130,6 +2131,7 @@ sap.ui.define([
 				oMonth._oItemNavigation.iActiveTabIndex = -1;
 			});
 		}
+		this._refreshHeaderButtonsLabels();
 	};
 
 	/**
@@ -2508,6 +2510,40 @@ sap.ui.define([
 
 		oYearRangePicker.setDate(oRangeMidDate.toLocalJSDate());
 		this._togglePrevNexYearPicker();
+		this._refreshHeaderButtonsLabels();
+	};
+
+	/**
+	 * Refreshes the previous/next header button labels for the current picker view.
+	 *
+	 * Interval controls delegate to their own <code>_updateHeaderButtonsLabels</code>; the base Calendar
+	 * only overrides the labels in the year-range picker view and clears them for every other view.
+	 * @private
+	 */
+	Calendar.prototype._refreshHeaderButtonsLabels = function() {
+		if (this._updateHeaderButtonsLabels) {
+			this._updateHeaderButtonsLabels();
+			return;
+		}
+
+		const oHeader = this.getAggregation("header");
+		// Subclasses may replace the header with a control that lacks these label properties (e.g. CalendarInCard uses a Toolbar).
+		if (!oHeader || !oHeader.isA("sap.ui.unified.calendar.Header")) {
+			return;
+		}
+
+		let sPrev = "",
+			sNext = "";
+
+		if (this._iMode === 3) {
+			const oRB = this._oResourceBundle,
+				iRanges = this._getYearRangePicker().getYears();
+			sPrev = iRanges === 1 ? oRB.getText("CALENDAR_BTN_PREV_YEAR_RANGES_SINGULAR") : oRB.getText("CALENDAR_BTN_PREV_YEAR_RANGES_PLURAL", [iRanges]);
+			sNext = iRanges === 1 ? oRB.getText("CALENDAR_BTN_NEXT_YEAR_RANGES_SINGULAR") : oRB.getText("CALENDAR_BTN_NEXT_YEAR_RANGES_PLURAL", [iRanges]);
+		}
+
+		oHeader.setProperty("_prevButtonLabel", sPrev);
+		oHeader.setProperty("_nextButtonLabel", sNext);
 	};
 
 	/**
