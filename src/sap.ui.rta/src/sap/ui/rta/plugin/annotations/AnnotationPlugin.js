@@ -243,14 +243,22 @@ sap.ui.define([
 	 * Returns the parameters that a programmatic consumer (e.g. an AI agent) must provide to
 	 * create the annotation commands. As a single overlay can offer multiple annotation actions,
 	 * the concrete action is selected via the <code>featureKey</code> parameter.
+	 * @param {object} [oAction] - Action used to restrict the feature key and annotation value type
 	 * @returns {object[]} List of parameter descriptors
 	 * @override
 	 */
-	AnnotationPlugin.prototype.getParameters = function() {
+	AnnotationPlugin.prototype.getParameters = function(oAction) {
+		let vValueType = ["string", "boolean", "object"];
+		if (oAction?.type === AnnotationTypes.BooleanType) {
+			vValueType = "boolean";
+		} else if ([AnnotationTypes.StringType, AnnotationTypes.ValueListType].includes(oAction?.type)) {
+			vValueType = "string";
+		}
 		return [
 			{
 				name: "featureKey",
 				type: "string",
+				...(oAction?.featureKey && { "enum": [oAction.featureKey] }),
 				required: true,
 				description: "Identifies which annotation action to run. Must be one of the keys in "
 					+ "`getContext().annotationActions`."
@@ -258,12 +266,17 @@ sap.ui.define([
 			{
 				name: "changes",
 				type: "array",
+				minItems: 1,
+				items: {
+					type: "object",
+					signature: {
+						annotationPath: { type: "string", required: true },
+						value: { type: vValueType, required: true, additionalProperties: true }
+					}
+				},
 				required: true,
-				description: "The annotation changes to apply. Each entry is an object "
-					+ "{ annotationPath: string, value: string|boolean|object }. `annotationPath` must be one of "
-					+ "the paths listed under the chosen action's `properties` in getContext; `value` is the new "
-					+ "value (a string for String/rename actions, a boolean for Boolean actions, or one of the "
-					+ "`possibleValues` keys for ValueList actions)."
+				description: "The annotation changes to apply. Select `annotationPath` from the chosen action's "
+					+ "`properties` in getContext. For ValueList actions, select `value` from the `possibleValues` keys."
 			}
 		];
 	};

@@ -247,6 +247,7 @@ sap.ui.define([
 			{
 				name: "targetIndex",
 				type: "int",
+				minimum: 0,
 				required: false,
 				description: "The FINAL zero-based position of the moved element in the target aggregation after the move completes. To compute: write down the siblings in the desired result order (including the moved element) and pass the index of the moved element in that list. Examples: '[A, B, MOVED, C, D]' → 2; 'move to first' → 0; 'move to last' → omit (defaults to end). Do NOT add 1 for 'after X'; just count the final position."
 			}

@@ -409,7 +409,7 @@ sap.ui.define([
 			submenu: mPropertyBag.submenu,
 			createCommands: this.createCommands?.bind(this),
 			description: mPropertyBag.description,
-			parameters: this.getParameters?.() || [],
+			parameters: this.getParameters?.(mPropertyBag.action) || [],
 			aggregationRelevant: mPropertyBag.aggregationRelevant || false,
 			getContext: this.getContext?.bind(this)
 		}, aElementOverlays);

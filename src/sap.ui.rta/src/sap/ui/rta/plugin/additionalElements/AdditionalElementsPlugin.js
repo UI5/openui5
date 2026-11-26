@@ -492,6 +492,21 @@ sap.ui.define([
 		 * @since 1.153
 		 */
 		getParameters() {
+			const mElementSignature = {
+				label: { type: "string" },
+				tooltip: { type: "string" },
+				originalLabel: { type: "string" },
+				duplicateName: { type: "boolean" },
+				sourceAggregation: { type: "string" },
+				elementId: { type: "string" },
+				bindingPath: { type: "string" },
+				entityType: { type: "string" },
+				name: { type: "string" },
+				oDataServiceVersion: { type: "string" },
+				selected: { type: "boolean" },
+				parentPropertyName: { type: "string" },
+				entityTypeDisplayName: { type: "string" }
+			};
 			return [
 				{
 					name: "isSibling",
@@ -508,12 +523,34 @@ sap.ui.define([
 				{
 					name: "selectedElements",
 					type: "array",
+					minItems: 1,
+					items: {
+						oneOf: [
+							{
+								type: "object",
+								signature: {
+									...mElementSignature,
+									type: { type: "string", required: true, "enum": ["invisible"] },
+									elementId: { type: "string", required: true }
+								}
+							},
+							{
+								type: "object",
+								signature: {
+									...mElementSignature,
+									type: { type: "string", required: true, "enum": ["delegate"] },
+									bindingPath: { type: "string", required: true }
+								}
+							}
+						]
+					},
 					required: true,
-					description: "Elements to add. Each entry must have shape { type: 'invisible' | 'delegate', elementId?: string, label?: string, ... } as returned in `getContext().availableElements`"
+					description: "Elements to add, selected from `getContext().availableElements`"
 				},
 				{
 					name: "index",
 					type: "int",
+					minimum: 0,
 					required: false,
 					description: "Position index inside the target aggregation. Defaults to the natural position derived from the sibling element."
 				}
@@ -540,6 +577,9 @@ sap.ui.define([
 					type: oElement.type,
 					elementId: oElement.elementId,
 					bindingPath: oElement.bindingPath,
+					entityType: oElement.entityType,
+					name: oElement.name,
+					oDataServiceVersion: oElement.oDataServiceVersion,
 					duplicateName: oElement.duplicateName,
 					sourceAggregation: oElement.sourceAggregation
 				}))

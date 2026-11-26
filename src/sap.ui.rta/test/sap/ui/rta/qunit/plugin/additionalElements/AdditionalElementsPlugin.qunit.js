@@ -1484,6 +1484,20 @@ sap.ui.define([
 			assert.ok(Array.isArray(mContext.availableElements.value.asChild), "then the available child elements are grouped as an array");
 			assert.ok(Array.isArray(mContext.availableElements.value.asSibling), "then the available sibling elements are grouped as an array");
 		});
+
+		QUnit.test("when getContext exposes delegate command parameters", async function(assert) {
+			const oElement = {
+				type: "delegate", label: "Name", bindingPath: "Name", name: "Name",
+				entityType: "Entity", oDataServiceVersion: "4.0"
+			};
+			sandbox.stub(this.oPlugin, "getAllElements").resolves([{ aggregation: "content", elements: [oElement] }]);
+			const oContext = await this.oPlugin.getContext({});
+			const oResult = oContext.availableElements.value.asChild[0].elements[0];
+			assert.strictEqual(oResult.bindingPath, oElement.bindingPath, "the binding path is preserved");
+			assert.strictEqual(oResult.entityType, oElement.entityType, "the entity type needed by the command is exposed");
+			assert.strictEqual(oResult.name, oElement.name, "the property name needed by the command is exposed");
+			assert.strictEqual(oResult.oDataServiceVersion, oElement.oDataServiceVersion, "the service version is preserved");
+		});
 	});
 
 	QUnit.module("Given an app that is field extensible enabled...", {

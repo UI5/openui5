@@ -408,6 +408,20 @@ sap.ui.define([
 			);
 		});
 
+		QUnit.test("when parameter metadata depends on the concrete action", async function(assert) {
+			const oAction = { name: "dummyActionName" };
+			const aParameters = [{ name: "value", type: "boolean", required: true }];
+			this.oPlugin.getParameters = sandbox.stub().returns(aParameters);
+			const oMenuItem = (await this.oPlugin._getMenuItems([this.oOverlay], {
+				pluginId: "dummyPluginId", rank: 10, action: oAction
+			}))[0];
+			assert.strictEqual(
+				this.oPlugin.getParameters.firstCall.args[0], oAction,
+				"the concrete action is passed to the schema provider"
+			);
+			assert.strictEqual(oMenuItem.parameters, aParameters, "the action-specific schema is preserved");
+		});
+
 		QUnit.test("when there is a defined action name", async function(assert) {
 			this.fnGetAction = function() {
 				return {

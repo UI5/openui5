@@ -205,6 +205,7 @@ sap.ui.define([
 			{
 				name: "index",
 				type: "int",
+				minimum: 0,
 				required: true,
 				description: "The position index at which the iframe should be added"
 			},
@@ -238,26 +239,30 @@ sap.ui.define([
 			{
 				name: "frameWidth",
 				type: "int",
+				minimum: 1,
 				required: false,
 				description: "The width of the iframe"
 			},
 			{
 				name: "frameWidthUnit",
 				type: "string",
+				"enum": ["%", "px", "vh"],
 				required: false,
-				description: "The unit for the iframe width (must be one of %, px, vh)"
+				description: "The unit for the iframe width"
 			},
 			{
 				name: "frameHeight",
 				type: "int",
+				minimum: 1,
 				required: false,
 				description: "The height of the iframe"
 			},
 			{
 				name: "frameHeightUnit",
 				type: "string",
+				"enum": ["%", "px", "vh"],
 				required: false,
-				description: "The unit for the iframe height (must be one of %, px, vh)"
+				description: "The unit for the iframe height"
 			},
 			{
 				name: "advancedSettings",
@@ -300,6 +305,7 @@ sap.ui.define([
 					},
 					additionalSandboxParameters: {
 						type: "array",
+						items: { type: "string", required: true },
 						description: "Additional sandbox parameters",
 						required: false
 					}
@@ -307,6 +313,12 @@ sap.ui.define([
 				required: false,
 				description: "Advanced sandbox settings for the iframe, use as few as required."
 					+ " allowScripts, allowForms, allowSameOrigin is a reasonable default"
+			},
+			{
+				name: "allowFocusWithoutUserActivation",
+				type: "boolean",
+				required: false,
+				description: "Whether the iframe may focus the application without user activation"
 			}
 		];
 	};
