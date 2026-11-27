@@ -19,7 +19,7 @@ sap.ui.define([
 	});
 	var oSingleDaySelectionCalendar = new Calendar({
 		ariaLabelledBy: oSingleDaySelectionLabel
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oDate = new Date();
 	oDate.setDate(oDate.getDate() + 2);
@@ -34,7 +34,7 @@ sap.ui.define([
 	var oWithMultipleMonthsCalendar = new Calendar({
 		months: 2,
 		ariaLabelledBy: oWithMultipleMonthsLabel
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oPageLayout = new ScrollContainer({
 		content: [

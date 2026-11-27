@@ -26,7 +26,7 @@ sap.ui.define([
 		days: 7,
 		width: "320px",
 		showWeekNumbers: false
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oStartDate = UI5Date.getInstance();
 	oStartDate.setDate(oStartDate.getDate() - 1);
@@ -36,7 +36,7 @@ sap.ui.define([
 		days: 7,
 		intervalSelection: true,
 		showWeekNumbers: false
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oStartDateEndMonth = UI5Date.getInstance();
 	oStartDateEndMonth.setDate(28);
@@ -47,7 +47,7 @@ sap.ui.define([
 		intervalSelection: false,
 		singleSelection: false,
 		showWeekNumbers: false
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oApp = new App();
 	var oPageLayout = new ScrollContainer({

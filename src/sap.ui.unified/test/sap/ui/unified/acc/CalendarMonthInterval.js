@@ -30,7 +30,7 @@ sap.ui.define([
 	var oCalendar1 = new CalendarMonthInterval("Cal1", {
 		months: 7,
 		width: "320px"
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oStartDate = UI5Date.getInstance();
 	oStartDate.setDate(15);
@@ -46,7 +46,7 @@ sap.ui.define([
 		startDate: oStartDate,
 		months: 7,
 		intervalSelection: true
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oLabel3 = new Label({
 		text: "Multiple selection",
@@ -59,7 +59,7 @@ sap.ui.define([
 		intervalSelection: false,
 		singleSelection: false,
 		pickerPopup: true
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oPageLayout = new ScrollContainer({
 		content: [

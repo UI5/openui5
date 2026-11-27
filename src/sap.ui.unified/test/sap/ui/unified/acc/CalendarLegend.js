@@ -28,7 +28,8 @@ sap.ui.define([
 			new CalendarLegendItem({type: "Type08", text: "Holiday 4"}),
 			new CalendarLegendItem({type: "Type10", text: "Business trip"})
 		]
-	});
+	}).addStyleClass("calendarShadow");
+	// Todo - include the shadow on the calendar too?
 
 	const oSpecialDate = [
 		// Custom colors
@@ -64,7 +65,7 @@ sap.ui.define([
 		legend: oCalendarLegend,
 		selectedDates: [new DateRange({startDate: UI5Date.getInstance(2017, 3, 12)})],
 		specialDates: oSpecialDate
-	});
+	}).addStyleClass("calendarShadow");
 
 	var oPageLayout = new ScrollContainer({
 		content: [
