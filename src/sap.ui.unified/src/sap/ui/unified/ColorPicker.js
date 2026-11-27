@@ -22,6 +22,7 @@ sap.ui.define([
 	"./ColorPickerRenderer",
 	"./ColorPickerHelper",
 	"sap/base/Log",
+	"sap/ui/core/tooltip/TooltipEnablement",
 	"sap/ui/thirdparty/jquery",
 	"sap/ui/Global"
 ], function(
@@ -43,6 +44,7 @@ sap.ui.define([
 	ColorPickerRenderer,
 	ColorPickerHelper,
 	Log,
+	TooltipEnablement,
 	jQuery
 ) {
 	"use strict";
@@ -592,6 +594,7 @@ sap.ui.define([
 		this._bHSLMode = false;
 
 		this.bPressed = false;
+
 	};
 
 	/**
@@ -1015,6 +1018,17 @@ sap.ui.define([
 		this.oSlider.attachEvent("liveChange", "liveChange", this._handleSliderChange.bind(this));
 		this.oSlider.attachEvent("change", "change", this._handleSliderChange.bind(this));
 
+		if (this._oHueSliderTooltip) {
+			this.oSlider.addEventDelegate({
+				onAfterRendering: () => {
+					const oDomRef = this.oSlider.getDomRef();
+					oDomRef?.removeAttribute("title");
+					const oHandle = this.oSlider.getDomRef("handle");
+					oHandle?.removeAttribute("title");
+				}
+			});
+		}
+
 		// Alpha Slider
 		this.oAlphaInvisibleText = new InvisibleText({text: oRb.getText("COLORPICKER_ALPHA_SLIDER")}).toStatic();
 		this.addAggregation("_invisibleTexts", this.oAlphaInvisibleText, true);
@@ -1034,6 +1048,17 @@ sap.ui.define([
 				this._updateAlphaBackground();
 			}.bind(this)
 		});
+
+		if (this._oAlphaSliderTooltip) {
+			this.oAlphaSlider.addEventDelegate({
+				onAfterRendering: () => {
+					const oDomRef = this.oAlphaSlider.getDomRef();
+					oDomRef?.removeAttribute("title");
+					const oHandle = this.oAlphaSlider.getDomRef("handle");
+					oHandle?.removeAttribute("title");
+				}
+			});
+		}
 	};
 
 	/**
@@ -1212,11 +1237,40 @@ sap.ui.define([
 	ColorPicker.prototype.exit = function() {
 		this._stopZoomWatch();
 		this._cleanup();
+
+		if (this._oHueSliderTooltip) {
+			this._oHueSliderTooltip.destroy();
+			this._oHueSliderTooltip = null;
+		}
+		if (this._oAlphaSliderTooltip) {
+			this._oAlphaSliderTooltip.destroy();
+			this._oAlphaSliderTooltip = null;
+		}
 	};
 
 	ColorPicker.prototype.onBeforeRendering = function() {
 		this._stopZoomWatch();
 		this._cleanup();
+
+		if (TooltipEnablement.isEnhancedTooltipEnabled()) {
+			const bSimplified = this._getEffectiveDisplayMode() === ColorPickerDisplayMode.Simplified;
+			if (!this._oHueSliderTooltip) {
+				this._oHueSliderTooltip = new TooltipEnablement(this, {
+					textProvider: () => oRb.getText("COLORPICKER_HUE"),
+					domRefProvider: () => this.oSlider?.getDomRef("handle")
+				});
+			}
+			if (bSimplified && this._oAlphaSliderTooltip) {
+				this._oAlphaSliderTooltip.destroy();
+				this._oAlphaSliderTooltip = null;
+			} else if (!bSimplified && !this._oAlphaSliderTooltip) {
+				this._oAlphaSliderTooltip = new TooltipEnablement(this, {
+					textProvider: () => oRb.getText("COLORPICKER_ALPHA"),
+					domRefProvider: () => this.oAlphaSlider?.getDomRef("handle")
+				});
+			}
+		}
+
 		// Create the layout controls
 		this._createLayout();
 

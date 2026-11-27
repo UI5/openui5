@@ -17,7 +17,8 @@ sap.ui.define([
 	"sap/ui/events/KeyCodes",
 	"sap/ui/thirdparty/jquery",
 	"sap/ui/qunit/utils/nextUIUpdate",
-	"sap/ui/unified/ColorPickerHelper"
+	"sap/ui/unified/ColorPickerHelper",
+	"sap/ui/core/tooltip/TooltipEnablement"
 ], function(
 	Localization,
 	Library,
@@ -35,7 +36,8 @@ sap.ui.define([
 	KeyCodes,
 	jQuery,
 	nextUIUpdate,
-	ColorPickerHelper
+	ColorPickerHelper,
+	TooltipEnablement
 ) {
 	"use strict";
 
@@ -1156,6 +1158,228 @@ sap.ui.define([
 
 			oAssert.strictEqual(oInvalidateSpy.callCount, 1,
 				"invalidate should be called once when leaving high-zoom");
+		});
+
+		QUnit.module("TooltipEnablement — Initialization", {
+			beforeEach: function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled");
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+				if (this.oCP) {
+					this.oCP.destroy();
+				}
+			}
+		});
+
+		QUnit.test("tooltip instances are NOT created when enhanced tooltip is disabled", async function (oAssert) {
+			this.oIsEnhancedStub.returns(false);
+			this.oCP = new ColorPicker();
+			this.oCP.placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			oAssert.notOk(this.oCP._oHueSliderTooltip,
+				"_oHueSliderTooltip should not be created");
+			oAssert.notOk(this.oCP._oAlphaSliderTooltip,
+				"_oAlphaSliderTooltip should not be created");
+		});
+
+		QUnit.test("tooltip instances are created when enhanced tooltip is enabled", async function (oAssert) {
+			this.oIsEnhancedStub.returns(true);
+			this.oCP = new ColorPicker();
+			this.oCP.placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			oAssert.ok(this.oCP._oHueSliderTooltip, "_oHueSliderTooltip should be created");
+			oAssert.ok(this.oCP._oAlphaSliderTooltip, "_oAlphaSliderTooltip should be created");
+		});
+
+		QUnit.test("hue tooltip textProvider returns the 'Hue' i18n text", async function (oAssert) {
+			this.oIsEnhancedStub.returns(true);
+			this.oCP = new ColorPicker();
+			this.oCP.placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			const oRb = Library.getResourceBundleFor("sap.ui.unified");
+			oAssert.strictEqual(this.oCP._oHueSliderTooltip._fnTextProvider(),
+				oRb.getText("COLORPICKER_HUE"),
+				"textProvider should return the Hue i18n text");
+		});
+
+		QUnit.test("alpha tooltip textProvider returns the 'Alpha' i18n text", async function (oAssert) {
+			this.oIsEnhancedStub.returns(true);
+			this.oCP = new ColorPicker();
+			this.oCP.placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			const oRb = Library.getResourceBundleFor("sap.ui.unified");
+			oAssert.strictEqual(this.oCP._oAlphaSliderTooltip._fnTextProvider(),
+				oRb.getText("COLORPICKER_ALPHA"),
+				"textProvider should return the Alpha i18n text");
+		});
+
+		QUnit.module("TooltipEnablement — Lifecycle cleanup", {
+			beforeEach: async function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oCP = new ColorPicker();
+				this.oCP.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+			}
+		});
+
+		QUnit.test("destroy() is called on both tooltip instances on exit", function (oAssert) {
+			const oHueDestroySpy = sinon.spy(this.oCP._oHueSliderTooltip, "destroy");
+			const oAlphaDestroySpy = sinon.spy(this.oCP._oAlphaSliderTooltip, "destroy");
+
+			this.oCP.destroy();
+
+			oAssert.strictEqual(oHueDestroySpy.callCount, 1, "_oHueSliderTooltip.destroy() called once");
+			oAssert.strictEqual(oAlphaDestroySpy.callCount, 1, "_oAlphaSliderTooltip.destroy() called once");
+		});
+
+		QUnit.test("tooltip references are null after destroy", function (oAssert) {
+			this.oCP.destroy();
+
+			oAssert.strictEqual(this.oCP._oHueSliderTooltip, null,
+				"_oHueSliderTooltip should be null after destroy");
+			oAssert.strictEqual(this.oCP._oAlphaSliderTooltip, null,
+				"_oAlphaSliderTooltip should be null after destroy");
+		});
+
+		QUnit.module("TooltipEnablement — DOM rendering (enhanced enabled)", {
+			beforeEach: async function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oCP = new ColorPicker();
+				this.oCP.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+				this.oCP.destroy();
+			}
+		});
+
+		QUnit.test("hue slider handle has no title attribute", function (oAssert) {
+			const oHandle = this.oCP.oSlider.getDomRef("handle");
+			oAssert.notOk(oHandle.hasAttribute("title"),
+				"hue slider handle should not have a title attribute");
+		});
+
+		QUnit.test("alpha slider handle has no title attribute", function (oAssert) {
+			const oHandle = this.oCP.oAlphaSlider.getDomRef("handle");
+			oAssert.notOk(oHandle.hasAttribute("title"),
+				"alpha slider handle should not have a title attribute");
+		});
+
+		QUnit.test("ocBox and ncBox have no title attribute when enhanced tooltip is active", function (oAssert) {
+			const oOcBox = this.oCP.getDomRef("ocBox");
+			const oNcBox = this.oCP.getDomRef("ncBox");
+
+			oAssert.notOk(oOcBox.hasAttribute("title"), "ocBox should not have a title attribute");
+			oAssert.notOk(oNcBox.hasAttribute("title"), "ncBox should not have a title attribute");
+		});
+
+		QUnit.module("TooltipEnablement — DOM rendering (Simplified mode)", {
+			beforeEach: async function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oCP = new ColorPicker({ displayMode: ColorPickerDisplayMode.Simplified });
+				this.oCP.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+				this.oCP.destroy();
+			}
+		});
+
+		QUnit.test("alpha tooltip is NOT rendered in Simplified mode", function (oAssert) {
+			oAssert.notOk(this.oCP._oAlphaSliderTooltip,
+				"_oAlphaSliderTooltip should not exist in Simplified mode");
+		});
+
+		QUnit.module("TooltipEnablement — displayMode switch", {
+			beforeEach: async function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oCP = new ColorPicker();
+				this.oCP.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+				this.oCP.destroy();
+			}
+		});
+
+		QUnit.test("switching Default → Simplified destroys _oAlphaSliderTooltip", async function (oAssert) {
+			oAssert.ok(this.oCP._oAlphaSliderTooltip, "alpha tooltip exists in Default mode");
+
+			this.oCP.setDisplayMode(ColorPickerDisplayMode.Simplified);
+			await nextUIUpdate();
+
+			oAssert.notOk(this.oCP._oAlphaSliderTooltip,
+				"alpha tooltip should not exist after switching to Simplified");
+			oAssert.ok(this.oCP._oHueSliderTooltip,
+				"hue tooltip should still exist in Simplified mode");
+		});
+
+		QUnit.test("switching Simplified → Default recreates _oAlphaSliderTooltip", async function (oAssert) {
+			this.oCP.setDisplayMode(ColorPickerDisplayMode.Simplified);
+			await nextUIUpdate();
+			oAssert.notOk(this.oCP._oAlphaSliderTooltip, "alpha tooltip absent in Simplified mode");
+
+			this.oCP.setDisplayMode(ColorPickerDisplayMode.Default);
+			await nextUIUpdate();
+
+			oAssert.ok(this.oCP._oAlphaSliderTooltip,
+				"alpha tooltip should be recreated after switching back to Default");
+		});
+
+		QUnit.test("full cycle Default → Simplified → Default keeps tooltips consistent", async function (oAssert) {
+			const sOriginalAlphaAnchorId = this.oCP._oAlphaSliderTooltip.getInvisibleTooltipId();
+
+			this.oCP.setDisplayMode(ColorPickerDisplayMode.Simplified);
+			await nextUIUpdate();
+
+			oAssert.notOk(this.oCP._oAlphaSliderTooltip,
+				"alpha tooltip absent after switch to Simplified");
+			oAssert.notOk(document.getElementById(sOriginalAlphaAnchorId),
+				"original alpha anchor removed from DOM in Simplified mode");
+
+			this.oCP.setDisplayMode(ColorPickerDisplayMode.Default);
+			await nextUIUpdate();
+
+			oAssert.ok(this.oCP._oAlphaSliderTooltip,
+				"alpha tooltip recreated after switch back to Default");
+			oAssert.ok(this.oCP._oHueSliderTooltip,
+				"hue tooltip intact throughout the cycle");
+		});
+
+		QUnit.module("TooltipEnablement — DOM rendering (enhanced disabled)", {
+			beforeEach: async function () {
+				this.oIsEnhancedStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(false);
+				this.oCP = new ColorPicker();
+				this.oCP.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			},
+			afterEach: function () {
+				this.oIsEnhancedStub.restore();
+				this.oCP.destroy();
+			}
+		});
+
+		QUnit.test("ocBox has title attribute when enhanced tooltip is disabled", function (oAssert) {
+			const oOcBox = this.oCP.getDomRef("ocBox");
+			oAssert.ok(oOcBox.hasAttribute("title"),
+				"ocBox should have a title attribute when enhanced tooltip is disabled");
+		});
+
+		QUnit.test("ncBox has title attribute when enhanced tooltip is disabled", function (oAssert) {
+			const oNcBox = this.oCP.getDomRef("ncBox");
+			oAssert.ok(oNcBox.hasAttribute("title"),
+				"ncBox should have a title attribute when enhanced tooltip is disabled");
 		});
 
 });

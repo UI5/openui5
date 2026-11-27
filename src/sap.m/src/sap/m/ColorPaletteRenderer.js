@@ -100,11 +100,15 @@ sap.ui.define(['sap/ui/Device', "sap/ui/core/Lib"],
 		 * @param {boolean} bIsSelected is currently selected
 		 */
 		ColorPaletteRenderer.renderSquare = function (oRm, oColorPalette, sColor, iIndex, bIsRecentColor, bIsSelected) {
-			const sNamedColor = oColorPalette._ColorsHelper.getNamedColor(sColor);
-			const sCustomOrPredefinedColor = (sNamedColor === undefined) ? oLibraryResourceBundle.getText("COLOR_PALETTE_PREDEFINED_COLOR_CUSTOM") : oLibraryResourceBundle.getText(`COLOR_PALETTE_PREDEFINED_COLOR_${sNamedColor.toUpperCase()}`);
-			const sColorNameAria = bIsRecentColor ? oLibraryResourceBundle.getText("COLOR_PALETTE_RECENT_COLOR", [iIndex + 1, sCustomOrPredefinedColor]) : oLibraryResourceBundle.getText("COLOR_PALETTE_PREDEFINED_COLOR", [iIndex + 1, sCustomOrPredefinedColor]);
+			const sColorNameAria = oColorPalette._getSwatchLabel(sColor, iIndex, bIsRecentColor);
 
-			oRm.openStart("div");
+			const aTooltips = bIsRecentColor ? oColorPalette._aRecentSwatchTooltips : oColorPalette._aPaletteSwatchTooltips;
+			const oTooltipEnablement = aTooltips && aTooltips[iIndex];
+			const sSwatchId = bIsRecentColor
+				? `${oColorPalette.getId()}-swatchCont-recentColors-${iIndex}`
+				: `${oColorPalette.getId()}-swatchCont-paletteColor-${iIndex}`;
+
+			oRm.openStart("div", sSwatchId);
 			oRm.class("sapMColorPaletteSquare");
 			if (bIsRecentColor && sColor === "") {
 				oRm.class("sapMRecentColorSquareDisabled");
@@ -115,12 +119,16 @@ sap.ui.define(['sap/ui/Device', "sap/ui/core/Lib"],
 			}
 			oRm.attr("data-sap-ui-color", sColor);
 			oRm.attr("tabindex", "-1");
-			oRm.attr("title", sColorNameAria);
-			oRm.accessibilityState(oColorPalette, {
+			if (!oTooltipEnablement) {
+				oRm.attr("title", sColorNameAria);
+			}
+			const mAccProps = {
 				"role": "button",
 				"label": sColorNameAria,
 				"pressed": bIsSelected
-			});
+			};
+
+			oRm.accessibilityState(oColorPalette, mAccProps);
 			oRm.openEnd();
 			oRm.openStart("div");
 			oRm.style("background-color", sColor);

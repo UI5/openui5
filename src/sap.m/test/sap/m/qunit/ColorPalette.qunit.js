@@ -13,7 +13,8 @@ sap.ui.define([
 	"sap/ui/core/library",
 	"sap/ui/core/Control",
 	"sap/ui/events/KeyCodes",
-	"sap/ui/thirdparty/jquery"
+	"sap/ui/thirdparty/jquery",
+	"sap/ui/core/tooltip/TooltipEnablement"
 ], function(
 	Button,
 	ColorPalette,
@@ -28,7 +29,8 @@ sap.ui.define([
 	coreLibrary,
 	Control,
 	KeyCodes,
-	jQuery
+	jQuery,
+	TooltipEnablement
 ) {
 	"use strict";
 
@@ -2272,6 +2274,243 @@ sap.ui.define([
 
 			// Cleanup
 			oColorPalette.destroy();
+		});
+
+	});
+
+	// ----------------------------------------------------------------
+	// Module: TooltipEnablement
+	// ----------------------------------------------------------------
+	QUnit.module("TooltipEnablement", function() {
+
+		// ----------------------------------------------------------------
+		// Initialization
+		// ----------------------------------------------------------------
+		QUnit.module("Initialization", function(hooks) {
+			hooks.beforeEach(function() {
+				this.oFlagStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled");
+			});
+			hooks.afterEach(function() {
+				this.oFlagStub.restore();
+				this.oColorPalette.destroy();
+			});
+
+			QUnit.test("tooltip arrays are not created when feature flag is off", function(assert) {
+				// Prepare
+				this.oFlagStub.returns(false);
+
+				// Act
+				this.oColorPalette = new ColorPalette();
+
+				// Assert
+				assert.notOk(this.oColorPalette._aPaletteSwatchTooltips,
+					"_aPaletteSwatchTooltips is not set when the feature flag is off");
+				assert.notOk(this.oColorPalette._aRecentSwatchTooltips,
+					"_aRecentSwatchTooltips is not set when the feature flag is off");
+			});
+
+			QUnit.test("empty tooltip arrays are created when feature flag is on", function(assert) {
+				// Prepare
+				this.oFlagStub.returns(true);
+
+				// Act
+				this.oColorPalette = new ColorPalette();
+
+				// Assert
+				assert.ok(Array.isArray(this.oColorPalette._aPaletteSwatchTooltips),
+					"_aPaletteSwatchTooltips is an array when the feature flag is on");
+				assert.ok(Array.isArray(this.oColorPalette._aRecentSwatchTooltips),
+					"_aRecentSwatchTooltips is an array when the feature flag is on");
+			});
+		});
+
+		// ----------------------------------------------------------------
+		// _buildSwatchTooltips
+		// ----------------------------------------------------------------
+		QUnit.module("_buildSwatchTooltips", function(hooks) {
+			hooks.beforeEach(function() {
+				this.oFlagStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oColorPalette = new ColorPalette();
+			});
+			hooks.afterEach(function() {
+				this.oFlagStub.restore();
+				this.oColorPalette.destroy();
+			});
+
+			QUnit.test("creates one TooltipEnablement per palette color", function(assert) {
+				// Act
+				this.oColorPalette._buildSwatchTooltips();
+
+				// Assert
+				assert.strictEqual(
+					this.oColorPalette._aPaletteSwatchTooltips.length,
+					this.oColorPalette.getColors().length,
+					"one TooltipEnablement is created per palette color"
+				);
+			});
+
+			QUnit.test("does not create recent color tooltips when section is hidden", function(assert) {
+				// Prepare — recent colors section is hidden by default
+				this.oColorPalette._buildSwatchTooltips();
+
+				// Assert
+				assert.strictEqual(this.oColorPalette._aRecentSwatchTooltips.length, 0,
+					"no recent color tooltips when the recent colors section is hidden");
+			});
+
+			QUnit.test("creates 5 recent color TooltipEnablements when section is shown", function(assert) {
+				// Prepare
+				this.oColorPalette._setShowRecentColorsSection(true);
+
+				// Act
+				this.oColorPalette._buildSwatchTooltips();
+
+				// Assert
+				assert.strictEqual(this.oColorPalette._aRecentSwatchTooltips.length, 5,
+					"exactly 5 recent color TooltipEnablement instances are created");
+			});
+
+			QUnit.test("each TooltipEnablement instance is a TooltipEnablement", function(assert) {
+				// Act
+				this.oColorPalette._buildSwatchTooltips();
+
+				// Assert
+				this.oColorPalette._aPaletteSwatchTooltips.forEach((oTip, i) => {
+					assert.ok(oTip instanceof TooltipEnablement,
+						`palette swatch ${i} has a TooltipEnablement instance`);
+				});
+			});
+
+			QUnit.test("rebuilding destroys old instances and creates new ones", function(assert) {
+				// Prepare
+				this.oColorPalette._buildSwatchTooltips();
+				const aOldTips = this.oColorPalette._aPaletteSwatchTooltips.slice();
+				const oDestroySpy = sinon.spy(aOldTips[0], "destroy");
+
+				// Act — rebuild
+				this.oColorPalette._buildSwatchTooltips();
+
+				// Assert
+				assert.ok(oDestroySpy.calledOnce, "old TooltipEnablement instances are destroyed on rebuild");
+				assert.notStrictEqual(
+					this.oColorPalette._aPaletteSwatchTooltips[0], aOldTips[0],
+					"new instances replace the old ones"
+				);
+				oDestroySpy.restore();
+			});
+		});
+
+		// ----------------------------------------------------------------
+		// _getSwatchLabel
+		// ----------------------------------------------------------------
+		QUnit.module("_getSwatchLabel", function(hooks) {
+			hooks.beforeEach(function() {
+				this.oFlagStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oColorPalette = new ColorPalette();
+			});
+			hooks.afterEach(function() {
+				this.oFlagStub.restore();
+				this.oColorPalette.destroy();
+			});
+
+			QUnit.test("returns a non-empty label for a named palette color", function(assert) {
+				const sLabel = this.oColorPalette._getSwatchLabel("gold", 0, false);
+				assert.ok(sLabel.length > 0, "label is non-empty for a named color");
+			});
+
+			QUnit.test("returns a non-empty label for a custom (unnamed) palette color", function(assert) {
+				const sLabel = this.oColorPalette._getSwatchLabel("#123456", 0, false);
+				assert.ok(sLabel.length > 0, "label is non-empty for a custom hex color");
+			});
+
+			QUnit.test("returns a non-empty label for a recent color slot", function(assert) {
+				const sLabel = this.oColorPalette._getSwatchLabel("gold", 0, true);
+				assert.ok(sLabel.length > 0, "label is non-empty for a recent color slot");
+			});
+
+			QUnit.test("palette label and recent label differ for the same color", function(assert) {
+				const sPaletteLabel = this.oColorPalette._getSwatchLabel("gold", 0, false);
+				const sRecentLabel  = this.oColorPalette._getSwatchLabel("gold", 0, true);
+				assert.notStrictEqual(sPaletteLabel, sRecentLabel,
+					"palette and recent labels use different i18n keys");
+			});
+		});
+
+		// ----------------------------------------------------------------
+		// exit — lifecycle cleanup
+		// ----------------------------------------------------------------
+		QUnit.module("exit — lifecycle cleanup", function(hooks) {
+			hooks.beforeEach(function() {
+				this.oFlagStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oColorPalette = new ColorPalette();
+				this.oColorPalette._buildSwatchTooltips();
+			});
+			hooks.afterEach(function() {
+				this.oFlagStub.restore();
+				this.oColorPalette.destroy();
+			});
+
+			QUnit.test("destroy() calls destroy on all palette swatch TooltipEnablements", function(assert) {
+				// Prepare
+				const aSpies = this.oColorPalette._aPaletteSwatchTooltips.map((oTip) => sinon.spy(oTip, "destroy"));
+
+				// Act
+				this.oColorPalette.destroy();
+				this.oFlagStub.restore();
+
+				// Assert
+				aSpies.forEach((oSpy, i) => {
+					assert.ok(oSpy.calledOnce, `destroy() called on palette swatch tooltip ${i}`);
+				});
+			});
+
+			QUnit.test("arrays are set to null after destroy()", function(assert) {
+				// Act
+				this.oColorPalette.destroy();
+				this.oFlagStub.restore();
+
+				// Assert
+				assert.strictEqual(this.oColorPalette._aPaletteSwatchTooltips, null,
+					"_aPaletteSwatchTooltips is null after destroy");
+				assert.strictEqual(this.oColorPalette._aRecentSwatchTooltips, null,
+					"_aRecentSwatchTooltips is null after destroy");
+			});
+		});
+
+		// ----------------------------------------------------------------
+		// DOM rendering
+		// ----------------------------------------------------------------
+		QUnit.module("DOM rendering", function(hooks) {
+			hooks.beforeEach(async function() {
+				this.oFlagStub = sinon.stub(TooltipEnablement, "isEnhancedTooltipEnabled").returns(true);
+				this.oColorPalette = new ColorPalette();
+				this.oColorPalette.placeAt("qunit-fixture");
+				await nextUIUpdate();
+			});
+			hooks.afterEach(async function() {
+				this.oFlagStub.restore();
+				this.oColorPalette.destroy();
+				await nextUIUpdate();
+			});
+
+			QUnit.test("each palette swatch has a unique id in the DOM", function(assert) {
+				this.oColorPalette.getColors().forEach((sColor, iIndex) => {
+					const sId = `${this.oColorPalette.getId()}-swatchCont-paletteColor-${iIndex}`;
+					assert.ok(document.getElementById(sId),
+						`swatch ${iIndex} DOM element exists with id ${sId}`);
+				});
+			});
+
+			QUnit.test("no native title attribute on palette swatches when enhanced tooltip is active", function(assert) {
+				this.oColorPalette.getColors().forEach((sColor, iIndex) => {
+					const oSwatch = document.getElementById(
+						`${this.oColorPalette.getId()}-swatchCont-paletteColor-${iIndex}`
+					);
+					assert.strictEqual(oSwatch.getAttribute("title"), null,
+						`swatch ${iIndex} has no native title attribute`);
+				});
+			});
+
 		});
 
 	});

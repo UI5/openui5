@@ -19,7 +19,8 @@ sap.ui.define([
 	"sap/ui/thirdparty/jquery",
 	"sap/ui/unified/library",
 	"sap/ui/unified/ColorPickerDisplayMode",
-	"sap/ui/unified/ColorPicker"
+	"sap/ui/unified/ColorPicker",
+	"sap/ui/core/tooltip/TooltipEnablement"
 ], function(
 	Control,
 	Device,
@@ -36,7 +37,8 @@ sap.ui.define([
 	jQuery,
 	unifiedLibrary,
 	ColorPickerDisplayMode,
-	ColorPicker
+	ColorPicker,
+	TooltipEnablement
 ) {
 		"use strict";
 
@@ -276,6 +278,11 @@ sap.ui.define([
 
 			// If "Default Color" was selected
 			this._bDefaultColorSelected = false;
+
+			if (TooltipEnablement.isEnhancedTooltipEnabled()) {
+				this._aPaletteSwatchTooltips = [];
+				this._aRecentSwatchTooltips = [];
+			}
 		};
 
 		ColorPalette.prototype.exit = function () {
@@ -295,6 +302,10 @@ sap.ui.define([
 				this._oRecentColorItemNavigation.destroy();
 				delete this._oRecentColorItemNavigation;
 			}
+
+			this._destroySwatchTooltips();
+			this._aPaletteSwatchTooltips = null;
+			this._aRecentSwatchTooltips = null;
 		};
 
 		ColorPalette.prototype.setColors = function (aColors) {
@@ -304,6 +315,57 @@ sap.ui.define([
 				throw new Error("Cannot set property 'colors' - array must has minimum 2 and maximum 15 elements");
 			}
 			return this.setProperty("colors", aColors);
+		};
+
+		ColorPalette.prototype.onBeforeRendering = function () {
+			this._buildSwatchTooltips();
+		};
+
+		ColorPalette.prototype._buildSwatchTooltips = function () {
+			if (!TooltipEnablement.isEnhancedTooltipEnabled()) {
+				return;
+			}
+
+			this._destroySwatchTooltips();
+
+			this.getColors().forEach((sColor, iIndex) => {
+				const sText = this._getSwatchLabel(sColor, iIndex, false);
+				this._aPaletteSwatchTooltips.push(new TooltipEnablement(this, {
+					textProvider: () => sText,
+					domRefProvider: () => this.getDomRef(`swatchCont-paletteColor-${iIndex}`)
+				}));
+			});
+
+			if (this._bShowRecentColorsSection) {
+				for (let i = 0; i < 5; i++) {
+					const sText = this._getSwatchLabel(this._recentColors[i] || "", i, true);
+					this._aRecentSwatchTooltips.push(new TooltipEnablement(this, {
+						textProvider: () => sText,
+						domRefProvider: () => this.getDomRef(`swatchCont-recentColors-${i}`)
+					}));
+				}
+			}
+		};
+
+		ColorPalette.prototype._getSwatchLabel = function (sColor, iIndex, bIsRecentColor) {
+			const sNamedColor = this._ColorsHelper.getNamedColor(sColor);
+			const sCustomOrPredefined = (sNamedColor === undefined)
+				? oLibraryResourceBundle.getText("COLOR_PALETTE_PREDEFINED_COLOR_CUSTOM")
+				: oLibraryResourceBundle.getText(`COLOR_PALETTE_PREDEFINED_COLOR_${sNamedColor.toUpperCase()}`);
+			return bIsRecentColor
+				? oLibraryResourceBundle.getText("COLOR_PALETTE_RECENT_COLOR", [iIndex + 1, sCustomOrPredefined])
+				: oLibraryResourceBundle.getText("COLOR_PALETTE_PREDEFINED_COLOR", [iIndex + 1, sCustomOrPredefined]);
+		};
+
+		ColorPalette.prototype._destroySwatchTooltips = function () {
+			if (this._aPaletteSwatchTooltips) {
+				this._aPaletteSwatchTooltips.forEach((oTip) => oTip.destroy());
+				this._aPaletteSwatchTooltips = [];
+			}
+			if (this._aRecentSwatchTooltips) {
+				this._aRecentSwatchTooltips.forEach((oTip) => oTip.destroy());
+				this._aRecentSwatchTooltips = [];
+			}
 		};
 
 		/**
