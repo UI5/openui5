@@ -1902,7 +1902,7 @@ sap.ui.define([
 
 		/**
 		 * Returns the list of predicates corresponding to the given list of contexts, or
-		 * <code>null</code if at least one predicate is missing.
+		 * <code>null</code> if at least one predicate is missing.
 		 *
 		 * @param {sap.ui.model.odata.v4.Context[]} aContexts - A list of contexts
 		 * @returns {string[]|null} The corresponding list of predicates
@@ -3396,7 +3396,9 @@ sap.ui.define([
 		 * selected properties, then all properties are selected. Fires change events for all
 		 * changed properties. An instance annotation is updated if the instance (which would be a
 		 * complex-valued structural property then) or one of its properties is selected, a property
-		 * annotation is updated if the property itself is selected.
+		 * annotation is updated if the property itself is selected. The optional
+		 * <code>fnOnChange</code> is called for all changed properties. Collections are always
+		 * reported as changes even if their contents have not changed.
 		 *
 		 * Restrictions:
 		 * - oOldValue and oNewValue are expected to have the same structure: when there is an
@@ -3422,11 +3424,14 @@ sap.ui.define([
 		 *   for equality instead of just being copied from source to target
 		 * @param {boolean} [bOkIfMissing]
 		 *   Whether this should not check for selected properties missing in the response
+		 * @param {function(string):void} [fnOnChange]
+		 *   Callback for updated property paths, including <code>sBasePath</code> as a prefix.
+		 *   Collections are reported unconditionally (even if actually unchanged).
 		 *
 		 * @public
 		 */
 		updateSelected : function (mChangeListeners, sBasePath, oOldValue, oNewValue, aSelect,
-			fnCheckKeyPredicate, bOkIfMissing) {
+			fnCheckKeyPredicate, bOkIfMissing, fnOnChange) {
 			/*
 			 * Gets the property's value in vSelect. Instance annotations are always selected,
 			 * property annotations only if the property is selected.
@@ -3469,9 +3474,13 @@ sap.ui.define([
 							&& !sProperty.startsWith("@$ui5.") && getSelect(vSelect, sProperty)
 							&& !sProperty.endsWith("@$ui5.updating")
 						) {
+						const sPropertyPath = _Helper.buildPath(sPath, sProperty);
 						delete oTarget[sProperty];
-						_Helper.fireChange(mChangeListeners, _Helper.buildPath(sPath, sProperty),
-							undefined);
+						_Helper.fireChange(mChangeListeners, sPropertyPath, undefined);
+						// removing the internal noData marker does not indicate a changed value
+						if (!sProperty.endsWith("@$ui5.noData")) {
+							fnOnChange?.(sPropertyPath);
+						}
 					}
 				});
 
@@ -3508,12 +3517,15 @@ sap.ui.define([
 							oTarget[sProperty] = vSourceProperty;
 							_Helper.fireChange(mChangeListeners, sPropertyPath, vSourceProperty,
 								/*bForceUpdate*/false, /*bInArray*/true);
+							fnOnChange?.(sPropertyPath);
 						}
 					} else if (vSourceProperty && typeof vSourceProperty === "object"
 							&& !sProperty.includes("@")) {
 						oTarget[sProperty] = update(sPropertyPath, vSelected, vTargetProperty ?? {},
 							vSourceProperty);
 						_Helper.fireChange(mChangeListeners, sPropertyPath, vSourceProperty);
+						// no fnOnChange for the object as recursion reports changed properties;
+						// replacing null/undefined with an empty object is not (yet) reported
 					} else if (vTargetProperty !== vSourceProperty
 							&& !oTarget[sProperty + "@$ui5.updating"]) {
 						oTarget[sProperty] = vSourceProperty;
@@ -3524,6 +3536,7 @@ sap.ui.define([
 						} else if (vSelected === true) {
 							_Helper.fireChange(mChangeListeners, sPropertyPath, vSourceProperty);
 						}
+						fnOnChange?.(sPropertyPath);
 					}
 				});
 
@@ -3539,6 +3552,7 @@ sap.ui.define([
 						// same, but the content was changed)
 						_Helper.fireChange(mChangeListeners, _Helper.buildPath(sPath, sProperty),
 							undefined, true);
+						// adding the internal noData marker does not indicate a changed value
 					}
 				});
 

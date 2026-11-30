@@ -1524,9 +1524,7 @@ sap.ui.define([
 			return aSideEffectPaths.some(function (sSideEffectPath) {
 				// returns true if the mandatory property path is affected by the side effect path
 				function isAffected(sPropertyPath) {
-					return sSideEffectPath === "*" // Note: NOT handled by _Helper.isAffectedBy
-						|| _Helper.isAffectedBy(sPropertyPath, sSideEffectPath)
-						|| _Helper.hasPathPrefix(sSideEffectPath, sPropertyPath);
+					return _AggregationHelper.isAffectedBy(sPropertyPath, sSideEffectPath);
 				}
 
 				// returns true if the array contains a filter affected by the side effect path
@@ -1558,6 +1556,28 @@ sap.ui.define([
 								?.some((sPath) => isAffected(sPath));
 					});
 			});
+		},
+
+		/**
+		 * Tells whether the given property path is affected by the given side-effects path.
+		 *
+		 * @param {string} sPropertyPath
+		 *   A property path
+		 * @param {string} sSideEffectsPath
+		 *   The "14.4.1.5 Expression edm:NavigationPropertyPath" or
+		 *   "14.4.1.6 Expression edm:PropertyPath" string describing which properties may have
+		 *   changed due to an update or side effects of a previous update, see
+		 *   {@link sap.ui.model.odata.v4.Context#requestSideEffects}; "*" always affects the given
+		 *   property
+		 * @returns {boolean}
+		 *   Whether the given property path is affected by the given side-effects path
+		 *
+		 * @public
+		 */
+		isAffectedBy : function (sPropertyPath, sSideEffectsPath) {
+			return sSideEffectsPath === "*" // Note: NOT handled by _Helper.isAffectedBy
+				|| _Helper.isAffectedBy(sPropertyPath, sSideEffectsPath)
+				|| _Helper.hasPathPrefix(sSideEffectsPath, sPropertyPath);
 		},
 
 		/**
@@ -1615,8 +1635,7 @@ sap.ui.define([
 
 		/**
 		 * Tells whether any property affected by the given side-effects paths determines the
-		 * visual grouping, i.e. is a group level property or an additionally requested property
-		 * of a group level but not a leaf level.
+		 * visual grouping, i.e. is a group level property but not a leaf level.
 		 *
 		 * @param {string[]} aPaths
 		 *   The "14.4.1.5 Expression edm:NavigationPropertyPath" or
@@ -1634,10 +1653,10 @@ sap.ui.define([
 		 * @public
 		 */
 		isUsedForGroupLevels : function (aPaths, oAggregation) {
-			return _AggregationHelper.isAffected({
-					...oAggregation,
-					aggregate : {} // ignore subtotals
-				}, /*aFilters*/[], aPaths, /*bGroupLevelsOnly*/true);
+			return oAggregation.groupLevels.some(
+				(sGroup) => aPaths.some(
+					(sSideEffectsPath) => _AggregationHelper.isAffectedBy(sGroup, sSideEffectsPath)
+				));
 		},
 
 		/**

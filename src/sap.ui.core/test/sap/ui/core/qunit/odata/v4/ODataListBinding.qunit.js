@@ -10056,26 +10056,9 @@ sap.ui.define([
 			oContext = bHeader ? oBinding.getHeaderContext() : {isAggregated : mustBeMocked},
 			oError = new Error(),
 			sGroupId = "group",
-			oGroupLock = {},
 			oModelMock = this.mock(this.oModel),
 			aPaths = ["A"],
-			oPromise = SyncPromise.resolve(),
-			oResult,
-			that = this;
-
-		function expectVisitAndRefresh(aPromises) {
-			that.mock(oBinding).expects("visitSideEffects").withExactArgs(sGroupId,
-					sinon.match.same(aPaths), bHeader ? undefined : oContext, aPromises)
-				.callsFake(function (_sGroupId, _aPaths, _oContext, aPromises0) {
-					aPromises0.push(Promise.resolve());
-					aPromises0.push(Promise.reject(oCanceledError));
-					if (bRecursionRejects) {
-						aPromises0.push(Promise.reject(oError));
-					}
-				});
-			that.mock(oBinding).expects("refreshDependentListBindingsWithoutCache")
-				.exactly(bRecursionRejects ? 0 : 1).withExactArgs().resolves("~");
-		}
+			oResult;
 
 		oCanceledError.canceled = true;
 		oBinding.iCurrentEnd = 6;
@@ -10097,23 +10080,25 @@ sap.ui.define([
 			.returns(null);
 		this.mock(oBinding).expects("keepOnlyVisibleContexts").exactly(bHeader ? 1 : 0)
 			.withExactArgs().returns("~aContexts~");
-		this.mock(_Helper).expects("getPredicates")
-			.withExactArgs(bHeader ? "~aContexts~" : [oContext]).returns("~aPredicates~");
-		this.mock(oBinding).expects("lockGroup").exactly(bHasCache ? 1 : 0)
-			.withExactArgs(sGroupId).returns(oGroupLock);
-		this.mock(oBinding).expects("setOutdated")
-			.withExactArgs("", sinon.match.same(aPaths));
-		oCacheMock.expects("requestSideEffects").exactly(bHasCache ? 1 : 0)
-			.withExactArgs(sinon.match.same(oGroupLock), sinon.match.same(aPaths), "~aPredicates~",
-				!bHeader, !bHeader)
-			.callsFake(function (_oGroupLock, _aPaths) {
-				expectVisitAndRefresh([oPromise]);
-
-				return oPromise;
+		const aPromises = [Promise.resolve()];
+		this.mock(oBinding).expects("doRequestSideEffects")
+			.withExactArgs(sGroupId, sinon.match.same(aPaths), !bHeader,
+				bHeader ? "~aContexts~" : [oContext])
+			.returns(aPromises);
+		this.mock(oBinding).expects("visitSideEffects")
+			.withExactArgs(sGroupId, sinon.match.same(aPaths),
+				bHeader ? undefined : sinon.match.same(oContext), sinon.match.same(aPromises))
+			.callsFake(function (_sGroupId, _aPaths, _oContext, aPromises0) {
+				aPromises0.push(Promise.resolve());
+				aPromises0.push(Promise.reject(oCanceledError));
+				if (bRecursionRejects) {
+					aPromises0.push(Promise.reject(oError));
+				}
 			});
+		this.mock(oBinding).expects("refreshDependentListBindingsWithoutCache")
+			.exactly(bRecursionRejects ? 0 : 1).withExactArgs().resolves("~");
 		if (!bHasCache) {
 			oBinding.oCache = undefined; // not yet there
-			expectVisitAndRefresh([]);
 		}
 		oModelMock.expects("reportError")
 			.withExactArgs("Failed to request side effects", sClassName,
@@ -10161,7 +10146,8 @@ sap.ui.define([
 		oCacheMock.expects("getPendingRequestsPromise").withExactArgs().returns(null);
 		this.mock(oBinding).expects("keepOnlyVisibleContexts").withExactArgs()
 			.returns("~aContexts~");
-		this.mock(_Helper).expects("getPredicates").withExactArgs("~aContexts~")
+		this.mock(oBinding).expects("doRequestSideEffects")
+			.withExactArgs(sGroupId, sinon.match.same(aPaths), null, "~aContexts~")
 			.returns(null); // no key predicates
 		this.mock(oBinding).expects("lockGroup").never();
 		this.mock(oBinding).expects("setOutdated").never();
@@ -10289,6 +10275,156 @@ sap.ui.define([
 			oBinding.requestSideEffects("group", [/*aPaths*/], oContext);
 		}, new Error("Unsupported on aggregated data: " + oContext));
 	});
+
+	//*********************************************************************************************
+	QUnit.test("doRequestSideEffects: missing predicates", function (assert) {
+		const oCacheMock = this.getCacheMock();
+		const oBinding = this.bindList("/Set");
+		this.mock(_Helper).expects("getPredicates").withExactArgs("~aContexts~").returns(null);
+		this.mock(oBinding).expects("setOutdated").never();
+		oCacheMock.expects("requestSideEffects").never();
+
+		assert.strictEqual(
+			// code under test
+			oBinding.doRequestSideEffects("group", "~aPaths~", "~bSingle~", "~aContexts~"),
+			null);
+	});
+
+	//*********************************************************************************************
+	QUnit.test("doRequestSideEffects: no cache", function (assert) {
+		const oBinding = this.bindList("/Set");
+		oBinding.oCache = undefined;
+		this.mock(_Helper).expects("getPredicates").withExactArgs("~aContexts~").returns(["(42)"]);
+		this.mock(oBinding).expects("setOutdated").never();
+
+		assert.deepEqual(
+			// code under test
+			oBinding.doRequestSideEffects("group", "~aPaths~", "~bSingle~", "~aContexts~"),
+			[]
+		);
+	});
+
+	//*********************************************************************************************
+	QUnit.test("doRequestSideEffects: for complete list (not single)", function (assert) {
+		const oCacheMock = this.getCacheMock();
+		const oBinding = this.bindList("/Set");
+		const aPredicates = ["(42)"];
+		this.mock(_Helper).expects("getPredicates").withExactArgs("~aContexts~")
+			.returns(aPredicates);
+		this.mock(oBinding).expects("setOutdated").withExactArgs("requestSideEffects", "~aPaths~");
+		this.mock(oBinding).expects("lockGroup").withExactArgs("group").returns("~oGroupLock~");
+		const oRequestSideEffectsResponse = {
+			then : mustBeMocked
+		};
+		this.mock(oRequestSideEffectsResponse).expects("then").withExactArgs(undefined)
+			.returns("~result~");
+		oCacheMock.expects("requestSideEffects")
+			.withExactArgs("~oGroupLock~", "~aPaths~", sinon.match.same(aPredicates), false,
+				false, undefined, undefined)
+			.returns(oRequestSideEffectsResponse);
+
+		// code under test
+		assert.deepEqual(
+			oBinding.doRequestSideEffects("group", "~aPaths~", false, "~aContexts~"),
+			["~result~"]);
+	});
+
+	//*********************************************************************************************
+[true, false].forEach((bWithMessages) => {
+	QUnit.test("doRequestSideEffects: single, with messages: " + bWithMessages, function (assert) {
+		const oCacheMock = this.getCacheMock();
+		const oBinding = this.bindList("/Set");
+		const oBindingMock = this.mock(oBinding);
+		const oContext = {
+			getObject : mustBeMocked
+		};
+		const aContexts = [oContext];
+		const aPredicates = ["(42)"];
+		const oHelperMock = this.mock(_Helper);
+		oHelperMock.expects("getPredicates").withExactArgs(sinon.match.same(aContexts))
+			.returns(aPredicates);
+		oBindingMock.expects("getResolvedPath").withExactArgs().returns("/resolved/path");
+		oHelperMock.expects("getMetaPath").withExactArgs("/resolved/path").returns("/meta/path");
+		this.mock(this.oModel.getMetaModel()).expects("getObject")
+			.withExactArgs("/meta/path/@com.sap.vocabularies.Common.v1.Messages/$Path")
+			.returns(bWithMessages ? "message/path" : undefined);
+		this.mock(oContext).expects("getObject").withExactArgs().returns("~oOld~");
+		oBindingMock.expects("setOutdated").never();
+		oBindingMock.expects("lockGroup").withExactArgs("group").returns("~oGroupLock~");
+		let fnOnChange;
+		let fnOnProcessChange;
+		oCacheMock.expects("requestSideEffects")
+			.withExactArgs("~oGroupLock~", "~aPaths~", sinon.match.same(aPredicates), true, true,
+				undefined, sinon.match.func)
+			.callsFake((_oGroupLock, _aPaths, _aPredicates, _bSingle, _bWithMessages,
+					_bSortSystemQueryOptions, fnOnChange0) => {
+				fnOnChange = fnOnChange0;
+				const oRequestSideEffectsResponse = {then : mustBeMocked};
+				this.mock(oRequestSideEffectsResponse).expects("then")
+					.withExactArgs(sinon.match.func)
+					.callsFake((fnOnProcessChange0) => {
+						fnOnProcessChange = fnOnProcessChange0;
+						return "~result~";
+					});
+
+				return oRequestSideEffectsResponse;
+			});
+
+		// code under test
+		assert.deepEqual(
+			oBinding.doRequestSideEffects("group", "~aPaths~", true, aContexts),
+			["~result~"]);
+
+		// code under test - no changes yet to report
+		fnOnProcessChange();
+
+		oHelperMock.expects("getMetaPath").withExactArgs("action/#advertisement").returns("n/a");
+
+		// code under test - ignored
+		fnOnChange("action/#advertisement");
+
+		oHelperMock.expects("getMetaPath").withExactArgs("path/with/@odata.annotations")
+			.returns("meta/path/with/@odata.annotations");
+
+		// code under test - ignored
+		fnOnChange("path/with/@odata.annotations");
+
+		oHelperMock.expects("getMetaPath").withExactArgs("message/path")
+			.returns("meta/path/message");
+		oHelperMock.expects("hasPathPrefix").exactly(bWithMessages ? 1 : 0)
+			.withExactArgs("meta/path/message", "message/path")
+			.returns(true);
+
+		// code under test - ignored if it is a message path
+		fnOnChange("message/path");
+
+		oHelperMock.expects("getMetaPath").withExactArgs("A").returns("meta/path/A");
+		oHelperMock.expects("hasPathPrefix").exactly(bWithMessages ? 1 : 0)
+			.withExactArgs("meta/path/A", "message/path")
+			.returns(false);
+
+		// code under test - added as change
+		fnOnChange("A");
+
+		oHelperMock.expects("getMetaPath").withExactArgs("B").returns("meta/path/B");
+		oHelperMock.expects("hasPathPrefix").exactly(bWithMessages ? 1 : 0)
+			.withExactArgs("meta/path/B", "message/path")
+			.returns(false);
+
+		// code under test - added as change
+		fnOnChange("B");
+
+		const aExpectedSideEffectPaths = bWithMessages
+			? ["meta/path/A", "meta/path/B"]
+			: ["meta/path/message", "meta/path/A", "meta/path/B"];
+		oBindingMock.expects("setOutdated")
+			.withExactArgs("requestSideEffects", aExpectedSideEffectPaths, false,
+				sinon.match.same(oContext), "~oOld~");
+
+		// code under test
+		fnOnProcessChange();
+	});
+});
 
 	//*********************************************************************************************
 	QUnit.test("keepOnlyVisibleContexts", function (assert) {
@@ -11141,7 +11277,7 @@ sap.ui.define([
 		const oBinding = this.bindList("/EMPLOYEES");
 		this.mock(_Helper).expects("getMetaPath").withExactArgs(sPath).returns("~metaPath~");
 		this.mock(oBinding).expects("setOutdated")
-			.withExactArgs("", ["~metaPath~"], !bWithGroupLock);
+			.withExactArgs("setProperty", ["~metaPath~"], !bWithGroupLock);
 
 		// code under test
 		assert.strictEqual(
@@ -11267,7 +11403,7 @@ sap.ui.define([
 			oBinding.oCache.setSubtotalsOutdated = mustBeMocked;
 			this.mock(oBinding.oCache).expects("setSubtotalsOutdated")
 				.exactly(bCallSetSubtotalsOutdated ? 1 : 0)
-				.withExactArgs(bWithContext ? "~predicate~" : undefined);
+				.withExactArgs(bWithContext ? "~predicate~" : undefined, undefined);
 		}
 		this.mock(oBinding.oHeaderContext).expects("setOutdated")
 			.exactly(bDataAggregation
@@ -11369,7 +11505,8 @@ sap.ui.define([
 			headerContext : false
 		}].forEach((oFixture) => {
 			[undefined, false, true].forEach((bNoRequest) => {
-	const sTitle = "setOutdated: sUseCase='', bDataAggregation=" + bDataAggregation
+				["setProperty", "requestSideEffects"].forEach((sUseCase) => {
+	const sTitle = "setOutdated: sUseCase='" + sUseCase + "', bDataAggregation=" + bDataAggregation
 		+ ", bWithAggregationCache=" + bWithAggregationCache
 		+ ", bNoRequest=" + bNoRequest + ", " + oFixture.title;
 
@@ -11412,18 +11549,36 @@ sap.ui.define([
 				&& (oFixture.headerContext || oFixture.isUsedForGrandTotal)) {
 			assert.throws(() => {
 				// code under test
-				oBinding.setOutdated("", aPaths, true);
+				oBinding.setOutdated(sUseCase, aPaths, true);
 			}, new Error("Missing PATCH request when @$ui5.context.isOutdated would be set"));
 		} else {
+			const bIsSideEffect = sUseCase === "requestSideEffects";
+			const oContext = bIsSideEffect ? {getPath : mustBeMocked} : undefined;
+			const oOld = bIsSideEffect ? "~oOld" : undefined;
+			const bCallSetSubtotalsOutdated = bDataAggregation && !bNoRequest && oFixture.subTotals;
 			if (bWithAggregationCache) {
 				oBinding.oCache.setGrandTotalOutdated = mustBeMocked;
 				this.mock(oBinding.oCache).expects("setGrandTotalOutdated")
 					.exactly(bDataAggregation && oFixture.grandTotal && !bNoRequest ? 1 : 0)
 					.withExactArgs(true);
+
+				if (bIsSideEffect) {
+					this.mock(oContext).expects("getPath")
+						.exactly(bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
+						.returns("~contextPath~");
+				}
+				this.mock(oBinding.oHeaderContext).expects("getPath")
+					.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
+					.returns("~headerContextPath~");
+				this.mock(_Helper).expects("getRelativePath")
+					.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0)
+					.withExactArgs("~contextPath~", "~headerContextPath~")
+					.returns("~predicate~");
 				oBinding.oCache.setSubtotalsOutdated = mustBeMocked;
 				this.mock(oBinding.oCache).expects("setSubtotalsOutdated")
-					.exactly(bDataAggregation && !bNoRequest && oFixture.subTotals ? 1 : 0)
-					.withExactArgs(undefined);
+					.exactly(bCallSetSubtotalsOutdated ? 1 : 0)
+					.withExactArgs(bIsSideEffect ? "~predicate~" : undefined,
+						bIsSideEffect ? "~oOld" : undefined);
 			}
 			this.mock(oBinding.oHeaderContext).expects("setOutdated")
 				.exactly(bDataAggregation && !bNoRequest && oFixture.headerContext ? 1 : 0)
@@ -11431,9 +11586,11 @@ sap.ui.define([
 
 			// code under test
 			assert.strictEqual(
-				oBinding.setOutdated("", aPaths, bNoRequest), undefined);
+				oBinding.setOutdated(sUseCase, aPaths, bNoRequest, oContext, oOld),
+				undefined);
 		}
 	});
+				});
 			});
 		});
 	});
@@ -11453,7 +11610,7 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-["", "createActive", "refreshEntity", "foo"].forEach((sUseCase) => {
+["setProperty", "createActive", "refreshEntity", "foo"].forEach((sUseCase) => {
 	QUnit.test("setOutdated: use case does not support a context: " + sUseCase, function (assert) {
 		const oBinding = this.bindList("/EMPLOYEES");
 		this.mock(_Helper).expects("isDataAggregation")
@@ -11467,6 +11624,22 @@ sap.ui.define([
 	});
 });
 
+["createActive", "delete", "deleteWithoutGrandTotalUpdate", "foo", "refreshEntity", "setProperty"]
+	.forEach((sUseCase) => {
+		const sTitle = "setOutdated: use case does not support an old instance: " + sUseCase;
+
+	QUnit.test(sTitle, function (assert) {
+		const oBinding = this.bindList("/EMPLOYEES");
+		this.mock(_Helper).expects("isDataAggregation")
+			.withExactArgs(sinon.match.same(oBinding.mParameters))
+			.returns(true);
+
+		assert.throws(() => {
+			// code under test
+			oBinding.setOutdated(sUseCase, undefined, undefined, undefined, "~oOld~");
+		}, new Error(`Use case '${sUseCase}' does not support an old instance`));
+	});
+});
 	//*********************************************************************************************
 	QUnit.test("setOutdated: Unsupported empty navigation property path", function (assert) {
 		const oBinding = this.bindList("/EMPLOYEES");
@@ -11476,7 +11649,7 @@ sap.ui.define([
 
 		assert.throws(() => {
 			// code under test
-			oBinding.setOutdated("", [""]);
+			oBinding.setOutdated("setProperty", [""]);
 		}, new Error("Unsupported empty navigation property path"));
 	});
 

@@ -26276,10 +26276,16 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// affect the grand total.
 	// JIRA: CPOUI5ODATAV4-3436
 	//
-	// Handle Context#requestSideEffects with property paths in the same way as Context#setProperty
-	// regarding reading the grand total and setting the outdated flags. Support also "*" as a
-	// side-effects path.
+	// With Context#requestSideEffects the grand total is read again only if the property is used to
+	// compute the grand total (amount or currency). Support also "*" as a side-effects path.
 	// JIRA: CPOUI5ODATAV4-3481
+	//
+	// For requestSideEffects calls which do not refresh the entity or the list the outdated
+	// handling is done after the response for the side effect is available. Only changed values
+	// affect the outdated flags. The grand total is optimistically read if it is not yet outdated.
+	// When processing the response it might happen that the just read grand total immediately gets
+	// outdated depending on the changed values.
+	// JIRA: CPOUI5ODATAV4-3761
 	//
 	// If an entity is created the outdated flag at the grand total is only set if there are filter,
 	// search, or custom query options, otherwise the grand total is requested together with the
@@ -26452,23 +26458,25 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				bWithFilter);
 			assert.strictEqual(oGrandTotalContext.isOutdated(), bWithFilter);
 		} else if (sScenario === "requestSideEffects-combine calls and request grand total once") {
-			this.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
-				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
-				.expectRequest("#2 SalesOrderList('25')?sap-client=123"
+			this.expectRequest("#2 SalesOrderList('25')?sap-client=123"
 					+ "&$select=GrossAmount,LifecycleStatus", {
 					GrossAmount : "7",
 					LifecycleStatus : "Y*"
 				})
-				.expectRequestIf(!bWithFilter, "#2 " + sGrandTotalURL, {
+				.expectRequest("#2 " + sGrandTotalURL, {
 					value : [{CurrencyCode : "EUR", GrossAmount : "11"}]
 				})
 				.expectChange("lifecycleStatus", [, "Y*"])
-				.expectChange("grossAmount", bWithFilter ? [, "7"] : ["11", "7",, "11"])
-				// requestSideEffects also reads the grand total if a grand total related property
-				// is affected and the grand total is not yet marked as outdated. In that case the
-				// outdated flags of the grand total rows are set to false.
+				.expectChange("grossAmount", ["11", "7",, "11"])
+				// requestSideEffects also reads the grand total optimistically if a grand total
+				// related property is affected and the grand total is not yet marked as outdated.
+				// In that case the outdated flags of the grand total rows are set to false.
 				// (JIRA: CPOUI5ODATAV4-3392, CPOUI5ODATAV4-3481)
-				.expectChangeIf(!bWithFilter, "isOutdated", [false,,, false]);
+				.expectChange("isOutdated", [false,,, false])
+				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
+				// if a filtered property is changed, the just read grand total may be outdated
+				// (JIRA: CPOUI5ODATAV4-3761)
+				.expectChangeIf(bWithFilter, "isOutdated", [true,,, true]);
 
 			await Promise.all([
 				// code under test (JIRA: CPOUI5ODATAV4-3389)
@@ -26573,16 +26581,19 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				this.waitForChanges(assert, "update CurrencyCode w/o PATCH always fails")
 			]);
 		} else if (sScenario === "requestSideEffects-CurrencyCode") {
-			this.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
-				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
-				.expectRequest("#2 SalesOrderList('25')?sap-client=123&$select=CurrencyCode",
+			this.expectRequest("#2 SalesOrderList('25')?sap-client=123&$select=CurrencyCode",
 					{CurrencyCode : "EUR*"})
-				.expectChange("currencyCode", [, "EUR*"])
-				.expectRequestIf(!bWithFilter, "#2 " + sGrandTotalURL, {
+				// request the grand total optimistically (JIRA: CPOUI5ODATAV4-3761)
+				.expectRequest("#2 " + sGrandTotalURL, {
 					value : [{CurrencyCode : "EUR", GrossAmount : "5"}]
 				})
-				.expectChangeIf(!bWithFilter, "grossAmount", ["5",,, "5"])
-				.expectChangeIf(!bWithFilter, "isOutdated", [false,,, false]);
+				.expectChange("currencyCode", [, "EUR*"])
+				.expectChange("grossAmount", ["5",,, "5"])
+				.expectChange("isOutdated", [false,,, false])
+				// if a filtered property is changed, the just read grand total may be outdated
+				// (JIRA: CPOUI5ODATAV4-3761)
+				.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
+				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true);
 
 			await Promise.all([
 				// code under test (JIRA: CPOUI5ODATAV4-3481)
@@ -26631,12 +26642,12 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					"update LifecycleStatus w/o PATCH only fails if used in filter or sorter")
 			]);
 		} else if (sScenario === "requestSideEffects-LifecycleStatus") {
-			this.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
-				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
-				.expectRequest("SalesOrderList('25')?sap-client=123"
+			this.expectRequest("SalesOrderList('25')?sap-client=123"
 					+ "&$select=LifecycleStatus,Messages",
 					{LifecycleStatus : "Y*", Messages : []})
-				.expectChange("lifecycleStatus", [, "Y*"]);
+				.expectChange("lifecycleStatus", [, "Y*"])
+				.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
+				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true);
 
 			await Promise.all([
 				// code under test (JIRA: CPOUI5ODATAV4-3481, JIRA: CPOUI5ODATAV4-3390)
@@ -26644,24 +26655,27 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				this.waitForChanges(assert, sScenario)
 			]);
 		} else if (sScenario === "requestSideEffects-*") {
-			this.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
-				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
-				.expectRequest("#2 SalesOrderList('25')?sap-client=123"
+			this.expectRequest("#2 SalesOrderList('25')?sap-client=123"
 					+ "&$select=CurrencyCode,GrossAmount,LifecycleStatus,Messages,SalesOrderID", {
-						CurrencyCode : "EUR*",
-						GrossAmount : "7",
-						LifecycleStatus : "Y*",
-						Messages : [],
-						SalesOrderID : "25"
-					})
+					CurrencyCode : "EUR*",
+					GrossAmount : "7",
+					LifecycleStatus : "Y*",
+					Messages : [],
+					SalesOrderID : "25"
+				})
+				// request the grand total optimistically (JIRA: CPOUI5ODATAV4-3761)
+				.expectRequest("#2 " + sGrandTotalURL, {
+					value : [{CurrencyCode : "EUR", GrossAmount : "11"}]
+				})
 				.expectChange("currencyCode", [, "EUR*"])
 				.expectChange("grossAmount", [, "7"])
 				.expectChange("lifecycleStatus", [, "Y*"])
-				.expectRequestIf(!bWithFilter, "#2 " + sGrandTotalURL, {
-					value : [{CurrencyCode : "EUR", GrossAmount : "11"}]
-				})
-				.expectChangeIf(!bWithFilter, "grossAmount", ["11",,, "11"])
-				.expectChangeIf(!bWithFilter, "isOutdated", [false,,, false]);
+				.expectChange("grossAmount", ["11",,, "11"])
+				.expectChange("isOutdated", [false,,, false])
+				// if a filtered property is changed, the just read grand total may be outdated
+				// (JIRA: CPOUI5ODATAV4-3761)
+				.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
+				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true);
 
 			await Promise.all([
 				// code under test (JIRA: CPOUI5ODATAV4-3481, JIRA: CPOUI5ODATAV4-3390)
@@ -29352,13 +29366,13 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// editing or deleting a single entity.
 	// JIRA: CPOUI5ODATAV4-3502
 	//
-	// If a side effect is requested for a path prefix (e.g. 'Address') of an additional property
-	// (e.g. 'Address/RegionName') of a group used for visual grouping, the header context needs to
-	// be set to outdated as a manual refresh might be needed to reflect the changes. Avoid using
-	// search, filter, or sorter which already cause an outdated header context. A side effect for
-	// all structural properties, but no navigation properties, of an entity may change a group
-	// related property, so the header context needs to be set to outdated, too.
-	// JIRA: CPOUI5ODATAV4-3702
+	// Side effects for a path prefix (e.g. 'Address') or all structural properties ("*") only
+	// mark the header context as outdated if a relevant value changes. Unchanged group properties,
+	// "@odata.*" annotations, and action advertisements do not affect the outdated state, even with
+	// search, filter, or sorter. A changed additional property of a group level property (e.g.
+	// 'Address/RegionName') does not cause an outdated header context, if it is not affecting a
+	// search/filter/sorter.
+	// JIRA: CPOUI5ODATAV4-3761
 [false, true].forEach((bEdit) => {
 	[false, true].forEach((bWithSearchFilterSort) => {
 		[false, true, 1].forEach((bCollapse) => { // 1: grand parent
@@ -29753,8 +29767,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				sendsAutographs : false
 			});
 
-			that.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true)
-				.expectRequest("Artists?$filter=ArtistID eq '1' and IsActiveEntity eq true"
+			that.expectRequest("Artists?$filter=ArtistID eq '1' and IsActiveEntity eq true"
 					+ " or ArtistID eq '2' and IsActiveEntity eq true"
 					+ "&$select=Address/City,ArtistID,IsActiveEntity&$top=2", {
 					value : [{
@@ -29767,12 +29780,13 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 						IsActiveEntity : true
 					}]
 				})
-				.expectChange("city", ["Liverpool", "London"], 4);
+				.expectChange("city", ["Liverpool", "London"], 4)
+				.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true);
 
 			return Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3751)
+				// code under test (JIRA: CPOUI5ODATAV4-3751, JIRA: CPOUI5ODATAV4-3761)
 				oListBinding.getHeaderContext().requestSideEffects(["Address/City"]),
-				that.waitForChanges(assert, "side effects for leaf level only")
+				that.waitForChanges(assert, "side effects for leaf level only - changed value")
 			]);
 		}).then(function () {
 			checkTable("after side effects for leaf level only", assert, oTable, [
@@ -29802,7 +29816,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				return;
 			}
 
-			that.expectChange("isOutdatedHeader", true)
+			that.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true)
 				.expectChange("bestFriendName", [,,,, "B's best friend 4ever!"])
 				.expectChange("inProcessByUser", [,,,, "JANEDOE"])
 				.expectRequest("#0 PATCH Artists(ArtistID='BF4E',IsActiveEntity=true)", {
@@ -29819,47 +29833,165 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					"JANEDOE"),
 				that.waitForChanges(assert,
 					"edit via navigation; no subtotals -> isOutdated at group nodes not set")
+			]).then(function () {
+				return that.resetOutdated(assert, oListBinding);
+			});
+		}).then(function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName", {
+					"@odata.etag" : "ETag",
+					Address : {City : "Liverpool", RegionName : "England"}
+				});
+
+			return Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["Address"]),
+				that.waitForChanges(assert, "request side effects for Address - if only the etag"
+					+ " changes, the outdated flags must not be set even with search")
 			]);
 		}).then(function () {
-			that.expectChangeIf(!bEdit, "isOutdatedHeader", true)
-				.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
-					+ "?$select=Address/City,Address/RegionName", {
-						Address : {City : "Liverpool", RegionName : "England"}
-					});
-
-			return Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3702)
-				oArtist1.requestSideEffects(["Address"]),
-				that.waitForChanges(assert, "request side effects for Address")
-			]).then(function () {
-				that.expectChange("isOutdatedHeader", false);
-
-				// BEWARE: not a public API - don't try this at home, kids!
-				oArtist1.getBinding().getHeaderContext().setOutdated(false);
-			});
-		}).then(function () {
-			that.expectChange("isOutdatedHeader", true)
-				.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
 					+ "?$select=Address/City,Address/RegionName,ArtistID,IsActiveEntity,Messages"
 					+ ",Name,sendsAutographs", {
-						Address : {City : "Liverpool", RegionName : "England"},
-						ArtistID : "1",
-						IsActiveEntity : true,
-						Messages : [],
-						Name : "B",
-						sendsAutographs : false
-					});
+					"@foo.bar#qualifier" : "n/a", // new annotation
+					Address : {
+						City : "Liverpool",
+						RegionName : "England"
+					},
+					ArtistID : "1",
+					IsActiveEntity : true,
+					Messages : [],
+					Name : "B",
+					sendsAutographs : false
+				})
+				.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true);
 
 			return Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3702)
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
 				oArtist1.requestSideEffects(["*"]),
-				that.waitForChanges(assert, "request side effects for *")
+				that.waitForChanges(assert, "request side effects (*) - unchanged data,"
+					+ " but changed annotation leads to outdated header context if search is used")
 			]).then(function () {
-				that.expectChange("isOutdatedHeader", false);
-
-				// BEWARE: not a public API - don't try this at home, kids!
-				oArtist1.getBinding().getHeaderContext().setOutdated(false);
+				return that.resetOutdated(assert, oListBinding);
 			});
+		}).then(function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName,ArtistID,IsActiveEntity,Messages"
+					+ ",Name,sendsAutographs", {
+					Address : {City : "Liverpool", RegionName : "England"},
+					ArtistID : "1",
+					IsActiveEntity : true,
+					Messages : [],
+					Name : "B",
+					sendsAutographs : false
+				})
+				.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true);
+
+			return Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "removed '@foo.bar#qualifier' affects outdated state")
+			]).then(function () {
+				return that.resetOutdated(assert, oListBinding);
+			});
+		}).then(function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName", {
+					Address : {City : "Liverpool", RegionName : "England-changed"}
+				})
+				.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true);
+
+			return Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["Address"]),
+				that.waitForChanges(assert, "request side effects for Address - changed value")
+			]).then(function () {
+				return that.resetOutdated(assert, oListBinding);
+			});
+		}).then(function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName,ArtistID,IsActiveEntity,Messages"
+					+ ",Name,sendsAutographs", {
+					Address : {
+						City : "Liverpool",
+						RegionName : "England" // changed
+					},
+					ArtistID : "1",
+					IsActiveEntity : true,
+					Messages : [],
+					Name : "B",
+					sendsAutographs : false
+				})
+				.expectChangeIf(bWithSearchFilterSort, "isOutdatedHeader", true);
+
+			return Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "request side effects for * - RegionName changed")
+			]).then(function () {
+				return that.resetOutdated(assert, oListBinding);
+			});
+		}).then(function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName,ArtistID,IsActiveEntity,Messages"
+					+ ",Name,sendsAutographs", {
+					"#foo.bar" : {title : "n/a"}, // simulate action advertisement
+					"@odata.context" : "../$metadata#n/a",
+					// don't use @odata.etag here to avoid "ETag changed" errors below
+					"@odata.metadataEtag" : "doesn't affect outdated states",
+					Address : {City : "Liverpool", RegionName : "England"},
+					ArtistID : "1",
+					IsActiveEntity : true,
+					Messages : [],
+					Name : "B",
+					sendsAutographs : false
+				});
+
+			return Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "request side effects for * - unchanged data, ignore"
+					+ " changed @odata.* annotations and action advertisements for outdated state")
+			]);
+		}).then(async function () {
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
+					+ "?$select=Address/City,Address/RegionName,ArtistID,IsActiveEntity,Messages"
+					+ ",Name,sendsAutographs", {
+					Address : {City : "Liverpool", RegionName : "England"},
+					ArtistID : "1",
+					IsActiveEntity : true,
+					Messages : [],
+					Name : "B",
+					sendsAutographs : false
+				});
+
+			await Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "ignore removed @odata.* annotations and action"
+					+ " advertisement for outdated state")
+			]);
+
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)?$select=Picture", {
+					"Picture@odata.mediaContentType" : null
+				});
+
+			await Promise.all([
+				oArtist1.requestProperty("Picture"),
+				that.waitForChanges(assert, "late stream property")
+			]);
+
+			assert.strictEqual(oArtist1.getProperty("Picture@$ui5.noData"), true);
+
+			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)?$select=Picture", {
+					"Picture@odata.mediaContentType" : null
+				});
+
+			await Promise.all([
+				// code under test (JIRA: CPOUI5ODATAV4-3761)
+				oArtist1.requestSideEffects(["Picture"]),
+				that.waitForChanges(assert, "unchanged stream must not change outdated state")
+			]);
 		}).then(function () {
 			that.expectRequest("Artists(ArtistID='1',IsActiveEntity=true)"
 					+ "?$select=Address/RegionID,Address/ZIP", {
@@ -31491,8 +31623,8 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	//
 	// A context can still be expanded after a side-effects refresh (JIRA: CPOUI5ODATAV4-3284)
 	//
-	// Context#refresh and Context#requestSideEffects for a single entity are allowed if visual
-	// grouping is used. As a result, all subtotals are marked as outdated.
+	// Context#refresh and Context#requestSideEffects for a single entity are supported with visual
+	// grouping. Refreshing the whole entity marks all subtotals as outdated.
 	// JIRA: CPOUI5ODATAV4-3697
 	//
 	// Test #setKeepAlive w/ messages (JIRA: CPOUI5ODATAV4-3390)
@@ -31503,10 +31635,17 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// Check that subtotals at bottom have "...@$ui5.noData" as needed (JIRA: CPOUI5ODATAV4-3438)
 	// Check side effects for $expand/$select w/ visual grouping (JIRA: CPOUI5ODATAV4-3751)
 	//
-	// Set subtotals only to outdated if a property used for filtering, grouping, or subtotals is
-	// modified (or requested as a side effect). If subtotals are set to outdated, the header
-	// context is also set to outdated.
+	// Changes to properties used for filtering, grouping, or subtotals may mark subtotals as
+	// outdated. Whenever subtotals are marked as outdated, the header context is also marked as
+	// outdated.
 	// JIRA: CPOUI5ODATAV4-3702
+	//
+	// Side effects for individual paths, including "*", determine outdated states from relevant
+	// value changes after the response has been applied. Unchanged values do not affect outdated
+	// states. If a group level value changes, subtotals on both the old and the new path to the
+	// root are marked as outdated. If the affected groups cannot be determined, all subtotals are
+	// marked as outdated.
+	// JIRA: CPOUI5ODATAV4-3761
 	QUnit.test("Data Aggregation: keep alive single entity", async function (assert) {
 		const oModel = this.createAggregationModel({autoExpandSelect : true});
 		const sView = `
@@ -31956,12 +32095,12 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		const oContext26Data = {Country : "A", CountryText : "A Text", Currency : "EUR", Id : 26,
 			LocalCurrency : "DEM", Name : "Foo", Region : "Region", SalesAmount : "60",
 			SalesNumber : 6, myMessages : []};
-		const refresh = (bFirst) => {
+		const refresh = (aOutdated = [undefined, undefined, undefined]) => {
 			this.expectRequest("#0 BusinessPartners?"
 					+ "$select=Country,CountryText,Currency,Id,LocalCurrency,Name,Region"
 						+ ",SalesAmount,SalesNumber,myMessages"
 					+ "&$filter=Id eq 26", {
-					value : [{...oContext26Data}]
+					value : [oContext26Data]
 				})
 				.expectRequest("#0 BusinessPartners"
 					+ "?$apply=groupby((Country,CountryText),aggregate(SalesAmount,Currency))"
@@ -31975,21 +32114,9 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 						{Country : "C", CountryText : "C Text", Currency : "EUR",
 							SalesAmount : "33"}
 					]
-				});
-			if (bFirst) {
-				// kept-alive element is updated before table is refreshed
-				this.expectChange("region", "Region")
-					.expectChange("salesAmount", [, "60"])
-					.expectChange("country", [, "B", "C"])
-					.expectChange("countryText", [, "B Text", "C Text"])
-					.expectChange("id", [, null, null])
-					.expectChange("name", [, null, null])
-					.expectChange("salesAmount", ["11", "22", "33"])
-					.expectChange("salesNumber", [, null, null]);
-			} else {
-				this.expectChange("isOutdated", [undefined, undefined, undefined])
-					.expectChange("isOutdatedHeader", false);
-			}
+				})
+				.expectChangeIf(aOutdated.length, "isOutdated", aOutdated)
+				.expectChangeIf(aOutdated.length, "isOutdatedHeader", false);
 
 			return Promise.all([
 				// code under test
@@ -31998,14 +32125,24 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 			]);
 		};
 
-		await refresh(true);
+		// kept-alive element is updated before table is refreshed
+		this.expectChange("region", "Region")
+			.expectChange("salesAmount", [, "60"])
+			.expectChange("country", [, "B", "C"])
+			.expectChange("countryText", [, "B Text", "C Text"])
+			.expectChange("id", [, null, null])
+			.expectChange("name", [, null, null])
+			.expectChange("salesAmount", ["11", "22", "33"])
+			.expectChange("salesNumber", [, null, null]);
+
+		await refresh([]);
 
 		const refreshEntityVia = async (sTest, aArgs) => {
 			this.expectChange("isOutdated", [true, true, true])
 				.expectChange("isOutdatedHeader", true)
 				.expectRequest("BusinessPartners(26)?$select=Country,CountryText,Currency,Id"
 					+ ",LocalCurrency,Name,Region,SalesAmount,SalesNumber,myMessages",
-					{...oContext26Data});
+					oContext26Data);
 
 			await Promise.all([
 				// code under test (JIRA: CPOUI5ODATAV4-3697)
@@ -32020,9 +32157,36 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await refreshEntityVia("requestRefresh", []);
 		await refreshEntityVia("requestSideEffects", [[""]]);
-		await refreshEntityVia("requestSideEffects", [["*"]]);
 
-		this.expectChange("isOutdated", [true, true, true])
+		this.expectRequest("BusinessPartners(26)?$select=Country,CountryText,Currency,Id"
+				+ ",LocalCurrency,Name,Region,SalesAmount,SalesNumber,myMessages",
+				oContext26Data);
+
+		await Promise.all([
+			// code under test (JIRA: CPOUI5ODATAV4-3697)
+			oContext26.requestSideEffects(["*"]),
+			this.waitForChanges(assert, "requestSideEffects(['*']) for Id 26"
+				+ " -> no subtotals get outdated as no data has changed")
+		]);
+
+		this.expectRequest("BusinessPartners(26)?$select=Country,CountryText,Currency,Id"
+				+ ",LocalCurrency,Name,Region,SalesAmount,SalesNumber,myMessages", {
+				...oContext26Data,
+				SalesAmount : "5"
+			})
+			.expectChange("isOutdated", [true])
+			.expectChange("isOutdatedHeader", true);
+
+		await Promise.all([
+			// code under test (JIRA: CPOUI5ODATAV4-3697)
+			oContext26.requestSideEffects(["*"]),
+			this.waitForChanges(assert, "requestSideEffects(['*']) for Id 26"
+				+ " -> relevant subtotals get outdated as data has changed")
+		]);
+
+		await refresh([undefined]);
+
+		this.expectChange("isOutdated", [true])
 			.expectChange("isOutdatedHeader", true)
 			.expectRequest("BusinessPartners(26)?$select=Currency", {Currency : "DEM"});
 
@@ -32030,10 +32194,10 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 			// code under test (JIRA: CPOUI5ODATAV4-3697)
 			oContext26.requestSideEffects(["Currency"]),
 			this.waitForChanges(assert, "requestSideEffects (Currency) for Id 26"
-				+ " -> subtotals get outdated as the unit of subtotals may have changed")
+				+ " -> relevant subtotals get outdated as the unit of a subtotal has changed")
 		]);
 
-		await refresh();
+		await refresh([undefined]);
 
 		this.expectChange("isOutdated", [true, true, true])
 			.expectChange("isOutdatedHeader", true)
@@ -32049,7 +32213,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await refresh();
 
-		this.expectChange("isOutdated", [true, true, true])
+		this.expectChange("isOutdated", [true])
 			.expectChange("isOutdatedHeader", true)
 			.expectRequest("BusinessPartners(26)?$select=SalesAmount", {SalesAmount : "123"});
 
@@ -32057,10 +32221,10 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 			// code under test (JIRA: CPOUI5ODATAV4-3697)
 			oContext26.requestSideEffects(["SalesAmount"]),
 			this.waitForChanges(assert, "requestSideEffects (SalesAmount) for Id 26"
-				+ " -> subtotals get outdated as the amount of subtotals may have changed")
+				+ " -> only Country 'A' gets outdated as the subtotals' amount has changed")
 		]);
 
-		await refresh();
+		await refresh([undefined]);
 
 		this.expectChange("isOutdated", [true, true, true])
 			.expectChange("isOutdatedHeader", true)
@@ -32076,20 +32240,20 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await refresh();
 
-		this.expectChange("isOutdated", [true, true, true])
+		this.expectChange("isOutdated", [true,, true])
 			.expectChange("isOutdatedHeader", true)
 			.expectRequest("BusinessPartners(26)?$select=Country", {
-				Country : "Country by requestSideEffects"
+				Country : "C"
 			});
 
 		await Promise.all([
-			// code under test (JIRA: CPOUI5ODATAV4-3697)
+			// code under test (JIRA: CPOUI5ODATAV4-3697, CPOUI5ODATAV4-3761)
 			oContext26.requestSideEffects(["Country"]),
-			this.waitForChanges(assert, "requestSideEffects (Country) for Id 26"
-				+ " -> subtotals get outdated as a group level property may have changed")
+			this.waitForChanges(assert, "requestSideEffects (Country) for Id 26 -> only Countries"
+				+ " 'A' (old) and 'C' (new) get outdated as a group level property has changed")
 		]);
 
-		await refresh();
+		await refresh([undefined,, undefined]);
 
 		this.expectChange("isOutdated", [true, true, true])
 			.expectChange("isOutdatedHeader", true)
@@ -32105,9 +32269,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await refresh();
 
-		this.expectChange("isOutdated", [true, true, true])
-			.expectChange("isOutdatedHeader", true)
-			.expectRequest("BusinessPartners(26)?$select=CountryText", {
+		this.expectRequest("BusinessPartners(26)?$select=CountryText", {
 				CountryText : "CountryText by requestSideEffects"
 			});
 
@@ -32115,25 +32277,22 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 			// code under test (JIRA: CPOUI5ODATAV4-3697)
 			oContext26.requestSideEffects(["CountryText"]),
 			this.waitForChanges(assert, "requestSideEffects (CountryText) for Id 26"
-				+ " -> subtotals get outdated as an additional property of a group level may have"
-				+ " changed")
+				+ " -> no subtotals are outdated if only an additional property has changed")
 		]);
 
-		await refresh();
+		await refresh([]);
 
-		this.expectChange("isOutdated", [true, true, true])
-			.expectChange("isOutdatedHeader", true)
-			.expectRequest("PATCH BusinessPartners(26)", {
+		this.expectRequest("PATCH BusinessPartners(26)", {
 				payload : {CountryText : "A*"}
 			}, oDONT_CARE);
 
 		// code under test (JIRA: CPOUI5ODATAV4-3702)
 		oContext26.setProperty("CountryText", "A*");
 
-		await this.waitForChanges(assert, "setProperty (CountryText) for Id 26 -> subtotals get"
-			+ " outdated as an additional property of a group level has changed");
+		await this.waitForChanges(assert, "setProperty (CountryText) for Id 26"
+			+ "-> no subtotals are outdated if only an additional property has changed");
 
-		await refresh();
+		await refresh([]);
 
 		this.expectRequest("BusinessPartners(26)?$select=Name,Region,SalesNumber", {
 				Name : "Name by requestSideEffects",
@@ -33435,6 +33594,10 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	//
 	// ODataModel#delete and Context#delete treat subtotals equally (JIRA: CPOUI5ODATAV4-3752)
 	// A failed side-effects refresh preserves the outdated states (JIRA: CPOUI5ODATAV4-3763)
+	//
+	// If a relevant property changes and missing grouping values prevent identifying the affected
+	// groups, Context#requestSideEffects marks all subtotals and the header context as outdated.
+	// JIRA: CPOUI5ODATAV4-3761
 ["setProperty", "Context#delete", "ODataModel#delete"].forEach((sScenario) => {
 	const sTitle = "Data Aggregation: isOutdated with visual grouping, " + sScenario;
 
@@ -33454,7 +33617,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				}
 			}
 		}" threshold="0" visibleRowCount="5">
-	<Text text="{= %{@$ui5.context.isOutdated} }"/>
+	<Text id="isOutdated" text="{= %{@$ui5.context.isOutdated} }"/>
 	<Text text="{= %{@$ui5.node.isTotal} }"/>
 	<Text text="{= %{@$ui5.node.level} }"/>
 	<Text text="{Country}"/>
@@ -33475,6 +33638,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					{Country : "D", SalesNumber : 40}
 				]
 			})
+			.expectChange("isOutdated", [undefined, undefined, undefined, undefined, undefined])
 			.expectChange("isOutdatedHeader");
 
 		await this.createView(assert, sView, oModel);
@@ -33503,7 +33667,59 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		], 6);
 		const [, oContextA, oContextB] = oListBinding.getCurrentContexts();
 
-		this.expectRequest("BusinessPartners?$apply=filter(Country eq 'A')"
+		this.expectRequest("BusinessPartners(1)?$select=Id", {Id : 1});
+
+		const oBusinessPartner1 = oListBinding.getKeepAliveContext("/BusinessPartners(1)");
+
+		await Promise.all([
+			oBusinessPartner1.requestProperty("Id"),
+			this.waitForChanges(assert, "keep alive context with missing group level properties")
+		]);
+
+		this.expectRequest("BusinessPartners(1)?$select=Region", {Id : 1, Region : "b"})
+			.expectChange("isOutdated", [, true, true, true, true])
+			.expectChange("isOutdatedHeader", true);
+
+		await Promise.all([
+			// code under test (JIRA: CPOUI5ODATAV4-3761)
+			oBusinessPartner1.requestSideEffects(["Region"]),
+			this.waitForChanges(assert,
+				"requestSideEffects cannot identify affected groups so set all to outdated")
+		]);
+
+		await this.resetOutdated(assert, oListBinding);
+
+		this.expectRequest("BusinessPartners(1)?$select=Country", {Country : "B", Id : 1})
+			.expectChange("isOutdated", [, true, true, true, true])
+			.expectChange("isOutdatedHeader", true);
+
+		await Promise.all([
+			// code under test (JIRA: CPOUI5ODATAV4-3761)
+			oBusinessPartner1.requestSideEffects(["Country"]),
+			this.waitForChanges(assert,
+				"requestSideEffects cannot identify the old affected group so set all to outdated")
+		]);
+
+		await this.resetOutdated(assert, oListBinding);
+
+		const sGrandTotalURL = "#0 BusinessPartners?$apply=aggregate(SalesNumber)";
+		this.expectChange("isOutdated", [,, true])
+			.expectChange("isOutdatedHeader", true)
+			.expectRequest("#0 DELETE BusinessPartners(1)")
+			.expectRequest(sGrandTotalURL, {
+				value : [{SalesNumber : 150}]
+			})
+			.expectChange("isOutdated", [false]);
+
+		await Promise.all([
+			oBusinessPartner1.delete(undefined, /*bDoNotRequestCount*/true),
+			this.waitForChanges(assert, "cleanup")
+		]);
+
+		await this.resetOutdated(assert, oListBinding);
+
+		this.ignoreChanges("isOutdated", /*bAll*/true) // STOP listening ;-)
+			.expectRequest("BusinessPartners?$apply=filter(Country eq 'A')"
 				+ "/groupby((Region),aggregate(SalesNumber))"
 				+ "&$count=true&$skip=0&$top=5", {
 				"@odata.count" : "1",
@@ -33561,7 +33777,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 			"/BusinessPartners(Country='C')",
 			"/BusinessPartners(Country='D')"
 		], [ // isOutdated|isTotal|level|Country|Region|Id|SalesNumber
-			[undefined, true, 0, "", "", "", "150"],
+			[false, true, 0, "", "", "", "150"],
 			[undefined, true, 1, "A", "", "", "10"],
 			[undefined, true, 1, "B", "", "", "20"],
 			[undefined, true, 2, "B", "b", "", "20"],
@@ -33571,7 +33787,6 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		this.expectChange("isOutdatedHeader", true);
 
-		const sGrandTotalURL = "#0 BusinessPartners?$apply=aggregate(SalesNumber)";
 		let oScenarioPromise;
 		switch (sScenario) {
 			case "setProperty":

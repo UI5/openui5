@@ -11406,7 +11406,7 @@ sap.ui.define([
 							.withExactArgs(sinon.match.same(oCache.mChangeListeners), sPredicate,
 								sinon.match.same(oCache.aElements.$byPredicate[sPredicate]),
 								sinon.match.same(oFixture.aValues[i]), "~aUsedPaths~",
-								sinon.match.func);
+								sinon.match.func, false, "~fnOnChange~");
 					}
 					if (iReceivedLength > 0) { // expect a GET iff. there is s.th. to do
 						if (oFixture.aValues.length > 1) {
@@ -11453,7 +11453,8 @@ sap.ui.define([
 
 					// code under test
 					return oCache.requestSideEffects(oGroupLock, aPaths, aPredicates,
-							/*bSingle*/false, "~bWithMessages~", "~bSortSystemQueryOptions~")
+							/*bSingle*/false, "~bWithMessages~", "~bSortSystemQueryOptions~",
+							"~fnOnChange~")
 						.then(function () {
 							var oElement,
 								sKeys = "";
@@ -11664,11 +11665,11 @@ sap.ui.define([
 		oCache.aElements.$byPredicate["('a')"] = "~oOldElement~";
 		this.mock(_Helper).expects("updateSelected")
 			.withExactArgs(sinon.match.same(oCache.mChangeListeners), "('a')", "~oOldElement~",
-				"~oResult~", "~aUsedPaths~", sinon.match.func);
+				"~oResult~", "~aUsedPaths~", sinon.match.func, false, "~fnOnChange~");
 
 		// code under test
 		await oCache.requestSideEffects("~oGroupLock~", "~aPaths~", ["('a')", "n/a"],
-			/*bSingle*/true, "~bWithMessages~", "~bSortSystemQueryOptions~");
+			/*bSingle*/true, "~bWithMessages~", "~bSortSystemQueryOptions~", "~fnOnChange~");
 
 		sinon.assert.callOrder(oExtractMergeableQueryOptionsExpectation,
 			oBuildQueryStringExpectation);
@@ -11837,7 +11838,7 @@ sap.ui.define([
 				oHelperMock.expects("intersectQueryOptions")
 					.withExactArgs(sinon.match.same(mQueryOptions), sinon.match.same(aPaths),
 						sinon.match.same(that.oRequestor.getModelInterface().fetchMetadata),
-						"/TEAMS/Foo", "", undefined)
+						"/TEAMS/Foo", "", "~bWithMessages~")
 					.returns(mMergedQueryOptions);
 				that.mock(oCache).expects("keepOnlyGivenElements").exactly(bSingle ? 0 : 1)
 					.withExactArgs(["('c')"]).returns([oCache.aElements[2]]);
@@ -11853,7 +11854,8 @@ sap.ui.define([
 						sinon.match.same(mMergeableQueryOptions))
 					.returns(aUsedPaths);
 				that.mock(that.oRequestor).expects("buildQueryString")
-					.withExactArgs("/TEAMS/Foo", mExpectedQueryOptions, false, true, undefined)
+					.withExactArgs("/TEAMS/Foo", mExpectedQueryOptions, false, true,
+						"~bSortSystemQueryOptions~")
 					.returns("?bar");
 				that.oRequestorMock.expects("request")
 					.withExactArgs("GET",
@@ -11866,7 +11868,7 @@ sap.ui.define([
 				oHelperMock.expects("updateSelected")
 					.withExactArgs(sinon.match.same(oCache.mChangeListeners), "('c')",
 						sinon.match.same(oCache.aElements[2]), sinon.match.same(oNewValue),
-						sinon.match.same(aUsedPaths), sinon.match.func)
+						sinon.match.same(aUsedPaths), sinon.match.func, false, "~fnOnChange~")
 					.callsFake(function (_mChangeListeners, _sPath, _oTarget, _oSource, _aPaths,
 						fnCheckKeyPredicate) {
 							if (fnCheckKeyPredicate("('c')/" + oFixture.path)) {
@@ -11876,7 +11878,8 @@ sap.ui.define([
 
 				// code under test
 				return oCache
-					.requestSideEffects(oGroupLock, aPaths, ["('c')"], bSingle)
+					.requestSideEffects(oGroupLock, aPaths, ["('c')"], bSingle, "~bWithMessages~",
+						"~bSortSystemQueryOptions~", "~fnOnChange~")
 					.then(function () {
 						assert.notOk(oFixture.error);
 					}, function (oResult) {
@@ -12006,7 +12009,7 @@ sap.ui.define([
 			this.mock(_Helper).expects("intersectQueryOptions").withExactArgs(
 					sinon.match.same(mQueryOptions), sinon.match.same(aPaths),
 					sinon.match.same(this.oRequestor.getModelInterface().fetchMetadata),
-					"/TEAMS/Foo", "", undefined)
+					"/TEAMS/Foo", "", "~bWithMessages~")
 				.returns(mIntersectedQueryOptions);
 			this.mock(oCache).expects("keepOnlyGivenElements").exactly(bSingle ? 0 : 1)
 				.withExactArgs(["('c')"]).returns([oCache.aElements[0]]);
@@ -12022,7 +12025,8 @@ sap.ui.define([
 				.withExactArgs(sinon.match.same(aPaths), sinon.match.same(mMergeableQueryOptions))
 				.returns(aUsedPaths);
 			this.mock(this.oRequestor).expects("buildQueryString")
-				.withExactArgs("/TEAMS/Foo", mQueryOptionsForExtract, false, true, undefined)
+				.withExactArgs("/TEAMS/Foo", mQueryOptionsForExtract, false, true,
+					"~bSortSystemQueryOptions~")
 				.returns("?bar");
 			this.oRequestorMock.expects("request")
 				.withExactArgs("GET", bSingle ? "TEAMS('42')/Foo('c')?bar" : "TEAMS('42')/Foo?bar",
@@ -12051,7 +12055,7 @@ sap.ui.define([
 					sinon.match.same(oElement), sinon.match.same(oNewValue),
 					bSkip === undefined ? ["EMPLOYEE", "~another~", "~path~"]
 						: sinon.match.same(aUsedPaths),
-					sinon.match.func)
+					sinon.match.func, false, "~fnOnChange~")
 				.callThrough();
 			if (bSkip === true) {
 				oGetRelativePathExpectation
@@ -12066,7 +12070,8 @@ sap.ui.define([
 
 			// code under test
 			return oCache
-				.requestSideEffects(oGroupLock, aPaths, ["('c')"], bSingle)
+				.requestSideEffects(oGroupLock, aPaths, ["('c')"], bSingle, "~bWithMessages~",
+					"~bSortSystemQueryOptions~", "~fnOnChange~")
 				.then(function () {
 					if (bSkip === false) {
 						assert.deepEqual(oGetRelativePathExpectation.args, [["", "EMPLOYEE"]]);

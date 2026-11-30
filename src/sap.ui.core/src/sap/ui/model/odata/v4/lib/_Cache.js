@@ -1507,8 +1507,7 @@ sap.ui.define([
 		return this.fetchValue(_GroupLock.$cached, sPath).then(function (aElements) {
 			var sMessagesPath = bWithMessages && sPath === ""
 					&& that.oRequestor.getModelInterface().fetchMetadata(
-						that.sMetaPath + "/@com.sap.vocabularies.Common.v1.Messages/$Path"
-					).getResult(),
+						that.sMetaPath + `/${sMessagesAnnotation}/$Path`).getResult(),
 				mQueryOptions = that.getQueryOptions4Single(sPath),
 				sReadUrl;
 
@@ -3975,6 +3974,9 @@ sap.ui.define([
 	 *   Whether the "@com.sap.vocabularies.Common.v1.Messages" path is treated specially
 	 * @param {boolean} [bSortSystemQueryOptions]
 	 *   Whether system query options are sorted alphabetically and moved to the query string's end
+	 * @param {function(string):void} [fnOnChange]
+	 *   Callback for updated property paths, starting with the root element's key predicate; see
+	 *   {@link sap.ui.model.odata.v4.lib._Helper.updateSelected}
 	 * @returns {Promise<void>|sap.ui.base.SyncPromise<void>}
 	 *   A promise which is resolved without a defined result, or rejected with an error if loading
 	 *   of side effects fails
@@ -3985,7 +3987,7 @@ sap.ui.define([
 	 * @public
 	 */
 	_CollectionCache.prototype.requestSideEffects = function (oGroupLock, aPaths, aPredicates,
-			bSingle, bWithMessages, bSortSystemQueryOptions) {
+			bSingle, bWithMessages, bSortSystemQueryOptions, fnOnChange) {
 		var aElements,
 			mMergeableQueryOptions,
 			mQueryOptions,
@@ -4011,7 +4013,7 @@ sap.ui.define([
 					return !aPaths.some(function (sSideEffectPath) {
 						return _Helper.getRelativePath(sPath, sSideEffectPath) !== undefined;
 					});
-				});
+				}, /*bOkIfMissing*/false, fnOnChange);
 		}
 
 		this.checkSharedRequest();

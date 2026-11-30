@@ -1766,6 +1766,91 @@ sap.ui.define([
 	};
 
 	/**
+	 * Does load side effects for the given contexts of this binding and updates the outdated states
+	 * if needed.
+	 *
+	 * @param {string} sGroupId
+	 *   The group ID to be used for requesting side effects
+	 * @param {string[]} aPaths
+	 *   The "14.4.1.5 Expression edm:NavigationPropertyPath" or
+	 *   "14.4.1.6 Expression edm:PropertyPath" strings describing which properties need to be
+	 *   loaded because they may have changed due to side effects of a previous update
+	 * @param {boolean} bSingle
+	 *   Whether only the side effects for a single element are requested; no element is discarded
+	 *   by the cache in this case, but the "@com.sap.vocabularies.Common.v1.Messages" path is
+	 *   treated specially
+	 * @param {sap.ui.model.odata.v4.Context[]} aContexts
+	 *   The contexts of the root elements to request side effects for; must contain exactly one
+	 *   context if <code>bSingle</code> is set
+	 * @returns {Array<Promise<void>|sap.ui.base.SyncPromise<void>>|null}
+	 *   A list of promises which are resolved without a defined result, or rejected with an error
+	 *   if loading of side effects fails, or <code>null</code> if at least one predicate for the
+	 *   given contexts is missing
+	 *
+	 * @private
+	 */
+	ODataListBinding.prototype.doRequestSideEffects = function (sGroupId, aPaths, bSingle,
+			aContexts) {
+		const aPredicates = _Helper.getPredicates(aContexts);
+		if (!aPredicates) {
+			return null;
+		}
+		if (!this.oCache) {
+			return []; // can happen if invoked via absolute side effect
+		}
+
+		let fnOnChange;
+		let fnProcessChanges;
+		if (bSingle) {
+			const sMessagesPath = this.oModel.getMetaModel().getObject(
+				_Helper.getMetaPath(this.getResolvedPath())
+				+ "/@com.sap.vocabularies.Common.v1.Messages/$Path"
+			);
+			const oOld = aContexts[0].getObject();
+			// an array of side effects paths for changed properties
+			const aSideEffectsPaths = [];
+			/**
+			 * Listener for property changes found while processing the side effects response. All
+			 * changes that might be relevant for setting outdated states are recorded in
+			 * aSideEffectsPaths. Not relevant are changes for messages, "@odata.*" annotations, and
+			 * action advertisements.
+			 *
+			 * @param {string} sPath - The changed property path starting with the key predicate
+			 */
+			fnOnChange = (sPath) => {
+				const sMetaPath = _Helper.getMetaPath(sPath);
+				if (sPath.includes("/#") // action advertisement
+						|| sMetaPath.includes("@odata.")
+						|| sMessagesPath && _Helper.hasPathPrefix(sMetaPath, sMessagesPath)) {
+					return; // ignore as it doesn't affect outdated states
+				}
+
+				aSideEffectsPaths.push(sMetaPath);
+			};
+			/**
+			 * Processes all changes recorded in aSideEffectsPaths and calls #setOutdated for the
+			 * single entity.
+			 */
+			fnProcessChanges = () => {
+				if (aSideEffectsPaths.length) {
+					this.setOutdated("requestSideEffects", aSideEffectsPaths, false, aContexts[0],
+						oOld);
+				}
+			};
+		} else {
+			// not visible rows may be affected by the side effect, so mark all outdated based on
+			// the given paths; no need to collect changes
+			this.setOutdated("requestSideEffects", aPaths);
+		}
+
+		return [
+			this.oCache.requestSideEffects(this.lockGroup(sGroupId), aPaths, aPredicates, bSingle,
+				/*bWithMessages*/bSingle, /*bSortSystemQueryOptions*/undefined, fnOnChange)
+			.then(fnProcessChanges)
+		];
+	};
+
+	/**
 	 * Replaces the given old context with a new one for the given element and key predicate,
 	 * placing the new one at the same index and returning it. If a context for the given key
 	 * predicate already exists, it is reused. A newly created context will be kept alive if the old
@@ -1837,7 +1922,7 @@ sap.ui.define([
 		// must not be set, or the outdated flags have been set already while creating the entity;
 		// client-side annotation updates do not influence the outdated flags
 		if (!sPath.startsWith("($uid=") && !sPath.includes("/@$ui5.")) {
-			this.setOutdated("", [_Helper.getMetaPath(sPath)], oGroupLock === null);
+			this.setOutdated("setProperty", [_Helper.getMetaPath(sPath)], oGroupLock === null);
 		}
 	};
 
@@ -4892,7 +4977,6 @@ sap.ui.define([
 	ODataListBinding.prototype.requestSideEffects = function (sGroupId, aPaths, oContext,
 			bSkipKeptElements) {
 		var oModel = this.oModel,
-			aPredicates,
 			aPromises,
 			bRefresh = aPaths.includes(""),
 			bSingle = oContext && oContext !== this.oHeaderContext,
@@ -4946,14 +5030,9 @@ sap.ui.define([
 		}
 
 		if (!bRefresh) {
-			aPredicates
-				= _Helper.getPredicates(bSingle ? [oContext] : this.keepOnlyVisibleContexts());
-			if (aPredicates) {
-				that.setOutdated("", aPaths);
-				aPromises = this.oCache
-					? [this.oCache.requestSideEffects(this.lockGroup(sGroupId), aPaths, aPredicates,
-						bSingle, /*bWithMessages*/bSingle)]
-					: []; // can happen if invoked via absolute side effect
+			aPromises = this.doRequestSideEffects(sGroupId, aPaths, bSingle,
+				bSingle ? [oContext] : this.keepOnlyVisibleContexts());
+			if (aPromises) {
 				this.visitSideEffects(sGroupId, aPaths, bSingle ? oContext : undefined, aPromises);
 
 				return SyncPromise.all(aPromises.map(reportError)).then(function () {
@@ -5474,7 +5553,7 @@ sap.ui.define([
 	 * on the UI. This also marks the header context as outdated.
 	 *
 	 * Call this function before modifying the entity's cached data to identify the affected
-	 * subtotals, and before calling
+	 * subtotals. If applicable, call this function before calling
 	 * {@link sap.ui.model.odata.v4.lib._AggregationCache#readGrandTotal} to avoid an unnecessary
 	 * GET request for the grand total.
 	 *
@@ -5507,40 +5586,52 @@ sap.ui.define([
 	 *     <li> "refreshEntity": A single entity is refreshed. Subtotals are always marked as
 	 *       outdated. The grand total is marked as outdated if there are any filters. A manual
 	 *       refresh is needed if sorters or visual grouping are used.
-	 *     <li> "": Properties given in <code>aPaths</code> are updated or requested as a side
-	 *       effect. Subtotals are marked as outdated if the given properties contribute to
-	 *       subtotals, visual grouping, or are used for filtering. The grand total is marked
-	 *       as outdated if the given properties are used for filtering. A manual refresh is needed
-	 *       if the given properties are used for sorting.
+	 *     <li> "requestSideEffects": For a single entity, <code>aPaths</code> contains paths
+	 *       reported as changed by the cache. For a list, <code>aPaths</code> contains the
+	 *       requested side-effects paths. Uses the same rules as "setProperty".
+	 *     <li> "setProperty": Properties given in <code>aPaths</code> are updated. Subtotals are
+	 *       marked as outdated if the given properties contribute to subtotals, visual grouping, or
+	 *       are used for filtering. The grand total is marked as outdated if the given properties
+	 *       are used for filtering. A manual refresh is needed if the given properties are used for
+	 *       sorting.
 	 *   </ul>
 	 * @param {string[]} [aPaths]
 	 *   An optional array of "14.4.1.5 Expression edm:NavigationPropertyPath" or
 	 *   "14.4.1.6 Expression edm:PropertyPath" strings describing which properties may have changed
 	 *   due to an update or side effects of a previous update, see
 	 *   {@link sap.ui.model.odata.v4.Context#requestSideEffects}; must be given only if
-	 *   <code>sUseCase</code> is the empty string; must not contain an empty path
+	 *   <code>sUseCase</code> is "requestSideEffects" or "setProperty"; must not contain an empty
+	 *   path
 	 * @param {boolean} [bNoRequest]
 	 *   Whether the properties given in <code>aPaths</code> are updated without sending a PATCH
 	 *   request to the server; if <code>true</code>, <code>aPaths</code> is mandatory
 	 * @param {sap.ui.model.odata.v4.Context} [oContext]
-	 *   The affected context; supported only for use cases "delete" and
-	 *   "deleteWithoutGrandTotalUpdate"
+	 *   The affected context; supported for "delete", "deleteWithoutGrandTotalUpdate", and
+	 *   "requestSideEffects"
+	 * @param {object} [oOld]
+	 *   An object with the old group level property values before the update; only supported for
+	 *   "requestSideEffects" use case
 	 * @throws {Error}
 	 *   If <code>sUseCase</code> is unknown, <code>aPaths</code> is not supported by the given use
 	 *   case or contains <code>""</code>, <code>oContext</code> is provided for a use case other
-	 *   than "delete" or "deleteWithoutGrandTotalUpdate", or if <code>bNoRequest</code> is set
-	 *   and the header context would be marked as outdated or a property affected by the given
-	 *   paths contributes to the grand total
+	 *   than "delete", "deleteWithoutGrandTotalUpdate" or "requestSideEffects", or if
+	 *   <code>oOld</code> is provided for a use case other than "requestSideEffects", or if
+	 *   <code>bNoRequest</code> is set and the header context would be marked as outdated or a
+	 *   property affected by the given paths contributes to the grand total
 	 *
 	 * @private
 	 */
-	ODataListBinding.prototype.setOutdated = function (sUseCase, aPaths, bNoRequest, oContext) {
+	ODataListBinding.prototype.setOutdated = function (sUseCase, aPaths, bNoRequest, oContext,
+			oOld) {
 		if (_Helper.isDataAggregation(this.mParameters)) {
-			if (sUseCase && aPaths) {
+			if (sUseCase !== "setProperty" && sUseCase !== "requestSideEffects" && aPaths) {
 				throw new Error(`Use case '${sUseCase}' does not support paths`);
 			}
-			if (oContext && !sUseCase.startsWith("delete")) {
+			if (oContext && !sUseCase.startsWith("delete") && sUseCase !== "requestSideEffects") {
 				throw new Error(`Use case '${sUseCase}' does not support a context`);
+			}
+			if (oOld && !sUseCase.startsWith("requestSideEffects")) {
+				throw new Error(`Use case '${sUseCase}' does not support an old instance`);
 			}
 			if (aPaths?.includes("")) { // Note: "" means refresh => MUST not become outdated
 				throw new Error("Unsupported empty navigation property path");
@@ -5577,7 +5668,8 @@ sap.ui.define([
 					bHeaderContextOutdated = bGrandTotalOutdated || bVisualGrouping
 						|| this.isSortedBy();
 					break;
-				case "":
+				case "requestSideEffects":
+				case "setProperty":
 					bGrandTotalOutdated = bHasSearchOrCustomQueryOptions
 						|| this.isFilteredBy(aPaths);
 					bSubtotalsOutdated = bGrandTotalOutdated
@@ -5605,7 +5697,7 @@ sap.ui.define([
 				if (bSubtotalsOutdated) {
 					this.oCache.setSubtotalsOutdated?.(oContext
 						&& _Helper.getRelativePath(oContext.getPath(),
-							this.oHeaderContext.getPath()));
+							this.oHeaderContext.getPath()), oOld);
 				}
 			}
 		}

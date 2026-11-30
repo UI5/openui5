@@ -5528,6 +5528,39 @@ sap.ui.define([
 	oOutdatedSubtotals : undefined,
 	bExpectedAllSubtotalsOutdated : false, // unchanged
 	oExpectedOutdatedSubtotals : new Set(["(foo=0)", "(foo=0,bar=1)", "(foo=0,bar=1,baz=2)"])
+}, {
+	sTitle : "mark ancestors of both current and old entity outdated",
+	bAllSubtotalsOutdated : false,
+	aGroupLevels : ["foo", "bar", "baz"],
+	aGroupProperties : ["foo=0", "bar=1", "baz=2"],
+	oOld : "~oOld~",
+	aOldGroupProperties : ["foo=0", "bar=3", "baz=4"],
+	oOutdatedSubtotals : undefined,
+	bExpectedAllSubtotalsOutdated : false, // unchanged
+	oExpectedOutdatedSubtotals : new Set([
+		"(foo=0)", "(foo=0,bar=1)", "(foo=0,bar=1,baz=2)",
+		"(foo=0,bar=3)", "(foo=0,bar=3,baz=4)"
+	])
+}, {
+	sTitle : "old key predicate parts cannot be determined -> fall back to all subtotals outdated",
+	bAllSubtotalsOutdated : false,
+	aGroupLevels : ["foo"],
+	aGroupProperties : ["foo=0"],
+	oOld : "~oOld~",
+	aOldGroupProperties : undefined,
+	oOutdatedSubtotals : new Set(["already", "outdated"]),
+	bExpectedAllSubtotalsOutdated : true,
+	oExpectedOutdatedSubtotals : new Set(["already", "outdated", "(foo=0)"])
+}, {
+	sTitle : "current key predicate parts cannot be determined -> still process old entity",
+	bAllSubtotalsOutdated : false,
+	aGroupLevels : ["foo"],
+	aGroupProperties : undefined,
+	oOld : "~oOld~",
+	aOldGroupProperties : ["foo=1"],
+	oOutdatedSubtotals : undefined,
+	bExpectedAllSubtotalsOutdated : true,
+	oExpectedOutdatedSubtotals : new Set(["(foo=1)"])
 }].forEach((oFixture) => {
 	QUnit.test("setSubtotalsOutdated: with predicate, " + oFixture.sTitle, function (assert) {
 		const oCache = _AggregationCache.create(this.oRequestor, "Foo", "", {},
@@ -5538,13 +5571,19 @@ sap.ui.define([
 		oCache.bAllSubtotalsOutdated = oFixture.bAllSubtotalsOutdated;
 		oCache.oOutdatedSubtotals = oFixture.oOutdatedSubtotals;
 		const oCacheMock = this.mock(oCache);
-		oCacheMock.expects("getTypes").exactly("aGroupProperties" in oFixture ? 1 : 0)
+		oCacheMock.expects("getTypes")
+			.exactly(("aGroupProperties" in oFixture ? 1 : 0) + (oFixture.oOld ? 1 : 0))
 			.withExactArgs().returns("~mTypes~");
-		this.mock(_Helper).expects("getKeyPredicateParts")
+		const oHelperMock = this.mock(_Helper);
+		oHelperMock.expects("getKeyPredicateParts")
 			.exactly("aGroupProperties" in oFixture ? 1 : 0)
 			.withExactArgs("~oEntity~", oCache.sMetaPath, "~mTypes~",
 				sinon.match.same(oFixture.aGroupLevels), true)
 			.returns(oFixture.aGroupProperties);
+		oHelperMock.expects("getKeyPredicateParts").exactly(oFixture.oOld ? 1 : 0)
+			.withExactArgs(oFixture.oOld, oCache.sMetaPath, "~mTypes~",
+				sinon.match.same(oFixture.aGroupLevels), true)
+			.returns(oFixture.aOldGroupProperties);
 		oCacheMock.expects("updateSubtotalsOutdatedAnnotation").withExactArgs("~oElement0~")
 			.callsFake(() => {
 				assert.strictEqual(oCache.bAllSubtotalsOutdated,
@@ -5560,7 +5599,7 @@ sap.ui.define([
 		oCacheMock.expects("updateSubtotalsOutdatedAnnotation").withExactArgs("~oElement2~");
 
 		// code under test
-		oCache.setSubtotalsOutdated("~predicate~");
+		oCache.setSubtotalsOutdated("~predicate~", oFixture.oOld);
 	});
 });
 
@@ -5787,7 +5826,7 @@ sap.ui.define([
 		const oCache = _AggregationCache.create(this.oRequestor, "~", "", {}, oAggregation);
 		this.mock(oCache.oFirstLevel).expects("requestSideEffects").on(oCache)
 			.withExactArgs("~oGroupLock~", "~aPaths~", "~aPredicates~", "~bSingle~",
-				"~bWithMessages~", /*bSortSystemQueryOptions*/!bRecursiveHierarchy)
+				"~bWithMessages~", /*bSortSystemQueryOptions*/!bRecursiveHierarchy, "~fnOnChange~")
 			.returns("promise0");
 		this.mock(_AggregationHelper).expects("isUsedForGrandTotal")
 			.withExactArgs("~aPaths~", sinon.match.same(oCache.oAggregation.aggregate))
@@ -5802,7 +5841,7 @@ sap.ui.define([
 		assert.strictEqual(
 			// code under test
 			oCache.requestSideEffects("~oGroupLock~", "~aPaths~", "~aPredicates~", "~bSingle~",
-				"~bWithMessages~", /*bSortSystemQueryOptions*/false),
+				"~bWithMessages~", /*bSortSystemQueryOptions*/false, "~fnOnChange~"),
 			"~result~", "without a defined result");
 	});
 	});
