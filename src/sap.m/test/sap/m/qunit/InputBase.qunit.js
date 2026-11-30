@@ -2503,4 +2503,69 @@ sap.ui.define([
 		assert.strictEqual(this.oInput.getValue(), "Model Value",
 			"The user input should be overwritten by the model, when _bPreferUserInteraction is set to false");
 	});
+
+	QUnit.module("Busy state value update", {
+		beforeEach: async function () {
+			this.oInput = new InputBase({
+				busyIndicatorDelay: 0
+			});
+			this.oModel = new JSONModel({ value: "" });
+			this.oInput.bindProperty("value", { path: "/value" });
+			this.oInput.setModel(this.oModel);
+			this.oInput.placeAt("content");
+			await nextUIUpdate();
+		},
+		afterEach: function () {
+			this.oInput.destroy();
+			this.oModel.destroy();
+		}
+	});
+
+	QUnit.test("model update while busy does not lose the value", async function(assert) {
+		// arrange
+		this.oInput.setBusy(true);
+		await nextUIUpdate();
+
+		// act - model update while control is busy (simulates two-way binding update)
+		this.oModel.setProperty("/value", "Hello");
+		await nextUIUpdate();
+
+		// assert - value must be reflected in property and DOM despite being busy
+		assert.strictEqual(this.oInput.getValue(), "Hello",
+			"Value property is updated while control is busy");
+		assert.strictEqual(this.oInput.getDomRef("inner").value, "Hello",
+			"DOM input value is updated while control is busy");
+
+		// act - release busy
+		this.oInput.setBusy(false);
+		await nextUIUpdate();
+
+		// assert - value persists after busy is released
+		assert.strictEqual(this.oInput.getValue(), "Hello",
+			"Value property is preserved after setBusy(false)");
+		assert.strictEqual(this.oInput.getDomRef("inner").value, "Hello",
+			"DOM input value is preserved after setBusy(false)");
+	});
+
+	QUnit.test("onChange after busy release does not reset model to empty", async function(assert) {
+		// arrange
+		this.oInput.setBusy(true);
+		await nextUIUpdate();
+
+		// act - model update while busy
+		this.oModel.setProperty("/value", "Hello");
+		await nextUIUpdate();
+
+		this.oInput.setBusy(false);
+		await nextUIUpdate();
+
+		// act - simulate onChange (focus + blur cycle reads DOM value and writes to model)
+		this.oInput.getDomRef("inner").focus();
+		this.oInput.getDomRef("inner").blur();
+		this.oInput.onChange();
+
+		// assert - model retains the value set while busy, not empty string
+		assert.strictEqual(this.oModel.getProperty("/value"), "Hello",
+			"Model retains updated value after onChange following busy release");
+	});
 });

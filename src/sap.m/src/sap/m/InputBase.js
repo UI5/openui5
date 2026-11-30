@@ -940,7 +940,7 @@ function(
 	 * @protected
 	 */
 	InputBase.prototype.updateDomValue = function(sValue) {
-		var oInnerDomRef = this.getFocusDomRef();
+		var oInnerDomRef = this.getDomRef("inner") || this.getFocusDomRef();
 
 
 		if (!this.isActive()) {
@@ -1067,7 +1067,7 @@ function(
 	 * @private
 	 */
 	InputBase.prototype.handleInputValueConcurrency = function(sValue) {
-		var oInnerDomRef = this.getFocusDomRef(),
+		var oInnerDomRef = this.getDomRef("inner") || this.getFocusDomRef(),
 			sInputDOMValue = oInnerDomRef && this._getInputValue(),
 			sInputPropertyValue = this.getProperty("value"),
 			bInputFocused = document.activeElement === oInnerDomRef,
