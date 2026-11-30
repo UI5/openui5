@@ -312,8 +312,8 @@ sap.ui.define([
 			let aContent = oGrid.getContent();
 			assert.equal(aContent.length, 11, "two rows with one field created - Grid contains 11 controls");
 
-			assert.equal(oDefineConditionPanel.getInitialFocusedControl(), aContent[0], "First Operator-Field is initial focus control");
-			assert.equal(oDefineConditionPanel.getFocusControlAfterTokenRemoval(), aContent[2], "First Field is initial focus control for TokenDelete");
+			assert.equal(oDefineConditionPanel.getInitialFocusedControl(), aContent[0].getContent()[1], "First Operator-Field is initial focus control");
+			assert.equal(oDefineConditionPanel.getFocusControlAfterTokenRemoval(), aContent[2].getContent()[1], "First Field is initial focus control for TokenDelete");
 
 			const oAddBtn = Element.getElementById("DCP1--addBtn");
 			const oGridData = oAddBtn.getLayoutData();
@@ -409,18 +409,24 @@ sap.ui.define([
 
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const oVL = aContent[2];
+			const [oLabel, oField] = oVL.getContent();
 
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
+			assert.ok(oVL.isA("sap.ui.layout.VerticalLayout"), "Content control is VerticalLayout");
+			assert.ok(oLabel?.isA("sap.m.Label"), "Label for Field created");
+			assert.equal(oLabel?.getText(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Text of Label");
+			assert.equal(oLabel?.getLabelFor(), oField?.getId(), "Label points to Field");
 			assert.ok(oField?.isA("sap.ui.mdc.Field"), "Field is mdc Field");
+			assert.equal(oField?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Label of Field");
 			aContent = oField?.getAggregation("_content");
 			const oControl = aContent?.length > 0 && aContent[0];
 			assert.ok(oControl.isA("sap.ui.mdc.field.FieldInput"), "Field uses Input");
-			assert.equal(oField.getValue(), "Andreas", "Value of Field");
-			assert.equal(oField.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Placeholder of Field");
+			assert.equal(oField?.getValue(), "Andreas", "Value of Field");
+			assert.equal(oField?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field");
 
-			jQuery(oField.getFocusDomRef()).val("foo");
-			qutils.triggerKeydown(oField.getFocusDomRef().id, KeyCodes.ENTER, false, false, false);
+			jQuery(oField?.getFocusDomRef()).val("foo");
+			qutils.triggerKeydown(oField?.getFocusDomRef().id, KeyCodes.ENTER, false, false, false);
 			await nextUIUpdate();
 
 			assert.equal(_getModelConditions().length, 1, "1 conditions should exist");
@@ -454,14 +460,26 @@ sap.ui.define([
 
 							const oGrid = Element.getElementById("DCP1--conditions");
 							const aContent = oGrid.getContent();
-							const oField1 = aContent[2];
-							const oField2 = aContent[3];
+							const oVL1 = aContent[2];
+							const [oLabel1, oField1] = oVL1.getContent();
+							const oVL2 = aContent[3];
+							const [oLabel2, oField2] = oVL2.getContent();
 
 							assert.equal(aContent.length, 7, "One row with two fields created - Grid contains 7 controls");
+							assert.ok(oVL1.isA("sap.ui.layout.VerticalLayout"), "Content control1 is VerticalLayout");
+							assert.ok(oLabel1?.isA("sap.m.Label"), "Label for Field1 created");
+							assert.equal(oLabel1?.getText(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_FROM"), "Text of Label1");
+							assert.equal(oLabel1?.getLabelFor(), oField1?.getId(), "Label1 points to Field1");
 							assert.ok(oField1?.isA("sap.ui.mdc.Field"), "Field1 is mdc Field");
+							assert.equal(oField1?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_FROM"), "Label of Field1");
+							assert.ok(oVL2.isA("sap.ui.layout.VerticalLayout"), "Content control2 is VerticalLayout");
+							assert.ok(oLabel2?.isA("sap.m.Label"), "Label for Field2 created");
+							assert.equal(oLabel2?.getText(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_TO"), "Text of Label2");
+							assert.equal(oLabel2?.getLabelFor(), oField2?.getId(), "Label2 points to Field2");
 							assert.ok(oField2?.isA("sap.ui.mdc.Field"), "Field2 is mdc Field");
-							assert.equal(oField1?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_FROM"), "Placeholder of Field1");
-							assert.equal(oField2?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_TO"), "Placeholder of Field2");
+							assert.equal(oField2?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_TO"), "Label of Field2");
+							assert.equal(oField1?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field1");
+							assert.equal(oField2?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field2");
 							assert.equal(oField1?.getValue(), "Andreas", "Field1 value not changed");
 							assert.equal(oField2?.getValue(), null, "Field2 value is empty");
 							fnDone();
@@ -497,11 +515,17 @@ sap.ui.define([
 
 							const oGrid = Element.getElementById("DCP1--conditions");
 							const aContent = oGrid.getContent();
-							const oField1 = aContent[2];
+							const oVL1 = aContent[2];
+							const [oLabel1, oField1] = oVL1.getContent();
 
 							assert.equal(aContent.length, 6, "One row with one fields created - Grid contains 6controls");
+							assert.ok(oVL1.isA("sap.ui.layout.VerticalLayout"), "Content control1 is VerticalLayout");
+							assert.ok(oLabel1?.isA("sap.m.Label"), "Label for Field1 created");
+							assert.equal(oLabel1?.getText(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Text of Label1");
+							assert.equal(oLabel1?.getLabelFor(), oField1?.getId(), "Label points to Field1");
 							assert.ok(oField1?.isA("sap.ui.mdc.Field"), "Field1 is mdc Field");
-							assert.equal(oField1?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Placeholder of Field1");
+							assert.equal(oField1?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Label of Field1");
+							assert.equal(oField1?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field1");
 							assert.equal(oField1?.getValue(), "A", "Field1 value not changed");
 
 							fnDone();
@@ -574,11 +598,15 @@ sap.ui.define([
 
 							const oGrid = Element.getElementById("DCP1--conditions");
 							let aContent = oGrid.getContent();
-							let oField1 = aContent[2];
-							let oField2 = aContent[3];
+							let oVL1 = aContent[2];
+							let [oLabel1, oField1] = oVL1.getContent();
+							let oVL2 = aContent[3];
+							let [oLabel2, oField2] = oVL2.getContent();
 
 							assert.equal(aContent.length, 7, "One row with two fields created - Grid contains 7 controls");
+							assert.ok(oLabel1?.isA("sap.m.Label"), "Label for Field1 created");
 							assert.ok(oField1?.isA("sap.ui.mdc.Field"), "Field1 is mdc Field");
+							assert.ok(oLabel2?.isA("sap.m.Label"), "Label for Field2 created");
 							assert.ok(oField2?.isA("sap.ui.mdc.Field"), "Field2 is mdc Field");
 							assert.equal(oField1?.getEditMode(), FieldEditMode.ReadOnly, "Field1 is readonly");
 							assert.equal(oField2?.getEditMode(), FieldEditMode.ReadOnly, "Field2 is readonly");
@@ -597,8 +625,10 @@ sap.ui.define([
 											assert.deepEqual(aConditions[0].values, ["A", "Z"], "Values set on condition");
 
 											aContent = oGrid.getContent();
-											oField1 = aContent[2];
-											oField2 = aContent[3];
+											oVL1 = aContent[2];
+											[oLabel1, oField1] = oVL1.getContent();
+											oVL2 = aContent[3];
+											[oLabel2, oField2] = oVL2.getContent();
 
 											assert.equal(aContent.length, 7, "One row with two fields created - Grid contains 7 controls");
 											assert.ok(oField1?.isA("sap.ui.mdc.Field"), "Field1 is mdc Field");
@@ -635,10 +665,20 @@ sap.ui.define([
 
 			const oGrid = Element.getElementById("DCP1--conditions");
 			const aContent = oGrid.getContent();
-			const oOperatorField = aContent[0];
-			const oField1 = aContent[2];
-			const oField2 = aContent[3];
+			const oVL0 = aContent[0];
+			const [oOperatorLabel, oOperatorField] = oVL0.getContent();
+			const oVL1 = aContent[2];
+			const [, oField1] = oVL1.getContent();
+			const oVL2 = aContent[3];
+			const [, oField2] = oVL2.getContent();
 			const oButton = aContent[4];
+
+			assert.ok(oVL0.isA("sap.ui.layout.VerticalLayout"), "Content control0 is VerticalLayout");
+			assert.ok(oOperatorLabel?.isA("sap.m.Label"), "Label for Operator created");
+			assert.ok(oOperatorField?.isA("sap.ui.mdc.Field"), "Operator Field is mdc Field");
+			assert.equal(oOperatorLabel?.getText(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_CONDITION_LABEL"), "Text of Operator-Label");
+			assert.equal(oOperatorLabel?.getLabelFor(), oOperatorField?.getId(), "Label points to Operator-Field");
+			assert.equal(oOperatorField?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_CONDITION_LABEL"), "Label of Operator-Field");
 
 			oField1.focus();
 			setTimeout(async () => { // for FieldGroup delay
@@ -722,11 +762,11 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			const aContent = oGrid.getContent();
-			const oField1 = aContent[2];
-			const oField2 = aContent[3];
+			const [, oField1] = aContent[2].getContent();
+			const [, oField2] = aContent[3].getContent();
 			const oButton = aContent[4];
-			const oField3 = aContent[8];
-			const oField4 = aContent[9];
+			const [, oField3] = aContent[8].getContent();
+			const [, oField4] = aContent[9].getContent();
 			const oButton2 = aContent[10];
 
 			oField1.focus();
@@ -900,7 +940,7 @@ sap.ui.define([
 				longText: "Longtext",
 				valueTypes: [OperatorValueType.Self],
 				createControl(oType, sPath, index, sId) {
-					return new Button({text: {path: sPath, type: oType}});
+					return new Button(sId, {text: {path: sPath, type: oType}});
 				}
 			});
 
@@ -938,13 +978,13 @@ sap.ui.define([
 		setTimeout(() => { // to wait for rendering
 			const oGrid = Element.getElementById("DCP1--conditions");
 			const aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			assert.ok(oField?.isA("sap.m.Button"), "Field is sap.m.Button");
 			assert.equal(oField?.getText(), "Test", "Value of FIeld");
 
-			const oOperatorField = aContent[0];
+			const [,oOperatorField] = aContent[0].getContent();
 			const oVH = Element.getElementById(oOperatorField.getValueHelp());
 			const oPopover = oVH.getTypeahead();
 			const oFL = oPopover.getContent()[0];
@@ -973,12 +1013,12 @@ sap.ui.define([
 		setTimeout(() => { // to wait for rendering
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oOperatorField = aContent[0]; // operator
+			const [, oOperatorField] = aContent[0].getContent(); // operator
 			const oVH = Element.getElementById(oOperatorField.getValueHelp());
 			const oPopover = oVH.getTypeahead();
 			const oFL = oPopover.getContent()[0];
 			const aItems = oFL.getItems();
-			let oField = aContent[2];
+			let [, oField] = aContent[2].getContent();
 			let aConditions = oDefineConditionPanel.getConditions();
 
 			// check for default operator
@@ -1005,12 +1045,12 @@ sap.ui.define([
 				assert.deepEqual(aConditions[0].values, [null, null], "Values set on condition");
 
 				aContent = oGrid.getContent();
-				oField = aContent[2];
+				[, oField] = aContent[2].getContent();
 
 				assert.equal(aContent.length, 7, "One row with one fields created - Grid contains 7 controls");
 				assert.ok(oField?.isA("sap.ui.mdc.Field"), "Field is mdc Field");
 				assert.deepEqual(oField?.getValue?.(), null, "Field value");
-				oField = aContent[3];
+				[, oField] = aContent[3].getContent();
 				assert.ok(oField?.isA("sap.ui.mdc.Field"), "Field is mdc Field2");
 				assert.deepEqual(oField?.getValue?.(), null, "Field2 value");
 
@@ -1025,7 +1065,7 @@ sap.ui.define([
 					assert.deepEqual(aConditions[0].values, [null], "Values set on condition");
 
 					aContent = oGrid.getContent();
-					oField = aContent[2];
+					[, oField] = aContent[2].getContent();
 
 					assert.equal(aContent.length, 6, "One row with one fields created - Grid contains 6 controls");
 					assert.ok(oField?.isA("sap.m.Button"), "Field is sap.m.Button");
@@ -1075,7 +1115,7 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
@@ -1100,7 +1140,7 @@ sap.ui.define([
 		setTimeout(() => { // to wait for retemplating
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
@@ -1127,7 +1167,7 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
@@ -1152,7 +1192,7 @@ sap.ui.define([
 		setTimeout(() => { // to wait for retemplating
 			const oGrid = Element.getElementById("DCP1--conditions");
 			const aContent = oGrid.getContent();
-			const oOperatorField = aContent[0];
+			const [, oOperatorField] = aContent[0].getContent();
 			assert.equal(aContent.length, 5, "One row with no field created - Grid contains 5 controls");
 			assert.equal(oOperatorField.getValue(), OperatorName.Empty, "Operator - value");
 
@@ -1182,8 +1222,8 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField1 = aContent[2];
-			const oField2 = aContent[3];
+			const [oLabel1, oField1] = aContent[2].getContent();
+			const [oLabel2, oField2] = aContent[3].getContent();
 
 			assert.equal(aContent.length, 7, "One row with two fields created - Grid contains 7 controls");
 			aContent = oField1.getAggregation("_content");
@@ -1194,7 +1234,10 @@ sap.ui.define([
 			assert.ok(oType instanceof IntegerType, "Type of Field1 binding");
 			assert.equal(typeof oField1.getValue(), "number", "Value of Field1 is Number");
 			assert.equal(oField1.getValue(), 11, "Field1 Value");
-			assert.equal(oField1.getPlaceholder(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_MONTH.label"), "Placeholder of Field1");
+			assert.equal(oField1.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field1");
+			assert.equal(oField1.getLabel(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_MONTH.label"), "Label of Field1");
+			assert.equal(oLabel1.getText(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_MONTH.label"), "Text of Label for Field1");
+			assert.equal(oLabel1.getLabelFor(), oField1?.getId(), "Label1 points to Field1");
 
 			aContent = oField2.getAggregation("_content");
 			oControl = aContent?.length > 0 && aContent[0];
@@ -1204,7 +1247,10 @@ sap.ui.define([
 			assert.ok(oType instanceof IntegerType, "Type of Field2 binding");
 			assert.equal(typeof oField2.getValue(), "number", "Value of Field2 is Number");
 			assert.equal(oField2.getValue(), 2024, "Field2 Value");
-			assert.equal(oField2.getPlaceholder(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_YEAR.label"), "Placeholder of Field2");
+			assert.equal(oField2.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field2");
+			assert.equal(oField2.getLabel(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_YEAR.label"), "Label of Field2");
+			assert.equal(oLabel2.getText(), oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_YEAR.label"), "Text of Label for Field2");
+			assert.equal(oLabel2.getLabelFor(), oField2?.getId(), "Label2 points to Field2");
 			fnDone();
 		}, 0);
 
@@ -1220,14 +1266,14 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oOperatorField = aContent[0];
+			const [, oOperatorField] = aContent[0].getContent();
 			oOperatorField.setValue(OperatorName.TODAY);
 			oOperatorField.fireChange({value: OperatorName.TODAY, valid: true, promise: Promise.resolve(OperatorName.TODAY)}); // fake item select
 
 			setTimeout(async () => { // as model update is async
 				await nextUIUpdate();
 				aContent = oGrid.getContent();
-				let oField = aContent[2];
+				let [, oField] = aContent[2].getContent();
 				assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 				aContent = oField?.getAggregation("_content");
 				let oControl = aContent?.length > 0 && aContent[0];
@@ -1245,7 +1291,7 @@ sap.ui.define([
 					setTimeout(async () => { // as change event is async
 						await nextUIUpdate();
 						aContent = oGrid.getContent();
-						oField = aContent[2];
+						[, oField] = aContent[2].getContent();
 						assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 						aContent = oField?.getAggregation("_content");
 						oControl = aContent?.length > 0 && aContent[0];
@@ -1265,7 +1311,7 @@ sap.ui.define([
 								setTimeout(async () => { // as change event is async
 									await nextUIUpdate();
 									aContent = oGrid.getContent();
-									oField = aContent[2];
+									[, oField] = aContent[2].getContent();
 									assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 									aContent = oField?.getAggregation("_content");
 									oControl = aContent?.length > 0 && aContent[0];
@@ -1282,7 +1328,7 @@ sap.ui.define([
 										setTimeout(async () => { // as change event is async
 											await nextUIUpdate();
 											aContent = oGrid.getContent();
-											oField = aContent[2];
+											[, oField] = aContent[2].getContent();
 											assert.equal(aContent.length, 7, "One row with two field created - Grid contains 7 controls");
 											aContent = oField?.getAggregation("_content");
 											oControl = aContent?.length > 0 && aContent[0];
@@ -1294,7 +1340,7 @@ sap.ui.define([
 											oControl.fireChange({value: "6"}); //fake input
 
 											aContent = oGrid.getContent();
-											oField = aContent[3];
+											[, oField] = aContent[3].getContent();
 											aContent = oField?.getAggregation("_content");
 											oControl = aContent?.length > 0 && aContent[0];
 											assert.ok(oControl.isA("sap.ui.mdc.field.FieldInput"), "second Field uses Input");
@@ -1312,7 +1358,7 @@ sap.ui.define([
 													setTimeout(async () => { // as change event is async
 														await nextUIUpdate();
 														aContent = oGrid.getContent();
-														oField = aContent[2];
+														[, oField] = aContent[2].getContent();
 														assert.equal(aContent.length, 7, "One row with two field created - Grid contains 7 controls");
 														aContent = oField?.getAggregation("_content");
 														oControl = aContent?.length > 0 && aContent[0];
@@ -1322,7 +1368,7 @@ sap.ui.define([
 														assert.notOk(oField.getValue(), "no Value");
 
 														aContent = oGrid.getContent();
-														oField = aContent[3];
+														[, oField] = aContent[3].getContent();
 														aContent = oField?.getAggregation("_content");
 														oControl = aContent?.length > 0 && aContent[0];
 														assert.ok(oControl.isA("sap.m.DatePicker"), "second Field uses DatePicker");
@@ -1364,7 +1410,7 @@ sap.ui.define([
 				await nextUIUpdate();
 				const oGrid = Element.getElementById("DCP1--conditions");
 				let aContent = oGrid.getContent();
-				const oField = aContent[2];
+				const [, oField] = aContent[2].getContent();
 
 				assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 				aContent = oField.getAggregation("_content");
@@ -1392,7 +1438,7 @@ sap.ui.define([
 			setTimeout(() => { // to wait for renderng
 				const oGrid = Element.getElementById("DCP1--conditions");
 				let aContent = oGrid.getContent();
-				const oField = aContent[2];
+				const [, oField] = aContent[2].getContent();
 				assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 				aContent = oField.getAggregation("_content");
 				const oControl = aContent?.length > 0 && aContent[0];
@@ -1417,7 +1463,7 @@ sap.ui.define([
 		setTimeout(() => { // to wait for retemplating
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+				const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
 			const oControl = aContent?.length > 0 && aContent[0];
@@ -1441,7 +1487,7 @@ sap.ui.define([
 			const oGrid = Element.getElementById("DCP1--conditions");
 
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
 			const oControl = aContent?.length > 0 && aContent[0];
@@ -1474,7 +1520,7 @@ sap.ui.define([
 		setTimeout(() => { // to wait for retemplating
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
 			const oControl = aContent?.length > 0 && aContent[0];
@@ -1509,7 +1555,7 @@ sap.ui.define([
 		setTimeout(() => { // to wait for retemplating
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "One row with one field created - Grid contains 6 controls");
 			aContent = oField.getAggregation("_content");
 			const oControl = aContent?.length > 0 && aContent[0];
@@ -1547,11 +1593,12 @@ sap.ui.define([
 
 							const oGrid = Element.getElementById("DCP1--conditions");
 							const aContent = oGrid.getContent();
-							const oField = aContent[2];
+							const [, oField] = aContent[2].getContent();
 
 							assert.equal(aContent.length, 6, "One row with two fields created - Grid contains 6 controls");
 							assert.ok(oField?.isA("sap.ui.mdc.Field"), "Field is mdc Field");
-							assert.equal(oField?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Placeholder of Field");
+							assert.equal(oField?.getPlaceholder(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_PLACEHOLDER"), "Placeholder of Field");
+							assert.equal(oField?.getLabel(), oMessageBundle.getText("valuehelp.DEFINECONDITIONS_VALUE"), "Label of Field");
 							assert.equal(oField?.getValue(), "1.10", "Field value not changed");
 							fnDone();
 						}, 0);
@@ -1587,8 +1634,9 @@ sap.ui.define([
 			if (aConditions.length === 1 && aConditions[0].isEmpty) {
 				aConditions = [];
 			}
+			const iStart = aConditions.length;
 			for (let i = 0; i < iCount; i++) {
-				const oCondition = Condition.createCondition(OperatorName.EQ, [(oDefineConditionPanel.getConditions().length + i) + ""], undefined, undefined, ConditionValidated.NotValidated);
+				const oCondition = Condition.createCondition(OperatorName.EQ, [(iStart + i) + ""], undefined, undefined, ConditionValidated.NotValidated);
 				aConditions.push(oCondition);
 			}
 			oDefineConditionPanel.setConditions(aConditions);
@@ -1605,7 +1653,7 @@ sap.ui.define([
 
 			const aContent = oGrid.getContent();
 			assert.equal(aContent.length, iContentLength, iConditionCount + " conditions shown");
-			assert.equal(aContent[2].getValue(), sFirstValue, "First condition");
+			assert.equal(aContent[2].getContent()[1].getValue(), sFirstValue, "First condition");
 			assert.equal(oDefineConditionPanel.getConditions().length, iAllConditionCount, "Conditions in DefineConditionPanel");
 		};
 
@@ -1614,14 +1662,14 @@ sap.ui.define([
 		const fnDone = assert.async();
 		setTimeout(() => { // to wait for retemplating
 			setTimeout(async () => { // to for internal Conditions update in DefineConditionPanel (is async)
-				fnTest(assert, false, undefined, undefined, undefined, 51, "1", 10, 10);
+				fnTest(assert, false, undefined, undefined, undefined, 51, "0", 10, 10);
 				assert.notOk(oToolbar?.getVisible(), "Toolbar hidden");
 
 				fnAddConditions(11);
 				await nextUIUpdate();
 				setTimeout(() => { // to wait for retemplating
 					setTimeout(async () => { // to for internal Conditions update in DefineConditionPanel (is async)
-						fnTest(assert, true, false, true, "1/3", 51, "1", 10, 21);
+						fnTest(assert, true, false, true, "1/3", 51, "0", 10, 21);
 
 						oButtonNext.firePress();
 						await nextUIUpdate();
@@ -1629,7 +1677,7 @@ sap.ui.define([
 
 						oDefineConditionPanel.cleanUp(); // should move to first page
 						await nextUIUpdate();
-						fnTest(assert, true, false, true, "1/3", 51, "1", 10, 21);
+						fnTest(assert, true, false, true, "1/3", 51, "0", 10, 21);
 
 						oButtonNext.firePress();
 						await nextUIUpdate();
@@ -1656,15 +1704,15 @@ sap.ui.define([
 
 										oButtonPrev.firePress();
 										await nextUIUpdate();
-										fnTest(assert, true, false, true, "1/3", 51, "1", 10, 21);
+										fnTest(assert, true, false, true, "1/3", 51, "0", 10, 21);
 
 										const aContent = oGrid.getContent();
-										aContent[40].firePress(); // add one condition
+										aContent[50].firePress(); // add one condition
 										await nextUIUpdate();
 
 										setTimeout(() => { // to wait for retemplating
 											setTimeout(async () => { // to for internal Conditions update in DefineConditionPanel (is async)
-												fnTest(assert, true, false, true, "1/3", 51, "1", 11, 21);
+												fnTest(assert, true, false, true, "1/3", 56, "0", 11, 22);
 
 												oButtonRemoveAll.firePress();
 												await nextUIUpdate();
@@ -1700,7 +1748,7 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "Dummy line created");
 
 			aContent = oField.getAggregation("_content");
@@ -1745,7 +1793,7 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 7, "BT line created");
 
 			aContent = oField.getAggregation("_content");
@@ -1798,7 +1846,7 @@ sap.ui.define([
 			await nextUIUpdate();
 			const oGrid = Element.getElementById("DCP1--conditions");
 			let aContent = oGrid.getContent();
-			const oField = aContent[2];
+			const [, oField] = aContent[2].getContent();
 			assert.equal(aContent.length, 6, "Dummy line created");
 
 			aContent = oField.getAggregation("_content");
@@ -1898,7 +1946,7 @@ sap.ui.define([
 		const aContent = oGrid.getContent();
 		const oInvisibleText1 = aContent[4];
 		const sEmptyText = oMessageBundle.getText("valuehelp.DEFINECONDITIONS_REMOVECONDITION_ARIALABEL_UNDEFINED");
-		const sRemoveText = oMessageBundle.getText("valuehelp.DEFINECONDITIONS_REMOVECONDITION_ARIALABEL", ["=1"]);
+		let sRemoveText = oMessageBundle.getText("valuehelp.DEFINECONDITIONS_REMOVECONDITION_ARIALABEL", ["=1"]);
 
 		// assert
 		assert.equal(aConditions.length, 1, "one empty condition should exist");
@@ -1936,6 +1984,14 @@ sap.ui.define([
 
 			assert.ok(oInvisibleText2?.isA("sap.ui.core.InvisibleText"), "InvisibleText is core.InvisibleText");
 			assert.equal(oInvisibleText2.getText(), sRemoveText, "InvisibleText has correct text");
+
+			const [, oField] = aContent[7].getContent();
+			sRemoveText = oMessageBundle.getText("valuehelp.DEFINECONDITIONS_REMOVECONDITION_ARIALABEL", ["=2"]);
+			jQuery(oField?.getFocusDomRef()).val("2");
+			qutils.triggerKeydown(oField?.getFocusDomRef().id, KeyCodes.ENTER, false, false, false);
+			await nextUIUpdate();
+			assert.equal(oInvisibleText2.getText(), sRemoveText, "InvisibleText has correct text");
+
 			fnDone();
 		});
 	});

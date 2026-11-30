@@ -2787,6 +2787,7 @@ sap.ui.define([
 		assert.equal(oControl?.getId(), "myId", "Control: id");
 		assert.equal(oControl?.getDisplay(), FieldDisplay.Description, "Control: display ");
 		assert.equal(oControl?.getWidth(), "100%", "Control: width");
+		assert.equal(oControl?.getLabel(), mdcMessageBundle.getText("operators.SPECIFICMONTH_MONTH.label"), "Control: label");
 		assert.equal(oControl?.getValueHelp(), "LFHForSpecificMonth", "Control: valueHelp");
 
 		const oBindingInfo = oControl?.getBindingInfo("value");
@@ -2873,6 +2874,7 @@ sap.ui.define([
 				assert.equal(oControl?.getId(), "myId", "Control: id");
 				assert.equal(oControl?.getDisplay(), FieldDisplay.Value, "Control: display ");
 				assert.equal(oControl?.getWidth(), "100%", "Control: width");
+				assert.equal(oControl?.getLabel(), mdcMessageBundle.getText("operators.SPECIFICMONTHINYEAR_YEAR.label"), "Control: label");
 				assert.notOk(oControl?.getValueHelp(), "Control: valueHelp");
 
 				const oBindingInfo = oControl?.getBindingInfo("value");

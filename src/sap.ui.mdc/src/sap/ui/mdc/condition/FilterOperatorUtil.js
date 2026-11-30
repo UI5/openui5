@@ -1228,6 +1228,7 @@ sap.ui.define([
 								value: { path: sPath, type: oType, mode: BindingMode.TwoWay, targetType: 'raw' },
 								display: FieldDisplay.Description,
 								width: "100%",
+								label: [oMessageBundle.getText("operators.SPECIFICMONTH_MONTH.label")],
 								valueHelp: sValueHelp
 							});
 
@@ -1302,6 +1303,7 @@ sap.ui.define([
 									value: { path: sPath, type: oType, mode: BindingMode.TwoWay, targetType: 'raw' },
 									display: FieldDisplay.Description,
 									width: "100%",
+									label: [oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_MONTH.label")],
 									valueHelp: sValueHelp
 								});
 							} else {
@@ -1312,7 +1314,8 @@ sap.ui.define([
 						if (iIndex == 1) {
 							oField = new Field(sId, {
 								value: { path: sPath, type: oType, mode: BindingMode.TwoWay, targetType: 'raw' },
-								width: "100%"
+								width: "100%",
+								label: [oMessageBundle.getText("operators.SPECIFICMONTHINYEAR_YEAR.label")]
 							});
 						}
 

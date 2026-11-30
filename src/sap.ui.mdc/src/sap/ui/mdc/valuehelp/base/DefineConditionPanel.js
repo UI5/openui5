@@ -35,8 +35,10 @@ sap.ui.define([
 	'sap/ui/core/InvisibleText',
 	'sap/ui/layout/Grid',
 	'sap/ui/layout/GridData',
+	'sap/ui/layout/VerticalLayout',
 	'sap/m/library',
 	'sap/m/Button',
+	'sap/m/Label',
 	'sap/m/OverflowToolbar',
 	'sap/m/OverflowToolbarLayoutData',
 	'sap/m/ToolbarSpacer',
@@ -79,8 +81,10 @@ sap.ui.define([
 	InvisibleText,
 	Grid,
 	GridData,
+	VerticalLayout,
 	mLibrary,
 	Button,
+	Label,
 	OverflowToolbar,
 	OverflowToolbarLayoutData,
 	ToolbarSpacer,
@@ -100,12 +104,8 @@ sap.ui.define([
 		oMessageBundleM = Library.getResourceBundleFor("sap.m");
 	});
 
-	const { ButtonType } = mLibrary;
-	const { ValueState } = coreLibrary;
-	const { InvisibleMessageMode } = coreLibrary;
-	const { TextAlign } = coreLibrary;
-	const { ToolbarDesign } = mLibrary;
-	const { OverflowToolbarPriority } = mLibrary;
+	const { ButtonType, ToolbarDesign, OverflowToolbarPriority } = mLibrary;
+	const { ValueState, InvisibleMessageMode, TextAlign } = coreLibrary;
 
 	/**
 	 * Constructor for a new <code>DefineConditionPanel</code>.
@@ -234,15 +234,6 @@ sap.ui.define([
 					type: "sap.ui.core.Control",
 					multiple: false,
 					visibility: "hidden"
-				},
-				/**
-				 * Invsible texts for accessibility
-				 */
-				_invisibleTexts: {
-					type: "sap.ui.core.InvisibleText",
-					multiple: true,
-					singularName: "invisibleText",
-					visibility: "hidden"
 				}
 			},
 			associations: {
@@ -304,10 +295,6 @@ sap.ui.define([
 				});
 				oRm.openEnd();
 
-				// Add invisible text for operator label. This is used by all operator fields.
-				oControl.getAggregation("_invisibleTexts").forEach((oInvisibleText) => {
-					oRm.renderControl(oInvisibleText);
-				});
 				oRm.renderControl(oControl.getAggregation("_toolbar"));
 				oRm.renderControl(oControl.getAggregation("_content"));
 				oRm.close("section");
@@ -407,15 +394,18 @@ sap.ui.define([
 			const aGridContent = oGrid.getContent();
 			let iRow = -1;
 
-			for (const oField of aGridContent) {
-				if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
-					// Operator field starts new row
-					iRow++;
-				}
+			for (const oContent of aGridContent) {
+				if (oContent instanceof VerticalLayout) {
+					const [, oField] = oContent.getContent();
+					if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
+						// Operator field starts new row
+						iRow++;
+					}
 
-				if (oField instanceof Field && oField.hasOwnProperty("_iValueIndex") && oField.getBindingContext("$this").getPath().startsWith(sPath)) {
-					if (oField.isInvalidInput()) { // TODO: better way to find out parsing error
-						oField.setValue(null); // to remove invalid value from parsing
+					if (oContent.hasOwnProperty("_iValueIndex") && oField.getBindingContext("$this").getPath().startsWith(sPath)) {
+						if (oField instanceof Field && oField.isInvalidInput()) { // TODO: better way to find out parsing error
+							oField.setValue(null); // to remove invalid value from parsing
+						}
 					}
 				}
 			}
@@ -447,15 +437,18 @@ sap.ui.define([
 			let iRows = 0;
 			let iIndex = -1;
 
-			for (const oField of aGridContent) {
-				if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
-					// Operator field starts new row
-					iRows++;
-					const oBindingContext = oField.getBindingContext("$this");
-					const sPath = oBindingContext.getPath();
-					const aMatch = sPath.match(/^.*\/(\d+)\/$/);
-					if (aMatch) {
-						iIndex = parseInt(aMatch[1]);
+			for (const oContent of aGridContent) {
+				if (oContent instanceof VerticalLayout) {
+					const [, oField] = oContent.getContent();
+					if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
+						// Operator field starts new row
+						iRows++;
+						const oBindingContext = oField.getBindingContext("$this");
+						const sPath = oBindingContext.getPath();
+						const aMatch = sPath.match(/^.*\/(\d+)\/$/);
+						if (aMatch) {
+							iIndex = parseInt(aMatch[1]);
+						}
 					}
 				}
 			}
@@ -753,9 +746,10 @@ sap.ui.define([
 			const oGrid = this.byId("conditions");
 			const aGridContent = oGrid.getContent();
 
-			for (const oField of aGridContent) {
-				if (oField instanceof Field && oField.hasOwnProperty("_iValueIndex")) {
-					if (oField.isInvalidInput()) { // TODO: better was to find out parsing error
+			for (const oContent of aGridContent) {
+				if (oContent.hasOwnProperty("_iValueIndex")) {
+					const [, oField] = oContent.getContent();
+					if (oField instanceof Field && oField.isInvalidInput()) { // TODO: better was to find out parsing error
 						oField.setValue(); // to remove invalid value from parsing
 					}
 				}
@@ -779,15 +773,15 @@ sap.ui.define([
 		 */
 		getInitialFocusedControl: function() {
 			const oGrid = this.byId("conditions");
-			const oCtrl = oGrid.getContent()[0]; // 0=Operator Field, 2=first Value Field which might not exist
-			return oCtrl;
+			const oCtrl = oGrid.getContent()[0]; // 0=Operator Field, 2=first Value Field which might not exist.
+			return oCtrl.getContent()[1]; // Verticallayout contains Label and Field
 		},
 
 		getFocusControlAfterTokenRemoval: function () {
 			const oGrid = this.byId("conditions");
 			const aContent = oGrid.getContent();
 			const oCtrl = aContent[2] ? aContent[2] : aContent[0]; // If value field exist take it, otherwise operator
-			return oCtrl;
+			return oCtrl.getContent()[1];
 		},
 
 		/**
@@ -842,8 +836,9 @@ sap.ui.define([
 			return null;
 		}
 
-		const oGrid = oField.getParent();
-		const oFieldIndex = oGrid.getContent().indexOf(oField);
+		const oVL = oField.getParent();
+		const oGrid = oVL.getParent();
+		const oFieldIndex = oGrid.getContent().indexOf(oVL);
 		const oInvisibleText = oGrid.getContent().find((oControl, iIndex) => oControl.isA("sap.ui.core.InvisibleText") && iIndex > oFieldIndex);
 		return oInvisibleText;
 	}
@@ -934,31 +929,35 @@ sap.ui.define([
 		if (sOldKey) {
 			const oOperator = sKey && FilterOperatorUtil.getOperator(sKey);
 			const oOperatorOld = FilterOperatorUtil.getOperator(sOldKey);
-			const oGrid = oField.getParent();
+			const oVL = oField.getParent();
+			const oGrid = oVL.getParent();
 			let oValue0Field;
 			let oValue1Field;
-			iIndex = oGrid.indexOfContent(oField);
+			iIndex = oGrid.indexOfContent(oVL);
 
 			// find fields and initialize error state
-			oValue0Field = oGrid.getContent()[iIndex + 2];
-			if (oValue0Field?.hasOwnProperty("_iValueIndex") && oValue0Field._iValueIndex === 0) {
+			let oValue0VL = oGrid.getContent()[iIndex + 2];
+			let oValue1VL;
+			if (oValue0VL?.hasOwnProperty("_iValueIndex") && oValue0VL._iValueIndex === 0) {
+				[, oValue0Field] = oValue0VL.getContent();
 				if (oValue0Field instanceof Field && !oValue0Field.isInvalidInput()) { // TODO: better way to find out parsing error // TODO: handle custom controls
 					// if Field is in parsing error state, don't remove error
 					oValue0Field.setValueState(ValueState.None);
 					oValue0Field.setValueStateText();
 				}
-				oValue1Field = oGrid.getContent()[iIndex + 3]; // second field only exists if first field exist
-				if (oValue1Field?.hasOwnProperty("_iValueIndex") && oValue1Field._iValueIndex === 1) {
+				oValue1VL = oGrid.getContent()[iIndex + 3]; // second field only exists if first field exist
+				if (oValue1VL?.hasOwnProperty("_iValueIndex") && oValue1VL._iValueIndex === 1) {
+					[, oValue1Field] = oValue1VL.getContent();
 					if (oValue1Field instanceof Field && !oValue1Field.isInvalidInput()) { // TODO: better way to find out parsing error // TODO: handle custom controls
 						// if Field is in parsing error state, don't remove error
 						oValue1Field.setValueState(ValueState.None);
 						oValue1Field.setValueStateText();
 					}
 				} else {
-					oValue1Field = undefined;
+					oValue1VL = undefined;
 				}
 			} else {
-				oValue0Field = undefined;
+				oValue0VL = undefined;
 			}
 
 			let sValueHelp;
@@ -971,8 +970,8 @@ sap.ui.define([
 
 			if (oOperator?.createControl || oOperatorOld?.createControl) {
 				// custom control used -> needs to be created new
-				oValue0Field?.destroy();
-				oValue1Field?.destroy();
+				oValue0VL?.destroy();
+				oValue1VL?.destroy();
 			} else {
 				if (oValue0Field && oOperator?.valueTypes[0] !== oOperatorOld?.valueTypes[0]) {
 					oValue0Field.unbindProperty("value");
@@ -1038,31 +1037,56 @@ sap.ui.define([
 				editMode: { parts: [{ path: "$condition>operator" }, { path: "$condition>invalid" }], formatter: _getEditModeFromOperator },
 				multipleLines: false,
 				width: "100%",
+				label: { path: "$condition>operator", formatter: iIndex === 0 ? _getLabel1ForOperator : _getLabel2ForOperator },
 				valueHelp: _operatorSupportsValueHelp(oCondition.operator) ? this._getValueHelp() : null
 				//display: should always be FieldDisplay.Value
 			});
 		}
 
 		if (oControl.getMetadata().hasProperty("placeholder")) {
-			if (iIndex === 0) {
-				oControl.bindProperty("placeholder", { path: "$condition>operator", formatter: _getPlaceholder1ForOperator });
-			} else { // from Field cannot switch placeholder
-				oControl.bindProperty("placeholder", { path: "$condition>operator", formatter: _getPlaceholder2ForOperator });
-			}
+			oControl.bindProperty("placeholder", { path: "$i18n>valuehelp.DEFINECONDITIONS_PLACEHOLDER" });
 		}
 
-		oControl._iValueIndex = iIndex; // to find it for update
 		if (oControl.attachChange) { // custom control might not have a change event
 			oControl.attachChange(this.onChange.bind(this));
 		}
 		oControl.addDelegate(this._oContentEventDelegate, true, this);
-		oControl.setLayoutData(new GridData({ span: { parts: [{ path: "$condition>" }, { path: "$this>/config" }], formatter: _getSpanForValue.bind(this) } }));
-		oControl.setBindingContext(oValueBindingContext, "$this");
-		oControl.setBindingContext(oBindingContext, "$condition");
 		// add fieldGroup to validate Condition only after both Fields are entered.
 		oControl.setFieldGroupIds([oBindingContext.getPath()]); // use path to have a ID for every condition
 
-		return oControl;
+		const oVL = new VerticalLayout(sId + "--VL", {
+			width: "100%",
+			content: [
+				new Label(sId + "--Label", {
+					width: "100%",
+					text: { path: "$condition>operator", formatter: iIndex === 0 ? _getLabel1ForOperator : _getLabel2ForOperator },
+					labelFor: oControl,
+					showColon: true,
+					visible: { parts: [{ path: "$condition>operator" }, { path: "$condition>invalid" }], formatter: _getLabelVisibilityFromOperator }
+				}),
+				oControl
+			],
+			layoutData: new GridData(sId + "--GD", { span: { parts: [{ path: "$condition>" }, { path: "$this>/config" }], formatter: _getSpanForValue.bind(this) } })
+		}).setBindingContext(oValueBindingContext, "$this").setBindingContext(oBindingContext, "$condition");
+		oVL._iValueIndex = iIndex; // to find it for update
+
+		return oVL;
+
+	}
+
+	function _updateControl(oVL, oCondition, iIndex, oBindingContext) {
+
+		const [, oControl] = oVL.getContent();
+		const oValueBindingContext = this._oManagedObjectModel.getContext(oBindingContext.getPath() + "values/" + iIndex + "/");
+		oVL.setBindingContext(oValueBindingContext, "$this");
+		oVL.setBindingContext(oBindingContext, "$condition");
+
+		oControl.setValueHelp?.(_operatorSupportsValueHelp(oCondition.operator) && this._getValueHelp());
+		if (oControl.getMetadata().hasProperty("value") && (this._bUpdateType || !oControl.getBindingInfo("value"))) {
+			const oNullableType = _getFieldType.call(this, oCondition.operator, 0);
+			// change type for binding
+			oControl.bindProperty("value", { path: "$this>", type: oNullableType });
+		}
 
 	}
 
@@ -1493,9 +1517,6 @@ sap.ui.define([
 
 		oGrid.attachValidateFieldGroup(_validateFieldGroup, this); // to validate conditions with more than one field
 
-		const oInvisibleOperatorText = new InvisibleText(this.getId() + "--ivtOperator", { text: "{$i18n>valuehelp.DEFINECONDITIONS_OPERATORLABEL}" });
-
-		this.addAggregation("_invisibleTexts", oInvisibleOperatorText);
 		this.setAggregation("_toolbar", oToolbar);
 		this.setAggregation("_content", oGrid);
 	}
@@ -1548,7 +1569,7 @@ sap.ui.define([
 						}
 
 						aGridContent = oGrid.getContent(); // to have current content
-						if (aGridContent[iIndex] && aGridContent[iIndex].isA("sap.ui.mdc.Field")) {
+						if (aGridContent[iIndex]?.isA("sap.ui.layout.VerticalLayout")) {
 							// row already exists -> update it
 							iIndex = _updateRow.call(this, oCondition, oGrid, iIndex, oBindingContext, iRow);
 						} else {
@@ -1603,8 +1624,8 @@ sap.ui.define([
 		// So if the focus should always jump from the add-button to the new line, this must be done in a timeout
 		if (this._bFocusLastCondition) {
 			// focus last condition operator field after it is rendered
-			iIndex = _getGridIndexOfLastRow.call(this, "-operator");
-			setTimeout(() => { aGridContent[iIndex].focus(); }, 0);
+			iIndex = _getGridIndexOfLastRow.call(this, "-operatorVL");
+			setTimeout(() => { aGridContent[iIndex].getContent()[1].focus(); }, 0);
 			this._bFocusLastCondition = false;
 		}
 		if (this._bFocusLastRemoveBtn) {
@@ -1680,10 +1701,8 @@ sap.ui.define([
 				multipleLines: false,
 				valueHelp: this._sOperatorHelpId,
 				change: this.onSelectChange.bind(this),
-				ariaLabelledBy: this.getId() + "--ivtOperator"
-			})
-			.setLayoutData(new GridData({ span: { parts: [{ path: "$this>/conditions" }, { path: "$this>/config" }], formatter: _getSpanForOperator.bind(this) }, linebreak: true }))
-			.setBindingContext(oBindingContext, "$this");
+				label: "{$i18n>valuehelp.DEFINECONDITIONS_CONDITION_LABEL}"
+			});
 		if (oBindingContext) {
 			// validate only complete condition
 			oOperatorField.setFieldGroupIds([oBindingContext.getPath()]); // use path to have a ID for every condition
@@ -1694,7 +1713,21 @@ sap.ui.define([
 			properties: ["value"]
 		});
 
-		oGrid.insertContent(oOperatorField, iIndex); // insert as add-Button is already at the end
+		const oOperatorVL = new VerticalLayout(sIdPrefix + "-operatorVL", {
+			width: "100%",
+			content: [
+				new Label(sIdPrefix + "-operatorLabel", {
+					width: "100%",
+					text: "{$i18n>valuehelp.DEFINECONDITIONS_CONDITION_LABEL}",
+					labelFor: oOperatorField,
+					showColon: true
+				}),
+				oOperatorField
+			],
+			layoutData: new GridData(sIdPrefix + "-operatorVL--GD", { span: { parts: [{ path: "$this>/conditions" }, { path: "$this>/config" }], formatter: _getSpanForOperator.bind(this) }, linebreak: true })
+		}).setBindingContext(oBindingContext, "$this");
+
+		oGrid.insertContent(oOperatorVL, iIndex); // insert as add-Button is already at the end
 		iIndex++;
 
 		const oInvisibleRemoveText = new InvisibleText(sIdPrefix + "--ivtRemove", {
@@ -1729,7 +1762,7 @@ sap.ui.define([
 			.setBindingContext(oBindingContext, "$this"); // to find condition on remove
 
 		if (oBindingContext) {
-			// as Button is between Operatot and Value don't trigger validation on tabbing between
+			// as Button is between Operator and Value don't trigger validation on tabbing between
 			oRemoveButton.setFieldGroupIds([oBindingContext.getPath()]); // use path to have a ID for every condition
 		}
 
@@ -1809,6 +1842,17 @@ sap.ui.define([
 
 	}
 
+	function _getLabelVisibilityFromOperator(sOperator, bInvalid) {
+
+		if (!sOperator) {
+			return this.getVisible(); // do not change edit mode to prevent update if temporary no operator
+		}
+
+		const sEditMode = _getEditModeFromOperator.call(this, sOperator, bInvalid);
+		return sEditMode === FieldEditMode.Display ? false : true;
+
+	}
+
 	function _getIndentForOperator(sOperator) {
 
 		const oOperator = sOperator && FilterOperatorUtil.getOperator(sOperator);
@@ -1853,7 +1897,7 @@ sap.ui.define([
 		return sSpan;
 	}
 
-	function _getPlaceholder1ForOperator(sOperator) {
+	function _getLabel1ForOperator(sOperator) {
 
 		const oOperator = sOperator && FilterOperatorUtil.getOperator(sOperator);
 
@@ -1867,7 +1911,7 @@ sap.ui.define([
 
 	}
 
-	function _getPlaceholder2ForOperator(sOperator) {
+	function _getLabel2ForOperator(sOperator) {
 
 		const oOperator = sOperator && FilterOperatorUtil.getOperator(sOperator);
 
@@ -1885,10 +1929,10 @@ sap.ui.define([
 
 		const sIdPrefix = this.getId() + "--" + iRow;
 		let aGridContent = oGrid.getContent();
-		let oNullableType;
 
-		const oOperatorField = aGridContent[iIndex];
-		oOperatorField.setBindingContext(oBindingContext, "$this");
+		const oOperatorVL = aGridContent[iIndex];
+		const [, oOperatorField] = oOperatorVL.getContent();
+		oOperatorVL.setBindingContext(oBindingContext, "$this");
 		if (oBindingContext) {
 			oOperatorField.setFieldGroupIds([oBindingContext.getPath()]); // use path to have a ID for every condition
 		}
@@ -1908,51 +1952,32 @@ sap.ui.define([
 		}
 		iIndex++;
 
-		let oValueBindingContext;
-		let oValue0Field = aGridContent[iIndex];
-		let oValue1Field;
-		if (oValue0Field.hasOwnProperty("_iValueIndex") && oValue0Field._iValueIndex === 0) {
-			oValue0Field.setValueHelp?.(_operatorSupportsValueHelp(oCondition.operator) && this._getValueHelp());
+		const oValue0VL = aGridContent[iIndex];
+		if (oValue0VL.hasOwnProperty("_iValueIndex") && oValue0VL._iValueIndex === 0) {
+			let oValue1VL = aGridContent[iIndex + 1]; // value[1] only possible if value[0] exist
 			if (oCondition.values.length > 0) {
-				oValueBindingContext = this._oManagedObjectModel.getContext(oBindingContext.getPath() + "values/0/");
-				oValue0Field.setBindingContext(oValueBindingContext, "$this");
-				oValue0Field.setBindingContext(oBindingContext, "$condition");
-				if (oValue0Field.getMetadata().hasProperty("value") && (this._bUpdateType || !oValue0Field.getBindingInfo("value"))) {
-					oNullableType = _getFieldType.call(this, oCondition.operator, 0);
-					// change type for binding
-					oValue0Field.bindProperty("value", { path: "$this>", type: oNullableType });
-				}
+				_updateControl.call(this, oValue0VL, oCondition, 0, oBindingContext);
 				iIndex++;
 
-				// value[1] only possible if value[0] exist
-				oValue1Field = aGridContent[iIndex];
-				if (oValue1Field.hasOwnProperty("_iValueIndex") && oValue1Field._iValueIndex === 1) {
+				if (oValue1VL.hasOwnProperty("_iValueIndex") && oValue1VL._iValueIndex === 1) {
 					if (oCondition.values.length > 1) {
-						oValueBindingContext = this._oManagedObjectModel.getContext(oBindingContext.getPath() + "values/1/");
-						oValue1Field.setBindingContext(oValueBindingContext, "$this");
-						if (oValue1Field.getMetadata().hasProperty("value") && (this._bUpdateType || !oValue1Field.getBindingInfo("value"))) {
-							oNullableType = _getFieldType.call(this, oCondition.operator, 1);
-							// change type for binding
-							oValue1Field.bindProperty("value", { path: "$this>", type: oNullableType });
-						}
+						_updateControl.call(this, oValue1VL, oCondition, 1, oBindingContext);
 						iIndex++;
 					} else {
-						oValue1Field.destroy();
+						oValue1VL.destroy();
 					}
 				} else if (oCondition.values.length > 1) {
 					// insert new field
-					oValue1Field = _createControl.call(this, oCondition, 1, sIdPrefix + "-values1", oBindingContext);
-					if (oValue1Field) {
-						oGrid.insertContent(oValue1Field, iIndex);
+					oValue1VL = _createControl.call(this, oCondition, 1, sIdPrefix + "-values1", oBindingContext);
+					if (oValue1VL) {
+						oGrid.insertContent(oValue1VL, iIndex);
 						iIndex++;
 					}
 				}
 			} else {
-				oValue0Field.destroy();
-				oValue0Field = undefined;
-				oValue1Field = aGridContent[iIndex + 1];
-				if (oValue1Field && oValue1Field.hasOwnProperty("_iValueIndex") && oValue1Field._iValueIndex === 1) {
-					oValue1Field.destroy();
+				oValue0VL.destroy();
+				if (oValue1VL && oValue1VL.hasOwnProperty("_iValueIndex") && oValue1VL._iValueIndex === 1) {
+					oValue1VL.destroy();
 				}
 			}
 		} else if (oCondition.values.length > 0) {
@@ -1987,7 +2012,7 @@ sap.ui.define([
 
 		// TODO: can there be FieldGroups set from outside?
 		let oField = oEvent.getSource();
-		while (!(oField.getParent() instanceof Grid)) {
+		while (!(oField.getParent() instanceof Grid) && !(oField.getParent() instanceof VerticalLayout)) {
 			// event might be fired on inner control -> find Field
 			oField = oField.getParent();
 		}
@@ -2014,22 +2039,26 @@ sap.ui.define([
 
 	function _validateCondition(oField) {
 
-		const oGrid = oField.getParent();
-		let iIndex = oGrid.indexOfContent(oField);
+		const oGrid = this.byId("conditions");
+		let iIndex = oField.getParent() instanceof VerticalLayout ? oGrid.indexOfContent(oField.getParent()) : oGrid.indexOfContent(oField);
 		let oBindingContext;
+		let oVL;
 
 		if (oField.getId().endsWith("-operator")) {
 			// operator field - use first value field fo validate
 			oBindingContext = oField.getBindingContext("$this");
 			iIndex = iIndex + 2; // as remove button is between operator an value field
-			oField = oGrid.getContent()[iIndex];
+			oVL = oGrid.getContent()[iIndex];
+			[, oField] = oVL.getContent();
 		} else if (oField.getId().endsWith("-removeBtnSmall")) {
 			// operator field - use first value field fo validate
 			oBindingContext = oField.getBindingContext("$this");
 			iIndex = iIndex + 1; // as remove button is between operator an value field
-			oField = oGrid.getContent()[iIndex];
-		} else {
+			oVL = oGrid.getContent()[iIndex];
+			[, oField] = oVL.getContent();
+		} else { // Value-Field
 			oBindingContext = oField.getBindingContext("$condition");
+			oVL = oField.getParent();
 		}
 
 		let oField2; // also update second Field if exist
@@ -2041,10 +2070,10 @@ sap.ui.define([
 			// check only not static operators
 			if (oOperator.valueTypes.length > 1 && oOperator.valueTypes[1]) {
 				// two fields exist
-				if (oField.hasOwnProperty("_iValueIndex") && oField._iValueIndex === 0) {
-					oField2 = oGrid.getContent()[iIndex + 1];
-				} else if (oField.hasOwnProperty("_iValueIndex") && oField._iValueIndex === 1) {
-					oField2 = oGrid.getContent()[iIndex - 1];
+				if (oVL.hasOwnProperty("_iValueIndex") && oVL._iValueIndex === 0) {
+					[, oField2] = oGrid.getContent()[iIndex + 1].getContent();
+				} else if (oVL.hasOwnProperty("_iValueIndex") && oVL._iValueIndex === 1) {
+					[, oField2] = oGrid.getContent()[iIndex - 1].getContent();
 				}
 			}
 
@@ -2115,29 +2144,33 @@ sap.ui.define([
 			bInvalid = false;
 			for (i = 0; i < aContent.length; i++) {
 				const oControl = aContent[i];
-				if (oControl.hasOwnProperty("_iValueIndex") && ((oControl instanceof Field && oControl.isInvalidInput()) || (oControl.getValueState && oControl.getValueState() === ValueState.Error))) {
-					if (oControl instanceof Field && !oControl.isInvalidInput()) { // TODO: how to check for custom control? (Maybe we need a marker for duplicates)
-						// might be a duplicate-error - check if still occurs
-						let bDuplicates = false;
-						const oBindingContext = oControl.getBindingContext("$condition");
-						const oCondition = oBindingContext.getObject();
-						const aConditions = this.getConditions();
-						const sConditionPath = oBindingContext.getPath(); // Path to condition of the active control
-						const iIndex = parseInt(sConditionPath.split("/")[2]); // index of current condition
-						for (let i = 0; i < aConditions.length; i++) {
-							if (i !== iIndex && !oCondition.isEmpty && FilterOperatorUtil.compareConditions(oCondition, aConditions[i])) {
-								bDuplicates = true;
-								break;
+				if (oControl.hasOwnProperty("_iValueIndex")) {
+					const [, oField] = oControl.getContent();
+					if (oField instanceof Field && oField.isInvalidInput()) {
+						bInvalid = true;
+					} else if (oField.getValueState?.() === ValueState.Error) {
+						if (oField instanceof Field && !oField.isInvalidInput()) { // TODO: how to check for custom control? (Maybe we need a marker for duplicates)
+							// might be a duplicate-error - check if still occurs
+							let bDuplicates = false;
+							const oBindingContext = oField.getBindingContext("$condition");
+							const oCondition = oBindingContext.getObject();
+							const aConditions = this.getConditions();
+							const sConditionPath = oBindingContext.getPath(); // Path to condition of the active control
+							const iIndex = parseInt(sConditionPath.split("/")[2]); // index of current condition
+							for (let i = 0; i < aConditions.length; i++) {
+								if (i !== iIndex && !oCondition.isEmpty && FilterOperatorUtil.compareConditions(oCondition, aConditions[i])) {
+									bDuplicates = true;
+									break;
+								}
+							}
+							if (!bDuplicates) {
+								oField.setValueState(ValueState.None);
+								oField.setValueStateText();
+								continue;
 							}
 						}
-						if (!bDuplicates) {
-							oControl.setValueState(ValueState.None);
-							oControl.setValueStateText();
-							continue;
-						}
+						bInvalid = true;
 					}
-
-					bInvalid = true;
 				}
 			}
 		}
@@ -2201,17 +2234,20 @@ sap.ui.define([
 		let iRows = 0;
 		let iIndex = -1;
 
-		for (const oField of aGridContent) {
-			if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
-				// Operator field starts new row
-				iRows++;
-				if (iRows === 1) {
-					// determine index for condition in first row
-					const oBindingContext = oField.getBindingContext("$this");
-					const sPath = oBindingContext.getPath();
-					const aMatch = sPath.match(/^.*\/(\d+)\/$/);
-					if (aMatch) {
-						iIndex = parseInt(aMatch[1]);
+		for (const oContent of aGridContent) {
+			if (oContent instanceof VerticalLayout) {
+				const [, oField] = oContent.getContent();
+				if (oField instanceof Field && oField.getValueHelp() === this._sOperatorHelpId) {
+					// Operator field starts new row
+					iRows++;
+					if (iRows === 1) {
+						// determine index for condition in first row
+						const oBindingContext = oField.getBindingContext("$this");
+						const sPath = oBindingContext.getPath();
+						const aMatch = sPath.match(/^.*\/(\d+)\/$/);
+						if (aMatch) {
+							iIndex = parseInt(aMatch[1]);
+						}
 					}
 				}
 			}
