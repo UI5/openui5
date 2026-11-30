@@ -61,7 +61,7 @@
 @_sap_tnt_NavigationList_Collapsed_ItemHoverBoxShadow: @_sap_tnt_SideNavigation_BoxShadow;
 @_sap_tnt_NavigationList_CollapsedIconPaddingLeft: 0;
 @_sap_tnt_NavigationList_CollapsedHiddenExpanderPadding: 0;
-@_sap_tnt_NavigationList_NavigationIndicator: "";
+@_sap_tnt_NavigationList_NavigationIndicatorDisplay: inline-block;
 @_sap_tnt_NavigationList_ExpandIconWidth: 2rem;
 @_sap_tnt_NavigationList_ExpandIconMarginRight: 0;
 @_sap_tnt_NavigationList_ExpandIconMarginLeft: 0;
@@ -591,12 +591,17 @@
 
 
 .sapTntSideNavigationNotExpanded .sapTntNLIFirstLevel.sapTntNLIWithExpander .sapUiIcon:first-of-type::after {
-	font-family: SAP-icons;
-	content: @_sap_tnt_NavigationList_NavigationIndicator;
-	font-size: 0.75rem;
 	position: relative;
-	bottom: 0.125rem;
-	left: 0.25rem;;
+	left: 0.75rem;;
+	content: "";
+	display: @_sap_tnt_NavigationList_NavigationIndicatorDisplay;
+	width: 0.75rem;
+	height: 0.75rem;
+	mask-image: var(--sapIcons_slim-arrow-right);
+	mask-size: contain;
+	mask-repeat: no-repeat;
+	mask-position: center;
+	background-color: currentColor;
 }
 
 .sapTntNLIAction {
@@ -618,6 +623,7 @@
 .sapTntNLIWithExpander.sapTntNLITwoClickAreas .sapTntNLIExpandIcon {
 	align-self: stretch;
 	line-height: var(--sapElement_Condensed_Height);
+	height: auto;
 }
 
 /*
@@ -883,9 +889,15 @@ html[dir=rtl] .sapTntNLCollapsed .sapTntNLISelected:not(.sapTntNLIDisabled):not(
 			}
 
 			.sapUiIconMirrorInRTL::after {
-				content: '\e1ed';
-				font-size: @_sap_tnt_NavigationList_ExpandIconFontSize;
-				color: @_sap_tnt_NavigationList_IconColor;
+				content: '';
+				display: inline-block;
+				width: @_sap_tnt_NavigationList_ExpandIconFontSize;
+				height: @_sap_tnt_NavigationList_ExpandIconFontSize;
+				background-color: @_sap_tnt_NavigationList_IconColor;
+				mask-image: var(--sapIcons_slim-arrow-right);
+				mask-size: contain;
+				mask-repeat: no-repeat;
+				mask-position: center;
 			}
 		}
 
