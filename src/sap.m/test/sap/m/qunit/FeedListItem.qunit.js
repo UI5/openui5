@@ -345,8 +345,12 @@ sap.ui.define([
 	});
 
 
-	QUnit.test("Sender inactive, Icon inactive", function (assert) {
-		assert.ok(oFeedList.getItems()[2]._oLinkControl.$().hasClass("sapMLnkDsbl"), " Sender Link inactive");
+	QUnit.test("Inactive sender renders as plain text, not a link", function (assert) {
+		var oItem = oFeedList.getItems()[2];
+		var oNameRef = oItem.getDomRef("name");
+		assert.ok(oNameRef, "Sender name container is rendered");
+		assert.notOk(oNameRef.querySelector("a"), "Inactive sender renders no anchor element (no link role)");
+		assert.ok(oNameRef.textContent.indexOf(oItem.getSender()) !== -1, "Inactive sender text is rendered as plain text");
 	});
 
 	QUnit.test("Show default icon (icon is initial + showIcon = true)", function (assert) {
@@ -381,8 +385,8 @@ sap.ui.define([
 		assert.ok(!oFeedList.getItems()[6]._oLinkControl, "No sender name rendered");
 	});
 
-	QUnit.test("Sender link disabled", function (assert) {
-		assert.ok(!oFeedList.getItems()[2]._oLinkControl.getEnabled(), "Sender link disabled (senderActive = false)");
+	QUnit.test("Inactive sender creates no Link control", function (assert) {
+		assert.notOk(oFeedList.getItems()[2]._oLinkControl, "No sender Link control is created (senderActive = false)");
 	});
 
 	QUnit.test("expand/collapse function", function (assert) {
@@ -1313,7 +1317,7 @@ sap.ui.define([
 		assert.ok(oFocusFeedListItem.getTabbables()[0] == oFocusFeedListItem.oAvatar.getDomRef());
 		assert.ok(oFocusFeedListItem.getTabbables()[1] == oFocusFeedListItem._oLinkControl.getDomRef());
 		assert.ok(oFocusFeedListItem.getTabbables()[2] == document.getElementsByClassName("_class")[0]);
-		assert.ok(oFocusFeedListItem.getTabbables()[3] == document.getElementById("__link14"));
+		assert.ok(oFocusFeedListItem.getTabbables()[3] == oFocusFeedListItem._oLinkExpandCollapse.getDomRef());
 
 		// Cleanup
 		oFocusFeedListItem.destroy();
