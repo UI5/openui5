@@ -244,10 +244,13 @@
 		& > .sapUiTableCellInner {
 
 			span,
-			label,
+			label {
+				color: var(--sapList_Active_TextColor);
+			}
+
 			&.sapUiTableColSorted::after,
 			&.sapUiTableColFiltered::after {
-				color: var(--sapList_Active_TextColor);
+				background-color: var(--sapList_Active_TextColor);
 			}
 		}
 	}
@@ -280,32 +283,48 @@
 
 			.sapUiTableColSorted&,
 			.sapUiTableColFiltered& {
-				content: '';
-				font-family: var(--sapContent_IconFontFamily);
-				font-size: 0.75rem;
-				color: var(--sapContent_NonInteractiveIconColor);
+				display: inline-block;
+				width: 0.75rem;
+				height: 0.75rem;
+				background-color: var(--sapContent_NonInteractiveIconColor);
+				mask-size: contain;
+				mask-repeat: no-repeat;
+				mask-position: center;
 				margin-left: 0.5rem;
 				flex: none;
 			}
 
 			.sapUiTableColSorted& {
-				content: '\e1fd';
+				content: '';
+				mask-image: var(--sapIcons_sort-ascending);
 			}
 
 			.sapUiTableColSortedD& {
-				content: '\e1fc';
+				content: '';
+				mask-image: var(--sapIcons_sort-descending);
 			}
 
 			.sapUiTableColFiltered& {
-				content: '\e076';
+				content: '';
+				mask-image: var(--sapIcons_filter);
 			}
 
 			.sapUiTableColFiltered.sapUiTableColSorted& {
-				content: '\e076\00a0\e1fd';
+				content: '';
+				width: 1.75rem;
+				mask-image: var(--sapIcons_filter), var(--sapIcons_sort-ascending);
+				mask-size: 0.75rem;
+				mask-position: left center, right center;
+				mask-composite: add;
 			}
 
 			.sapUiTableColFiltered.sapUiTableColSortedD& {
-				content: '\e076\00a0\e1fc';
+				content: '';
+				width: 1.75rem;
+				mask-image: var(--sapIcons_filter), var(--sapIcons_sort-descending);
+				mask-size: 0.75rem;
+				mask-position: left center, right center;
+				mask-composite: add;
 			}
 		}
 	}
