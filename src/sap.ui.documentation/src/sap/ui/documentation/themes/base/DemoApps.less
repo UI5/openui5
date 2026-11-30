@@ -36,21 +36,30 @@
 		.sapUiDemoKitDemoAppsCardLink,
 		.sapUiDemoKitDemoAppsCardDownloadLink {
 			&:before {
-				font-family: "SAP-icons";
+				display: inline-block;
+				width: 1em;
+				height: 1em;
 				vertical-align: bottom;
+				margin-bottom: .125rem;
 				margin-right: .25rem;
+				background-color: currentColor;
+				mask-size: contain;
+				mask-repeat: no-repeat;
+				mask-position: center;
 			}
 		}
 
 		.sapUiDemoKitDemoAppsCardLink {
 			&:before {
-				content: "\e05a";
+				content: '';
+				mask-image: var(--sapIcons_action);
 			}
 		}
 
 		.sapUiDemoKitDemoAppsCardDownloadLink {
 			&:before {
-				content: "\e03a";
+				content: '';
+				mask-image: var(--sapIcons_download);
 			}
 		}
 
