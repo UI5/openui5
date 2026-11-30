@@ -714,4 +714,31 @@ sap.ui.define([
 
 		oMatchMediaStub.restore();
 	});
+
+	QUnit.test("getColumnResizeInputQuickAction - width is clamped to the column minimum", function(assert) {
+		const oColumn = this.oTable.getColumns()[0],
+			fnColumnResizeSpy = sinon.spy(this.oColumnResizer, "fireColumnResize"),
+			fnSetWidthSpy = sinon.spy(oColumn, "setWidth");
+
+		const oQuickResize = this.oColumnResizer.getColumnResizeInputQuickAction(oColumn);
+		assert.ok(oQuickResize.isA("sap.m.table.columnmenu.QuickResize"), "sap.m.table.columnmenu.QuickResize instance returned");
+
+		// typing a value below the minimum (48px) still fires a change on the StepInput
+		oQuickResize.fireChange({width: 30});
+
+		assert.ok(fnColumnResizeSpy.calledOnce, "columnResize event fired once");
+		assert.strictEqual(fnColumnResizeSpy.args[0][0].width, "48px", "columnResize event fired with the clamped minimum width");
+		assert.ok(fnSetWidthSpy.calledOnce, "setWidth called once");
+		assert.ok(fnSetWidthSpy.calledWith("48px"), "column width set to the clamped minimum width");
+
+		// a valid value above the minimum is applied unchanged
+		fnColumnResizeSpy.resetHistory();
+		fnSetWidthSpy.resetHistory();
+		oQuickResize.fireChange({width: 120});
+
+		assert.strictEqual(fnColumnResizeSpy.args[0][0].width, "120px", "columnResize event fired with the typed width");
+		assert.ok(fnSetWidthSpy.calledWith("120px"), "column width set to the typed width");
+
+		oQuickResize.destroy();
+	});
 });
