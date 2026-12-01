@@ -38,7 +38,7 @@ sap.ui.define([
 	 * @param {boolean|function} [vGroup]
 	 *   Configure grouping of the content, can either be <code>true</code> to enable grouping based on the raw model
 	 *   property value, or a function which calculates the group value out of the context (e.g.
-	 *   <code>oContext.getProperty("date").getYear()</code> for year grouping). The control needs to implement the
+	 *   <code>oContext.getProperty("date").getFullYear()</code> for year grouping). The control needs to implement the
 	 *   grouping behaviour. In case a function is provided it must either return a primitive type value as the group
 	 *   key or an object containing a "key" property and additional properties needed for group visualization. This
 	 *   object or the object with the primitive type return value as "key" property is passed to the
