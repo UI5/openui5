@@ -987,6 +987,31 @@ sap.ui.define([
 		fnArrowButtonPress.restore();
 		fnHandleButtonPress.restore();
 	});
+
+	QUnit.test("Disabled MenuButton does not open menu on Arrow Down", function(assert) {
+		// Prepare
+		this.sut.setEnabled(false);
+		oCore.applyChanges();
+
+		// Act
+		this.sut.onsapdown({ keyCode: 40, stopPropagation: function() {}, preventDefault: function() {} });
+
+		// Assert
+		assert.notOk(this.sut.getMenu().isOpen(), "Menu stays closed when Arrow Down is pressed on a disabled MenuButton");
+	});
+
+	QUnit.test("Disabled split MenuButton does not open menu when arrow button is clicked", function(assert) {
+		// Prepare
+		this.sut.setButtonMode("Split");
+		this.sut.setEnabled(false);
+		oCore.applyChanges();
+
+		// Act
+		this.sut._getButtonControl()._getArrowButton().firePress();
+
+		// Assert
+		assert.notOk(this.sut.getMenu().isOpen(), "Menu stays closed when arrow button is clicked on a disabled split MenuButton");
+	});
 /*
 	QUnit.test("Menu opens again when opened by SPACE after closing by ESCAPE or TAB", function(assert) {
 		var oEvent = new jQuery.Event(),
