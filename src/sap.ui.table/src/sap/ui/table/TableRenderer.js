@@ -1285,6 +1285,11 @@ sap.ui.define([
 			rm.close("span");
 			rm.close("div");
 		}
+
+		rm.openStart("div");
+		rm.class("sapUiTableCheckBoxBox");
+		rm.openEnd();
+		rm.close("div");
 	};
 
 	/**

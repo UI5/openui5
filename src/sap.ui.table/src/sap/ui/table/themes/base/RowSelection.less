@@ -6,20 +6,42 @@
 /* For historical reasons, the row selection cell does not contain the checkbox, it is the checkbox */
 .sapUiTableRowSelectionCell {
 
-	&::after:extend(.sapUiTableCheckBox::after) {
+	> .sapUiTableCheckBoxBox {
 		display: none;
 
 		.sapUiTableSelModeMultiToggle.sapUiTableRowSelectors .sapUiTableRowSelectable & {
-			display: flex;
+			display: block;
 		}
 
-		.sapUiTableRowSel &:extend(.sapUiTableCheckBox.sapUiTableCheckBoxSelected::after) {}
-		.sapUiTableRowHvr &:extend(.sapUiTableCheckBox:hover::after) {}
+		.sapUiTableRowSel & {
+			border-color: var(--sapContent_FocusColor);
+		}
+		.sapUiTableRowHvr & {
+			border-color: var(--sapField_Hover_BorderColor);
+			background-color: var(--_sap_ui_table_CheckBox_BackgroundColorHover);
+			box-shadow: var(--sapContent_Interaction_Shadow);
+		}
 
 		.sapUiTableRowHighlights & {
 			left: var(--_sap_ui_table_RowHighlightWidth);
 		}
 	}
 
+	&::after:extend(.sapUiTableCheckBox::after) {
+		display: none;
+
+		.sapUiTableSelModeMultiToggle.sapUiTableRowSelectors .sapUiTableRowSelectable & {
+			display: block;
+		}
+
+		.sapUiTableRowSel &:extend(.sapUiTableCheckBox.sapUiTableCheckBoxSelected::after) {}
+
+		.sapUiTableRowHighlights & {
+			left: var(--_sap_ui_table_RowHighlightWidth);
+		}
+	}
+
+	.sapUiSizeCozy & > .sapUiTableCheckBoxBox:extend(.sapUiSizeCozy .sapUiTableCheckBoxBox) {}
 	.sapUiSizeCozy &::after:extend(.sapUiSizeCozy .sapUiTableCheckBox::after) {}
+	.sapUiSizeCozy .sapUiTableRowSel &::after:extend(.sapUiSizeCozy .sapUiTableCheckBox.sapUiTableCheckBoxSelected::after) {}
 }
