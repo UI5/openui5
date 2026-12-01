@@ -163,15 +163,33 @@ html[data-sap-ui-browser^="cr"] .sapUiIntegrationEditor .sapMInputBaseInner::sel
 	color: unset;
 	margin-top: -1px;
 }
+
+/* solid disc for hiding the main icon beneath the badge area */
+.sapUiIntegrationEditor .sapUiIntegrationEditorSettingsButton.settings .sapMBtnInner::after {
+	content: "";
+	position: absolute;
+	right: 0.4325rem;
+	bottom: 0.1875rem;
+	width: 10px;
+	height: 10px;
+	background-color: var(--sapButton_Hover_Background, #f5f5f5);
+	clip-path: circle(4px at 5px 5px);
+}
+/* badge glyph — masked SVG icon tinted via background-color, layered on top of the disc */
 .sapUiIntegrationEditor .sapUiIntegrationEditorSettingsButton.settings .sapMBtnIcon::after {
-	content: "\e0a6";
-    border-radius: 50%;
-    position: absolute;
-    margin-left: -10px;
-    margin-top: 0.4rem;
-    font-size: 10px;
-    background-color: var(--sapButton_Hover_Background, #f5f5f5);
-    clip-path: circle(5px at 5px 12px);
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: 0.125rem;
+	width: 10px;
+	height: 10px;
+	background-color: currentColor;
+	clip-path: circle(5px at 5px 5px);
+	mask-image: var(--sapIcons_action-settings);
+	mask-size: contain;
+	mask-repeat: no-repeat;
+	mask-position: center;
+	z-index: 1;
 }
 .sapUiIntegrationEditor .sapUiIntegrationEditorSettingsButton.dynamicvalue .sapMBtnIcon{
 	color: unset;
@@ -232,10 +250,6 @@ html[data-sap-ui-browser^="cr"] .sapUiIntegrationEditor .sapMInputBaseInner::sel
 .sapUiIntegrationEditor .sapUiIntegrationEditorDescriptionIcon {
 	vertical-align: top;
 	padding-top: 9px;
-}
-
-.sapUiIntegrationEditor .sapUiIntegrationEditorItem .sapMTitle {
-	margin-top:0.3rem;
 }
 
 .sapUiIntegrationEditor .sapUiIntegrationEditorItemCol1 {
@@ -366,7 +380,7 @@ html[data-sap-ui-browser^="cr"] .sapUiIntegrationEditor .sapMInputBaseInner::sel
 }
 
 .sapUiIntegrationFieldSettings .selectvariable .sapUiIcon::before{
-	content: "\e1ef"
+	mask-image: var(--sapIcons_slim-arrow-down);
 }
 
 /* default width for menu*/
@@ -633,18 +647,18 @@ html[data-sap-ui-browser^="cr"] .sapUiIntegrationEditor .sapMInputBaseInner::sel
 }
 
 .sapUiIntegrationEditor .sapUiIntegrationEditorMessageIcon.error::before {
-	content:"\e0b1" !important;
-	color: var(--sapNegativeTextColor, darkred);
+	mask-image: var(--sapIcons_notification) !important;
+	background-color: var(--sapNegativeTextColor, darkred);
 }
 .sapUiIntegrationEditor .sapUiIntegrationEditorMessageIcon.warning::before {
-	content:"\e201";
-	color: var(--sapCriticalTextColor, darkorange);
+	mask-image: var(--sapIcons_message-warning);
+	background-color: var(--sapCriticalTextColor, darkorange);
 }
 .sapUiIntegrationEditor .sapUiIntegrationEditorMessageIcon.success::before {
-	content:"\e203";
+	mask-image: var(--sapIcons_message-success);
 	opacity: 0;
 	transition: opacity 1.4s ease-out;
-	color: var(--sapPositiveTextColor, green);
+	background-color: var(--sapPositiveTextColor, green);
 }
 .sapUiIntegrationEditor .sapUiIntegrationEditorMessageIcon {
 	margin: 0.10rem 0.5rem;
