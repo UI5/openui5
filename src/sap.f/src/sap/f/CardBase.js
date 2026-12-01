@@ -71,12 +71,20 @@ sap.ui.define([
 				/**
 				 * Defines the accessibility role of the control.
 				 *
-				 * **Note:** When the control is placed inside a <code>sap.f.GridContainer</code>,
-				 * its accessibility role is overridden by the accessibility role specified by the <code>sap.f.GridContainer</code>.
+				 * Use <code>sap.f.cards.SemanticRole.Region</code> for a non-interactive card that only
+				 * groups content, or <code>sap.f.cards.SemanticRole.ListItem</code> to make the card
+				 * activatable as a whole, which enables the {@link #event:press press} event and the
+				 * corresponding keyboard interaction.
 				 *
-				 * @ui5-experimental-since 1.131
+				 * When <code>sap.f.cards.SemanticRole.ListItem</code> is used, the card must be placed inside
+				 * a container that provides list semantics, such as a <code>sap.f.GridContainer</code> or a custom list.
+				 *
+				 * **Note:** When the card is a direct child of a <code>sap.f.GridContainer</code>, its accessibility
+				 * role is set automatically by the <code>sap.f.GridContainer</code> and overrides the value of this property.
+				 *
+				 * @since 1.156
 				 */
-				semanticRole: { type: "sap.f.cards.SemanticRole", defaultValue: SemanticRole.Region},
+				semanticRole: { type: "sap.f.cards.SemanticRole", defaultValue: SemanticRole.Region },
 
 				/**
 				 * Defines the semantic level of the card header title (mapped to <code>aria-level</code>).
@@ -110,13 +118,22 @@ sap.ui.define([
 			},
 			events: {
 				/**
-				 * Fired when action is added on card level.
+				 * Fired when the user activates the card as a whole, for example by clicking or tapping on it,
+				 * or by pressing <code>Enter</code> or <code>Space</code> while the card is focused.
 				 *
 				 * **Note**: Can be used only if <code>semanticRole</code> is <code>sap.f.cards.SemanticRole.ListItem</code>
 				 * or the control is placed inside a <code>sap.f.GridContainer</code>.
-				 * @ui5-experimental-since 1.131
+				 *
+				 * @since 1.156
 				 */
-				press: {}
+				press: {
+					parameters: {
+						/**
+						 * The original browser event that triggered the card activation.
+						 */
+						originalEvent: { type: "object" }
+					}
+				}
 			}
 		},
 		renderer: CardRenderer

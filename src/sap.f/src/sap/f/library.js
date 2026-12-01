@@ -682,18 +682,21 @@ sap.ui.define([
 	 * Different options for the semantic role in controls that implement the {@link sap.f.ICard} interface.
 	 *
 	 * @enum {string}
-	 * @ui5-experimental-since 1.131
+	 * @since 1.156
 	 * @public
 	 */
 	 thisLib.cards.SemanticRole = {
 		/**
-		 * The card has no interactive elements.
+		 * The card is exposed as a non-interactive region that groups its content.
+		 * The card itself cannot be activated as a whole.
 		 *
 		 * @public
 		 */
 		Region: "Region",
 		/**
-		 * The card has interactive elements.
+		 * The card is exposed as a list item that can be activated as a whole,
+		 * for example when the card is placed inside a list or a
+		 * <code>sap.f.GridContainer</code>. This enables the card's press interaction.
 		 *
 		 * @public
 		 */
