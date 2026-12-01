@@ -72,6 +72,10 @@
 					sap.ui.getCore().byId("DDR5").setValue(null);
 				}
 
+				function toggleCompact() {
+					jQuery("body").toggleClass("sapUiSizeCompact");
+				}
+
 				new App({
 					pages: [
 						new Page("Page1", {
@@ -120,6 +124,10 @@
 								}),
 								new DynamicDateRange("DDRLessOptions", {
 									width: '300px'
+								}),
+								new Button("btnCompact", {
+									text: "Toggle Compact Mode",
+									press: toggleCompact
 								})
 							]
 						})
