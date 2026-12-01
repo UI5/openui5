@@ -1,6 +1,7 @@
 <core:FragmentDefinition
 		xmlns="sap.m"
 		xmlns:core="sap.ui.core">
+	<!-- Opened by the header lock marker (markLockedPress) to explain why the object is locked. -->
 	<ResponsivePopover
 			title="Locked"
 			class="sapUiContentPadding"

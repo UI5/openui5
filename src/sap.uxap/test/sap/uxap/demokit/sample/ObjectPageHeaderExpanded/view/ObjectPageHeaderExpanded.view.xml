@@ -6,6 +6,21 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	controllerName="sap.uxap.sample.ObjectPageHeaderExpanded.controller.ObjectPageHeaderExpanded"
 	height="100%">
+	<!--
+		preserveHeaderStateOnScroll="true" (since 1.52): the header content stays expanded while the user
+		scrolls instead of snapping into the sticky title bar, so the title and header facets remain visible at
+		all times. Use it when the header information (status, KPIs, contact) must stay on screen during reading.
+		Note: the control only honors this when there is enough vertical space; on small screens it falls back to
+		the normal snap behavior. Default is false.
+
+		Minimal usage:
+		<ObjectPageLayout preserveHeaderStateOnScroll="true">
+			<headerTitle><ObjectPageDynamicHeaderTitle/></headerTitle>
+			<headerContent>...</headerContent>
+			<sections>...</sections>
+		</ObjectPageLayout>
+		This sample adds on top: a dynamic header with status fields plus goals/personal blocks to give enough content to scroll.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" preserveHeaderStateOnScroll="true" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

@@ -7,6 +7,22 @@
 	xmlns:m="sap.m"
 	controllerName="sap.uxap.sample.ObjectPageFormFocusableInput.controller.ObjectPageFormFocusableInput"
 	height="100%">
+	<!--
+		Moving keyboard focus into the first editable input of the currently selected section. Use this after
+		navigating to a section so the user can start typing immediately (e.g. an edit flow). The controller reads
+		ObjectPageLayout.getSelectedSection() (which returns the selected section's ID), resolves the section
+		element, and runs sap/ui/dom/getFirstEditableInput over the section DOM node, then calls focus() on the result.
+		Only the last section here holds a form; the leading "Personal" sections exist so there is something to scroll past.
+
+		Minimal usage (view side - a button that triggers the focus handler):
+		<ObjectPageDynamicHeaderTitle>
+			<actions>
+				<m:Button text="Focus" press=".handleFocusBtnPress"/>
+			</actions>
+		</ObjectPageDynamicHeaderTitle>
+		This sample adds on top: several sections to scroll through and a SimpleForm (ColumnLayout) of inputs in the
+		Employment section as the focus target.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

@@ -4,6 +4,15 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	/*
+	 * Controller for the subsection-visibility sample. onInit loads HRData.json ("ObjectPageModel", used by the
+	 * EmploymentBlockJob ModelMappings) and products.json ("TableModel", used by the grid table), then attaches
+	 * the ObjectPageLayout subSectionVisibilityChange event (since 1.77).
+	 * onSectionVisibilityChanged reads the visibleSubSections parameter - an object keyed by visible SubSection
+	 * ID - and when exactly one subsection is visible it adds the "sapUxAPObjectPageSubSectionFitContainer" style
+	 * class so that subsection's single block (the grid table) stretches to fill the height; otherwise it removes
+	 * the class from all currently visible subsections.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageState.controller.ObjectPageState", {
 		onInit: function () {
 			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/HRData.json")),

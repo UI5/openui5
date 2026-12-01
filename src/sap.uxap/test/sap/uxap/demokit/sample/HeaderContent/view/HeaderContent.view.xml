@@ -5,7 +5,23 @@
 		xmlns:m="sap.m"
 		controllerName="sap.uxap.sample.HeaderContent.controller.HeaderContent"
 		height="100%">
+	<!--
+		The ObjectPageHeaderContent area (since 1.30) - the expandable region shown under the header title - and
+		what goes in it. Its "content" aggregation takes arbitrary controls (here ObjectStatus, ObjectNumber,
+		ObjectAttribute, Label, ProgressIndicator, Tokenizer, Button). Each content item can carry
+		ObjectPageHeaderLayoutData as layoutData to control responsive visibility and separators:
+		visibleS / visibleM / visibleL (all default true) hide the item at that breakpoint, and
+		showSeparatorBefore / showSeparatorAfter add a visual divider. This sample renders the header content on
+		its own (not wrapped in an ObjectPageLayout) to focus on the content area itself.
 
+		Minimal usage:
+		<ObjectPageHeaderContent>
+			<content>
+				<m:ObjectStatus title="User ID" text="12345678"/>
+			</content>
+		</ObjectPageHeaderContent>
+		This sample adds on top: a variety of content controls and ObjectPageHeaderLayoutData breakpoint-visibility/separator options.
+	-->
 	<ObjectPageHeaderContent>
 		<content>
 			<layout:VerticalLayout>

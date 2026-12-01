@@ -7,6 +7,31 @@
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	controllerName="sap.uxap.sample.ObjectPageOnJSON.controller.ObjectPageOnJSON"
 	height="100%">
+	<!--
+		Full HR employee page - the "overview" sample that wires many ObjectPageLayout features together on one
+		realistic page (for a single focused feature, prefer the dedicated samples). Features shown here, each
+		grounded in ObjectPageLayout.js:
+		- showTitleInHeaderContent="true": the title is also repeated in the expandable header content area.
+		- showEditHeaderButton="true" + editHeaderButtonPress (since 1.34): renders an "edit header" affordance
+		  and fires editHeaderButtonPress when it is activated.
+		- headerContentPinned="true" (since 1.93): the header content starts pinned (kept open) instead of
+		  snapping away on scroll.
+		- footer + showFooter (since 1.40): a footer toolbar toggled at runtime via setShowFooter() (see controller).
+		- section heading (a MessageStrip) and section importance="Medium"/"Low": importance drives which content
+		  is kept when showOnlyHighImportance (since 1.32) hides lower-importance blocks on small screens.
+		See also focused samples: ObjectPageSectionNavigation (navigate/sectionChange), ObjectPageAccessibleLandmarkInfo.
+
+		Minimal usage:
+		<ObjectPageLayout>
+			<headerTitle><ObjectPageDynamicHeaderTitle/></headerTitle>
+			<sections>
+				<ObjectPageSection title="Overview">
+					<subSections><ObjectPageSubSection><blocks>...</blocks></ObjectPageSubSection></subSections>
+				</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: pinned/editable header, footer toggle, breadcrumbs, JSON-bound blocks and section importance.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		showTitleInHeaderContent="true"
 		showEditHeaderButton="true"
@@ -92,7 +117,7 @@
 		<sections>
 			<ObjectPageSection titleUppercase="false" id="goalsSection" title="2014 Goals Plan">
 				<heading>
-					<m:MessageStrip text="Lorem Ipsum is simply dummy text of the printing and typesetting industry." type="Error" />
+					<m:MessageStrip text="Goal review is overdue - update your progress before the next cycle." type="Error" />
 				</heading>
 				<subSections>
 					<ObjectPageSubSection id="goalsSectionSS1">
@@ -105,7 +130,7 @@
 
 			<ObjectPageSection titleUppercase="false" id="personalSection" title="Personal" importance="Medium">
 					<heading>
-						<m:MessageStrip text="Lorem Ipsum is simply dummy text of the printing and typesetting industry." type="Error" />
+						<m:MessageStrip text="Some mandatory personal details are still missing." type="Error" />
 					</heading>
 					<subSections>
 					<ObjectPageSubSection id="personalSectionSS1" title="Connect" titleUppercase="false">

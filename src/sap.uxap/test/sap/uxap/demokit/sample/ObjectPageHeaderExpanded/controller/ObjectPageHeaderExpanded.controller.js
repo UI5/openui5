@@ -1,23 +1,10 @@
-sap.ui.define(["sap/ui/model/json/JSONModel", "sap/ui/core/mvc/Controller"], function (JSONModel, Controller) {
+sap.ui.define(["sap/ui/core/mvc/Controller"], function (Controller) {
 	"use strict";
 
-	return Controller.extend("sap.uxap.sample.ObjectPageHeaderExpanded.controller.ObjectPageHeaderExpanded", {
-		onAfterRendering: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
-
-			var oSampleModel = new JSONModel({
-				text: "working binding",
-				icon: "sap-icon://chain-link"
-			});
-
-			this.getView().setModel(oSampleModel, "buttons");
-
-			// set explored app's demo model on this sample
-			var oModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/products.json"));
-			oModel.setDefaultBindingMode("OneWay");
-			this.getView().setModel(oModel);
-		}
-	});
+	/*
+	 * Controller for the "header always expanded" sample. No logic is required: preserveHeaderStateOnScroll
+	 * is a declarative property on the view and the header content is static. (Earlier revisions loaded JSON
+	 * models that nothing in the view bound to; they were removed to keep the sample focused.)
+	 */
+	return Controller.extend("sap.uxap.sample.ObjectPageHeaderExpanded.controller.ObjectPageHeaderExpanded", {});
 });

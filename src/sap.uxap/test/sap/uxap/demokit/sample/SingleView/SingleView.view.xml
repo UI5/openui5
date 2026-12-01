@@ -1,6 +1,26 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc"
            xmlns="sap.uxap" xmlns:blockcolor="sap.uxap.sample.SharedBlocks">
+	<!--
+		The smallest possible block-based ObjectPage: one section, one subsection, one custom BlockBase
+		(BlockBlue) in its "blocks" aggregation. Use this as the starting point for any ObjectPage - content is
+		not placed directly on the page but wrapped in a BlockBase subclass (here BlockBlue extends
+		sap.uxap.BlockBase, since 1.26) that the ObjectPageSubSection hosts. BlockBlue comes from the shared
+		../SharedBlocks folder.
 
+		Minimal usage:
+		<ObjectPageLayout>
+			<sections>
+				<ObjectPageSection title="example">
+					<subSections>
+						<ObjectPageSubSection title="Example">
+							<blocks><blockcolor:BlockBlue/></blocks>
+						</ObjectPageSubSection>
+					</subSections>
+				</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample is already the minimal case; it adds nothing on top beyond an ObjectPageHeader title.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Single View"/>

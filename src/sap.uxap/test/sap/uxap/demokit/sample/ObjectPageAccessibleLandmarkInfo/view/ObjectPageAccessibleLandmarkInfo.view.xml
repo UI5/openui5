@@ -1,0 +1,107 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc"
+		xmlns="sap.uxap"
+		xmlns:m="sap.m"
+		height="100%">
+	<!--
+		ObjectPageAccessibleLandmarkInfo (since 1.61): attaches ARIA landmark roles and labels to the
+		structural containers of an ObjectPageLayout (root, header, navigation/anchor bar, content, footer)
+		so screen readers can announce and jump between page regions. Use it whenever the page's regions
+		need app-specific names instead of the generic defaults.
+		Non-obvious behavior grounded in ObjectPageAccessibleLandmarkInfo.js:
+		- A role of "None" suppresses the landmark for that container entirely (no region is exposed).
+		- A *Label is applied only when its role is not "None"; if the label is omitted the control emits
+		  no label for that region.
+		- Role defaults differ per container: rootRole="Main", headerRole="Banner", navigationRole="Navigation",
+		  footerRole="Region", contentRole="None" (so content is NOT a landmark unless you opt in, as below).
+		- footerLabel only matters when a footer is actually shown; this sample sets showFooter="true" + a footer.
+		- headerContentLabel (since 1.127) labels the expanded-header area; default aria-label is "Expanded header".
+
+		Minimal usage:
+		<ObjectPageLayout>
+			<landmarkInfo>
+				<ObjectPageAccessibleLandmarkInfo rootLabel="Sales Order SO-4711"/>
+			</landmarkInfo>
+			... headerTitle / sections ...
+		</ObjectPageLayout>
+		This sample adds on top: explicit roles/labels for every container, contentRole opt-in ("Main"),
+		headerContentLabel, and showFooter=true so the footer landmark is reachable.
+	-->
+	<ObjectPageLayout id="ObjectPageLayout" showFooter="true" upperCaseAnchorBar="false">
+		<landmarkInfo>
+			<ObjectPageAccessibleLandmarkInfo
+					rootRole="Region"
+					rootLabel="Sales Order SO-4711"
+					headerRole="Banner"
+					headerLabel="Sales order header"
+					navigationRole="Navigation"
+					navigationLabel="Sales order sections"
+					contentRole="Main"
+					contentLabel="Sales order details"
+					footerRole="Region"
+					footerLabel="Sales order actions"
+					headerContentLabel="Customer and totals"/>
+		</landmarkInfo>
+		<headerTitle>
+			<ObjectPageDynamicHeaderTitle>
+				<expandedHeading>
+					<m:Title text="Sales Order SO-4711" wrapping="true"/>
+				</expandedHeading>
+				<snappedHeading>
+					<m:Title text="Sales Order SO-4711" wrapping="true"/>
+				</snappedHeading>
+				<expandedContent>
+					<m:Text text="Customer: Horizon Retail Group"/>
+				</expandedContent>
+				<snappedContent>
+					<m:Text text="Customer: Horizon Retail Group"/>
+				</snappedContent>
+			</ObjectPageDynamicHeaderTitle>
+		</headerTitle>
+
+		<headerContent>
+			<m:ObjectStatus title="Status" text="In Delivery" state="Warning" class="sapUiSmallMarginEnd"/>
+			<m:ObjectStatus title="Net Amount" text="12,480.00 EUR" class="sapUiSmallMarginEnd"/>
+			<m:ObjectStatus title="Requested Date" text="2026-12-18"/>
+		</headerContent>
+
+		<sections>
+			<ObjectPageSection titleUppercase="false" title="Order Items">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="3 line items - Espresso Machine, Grinder, Descaler. Screen readers reach this area via the content landmark labelled 'Sales order details'."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Shipping">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="Ship-to: Horizon Retail Group, 500 Market Street, San Jose, USA. Carrier: Express."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Billing">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="Payment terms: Net 30. Net amount 12,480.00 EUR, tax 2,371.20 EUR."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+		</sections>
+
+		<footer>
+			<m:OverflowToolbar>
+				<m:ToolbarSpacer/>
+				<m:Button type="Accept" text="Approve"/>
+				<m:Button type="Reject" text="Reject"/>
+			</m:OverflowToolbar>
+		</footer>
+	</ObjectPageLayout>
+</mvc:View>

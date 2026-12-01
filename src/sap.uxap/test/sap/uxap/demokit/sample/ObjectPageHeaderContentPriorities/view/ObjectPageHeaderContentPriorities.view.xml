@@ -4,6 +4,27 @@
 	xmlns:m="sap.m"
 	xmlns:goals="sap.uxap.sample.SharedBlocks.goals"
 	height="100%">
+	<!--
+		Responsive header content via ObjectPageHeaderLayoutData. Attach it as layoutData on a headerContent item
+		to show or hide that item per viewport size. Use this when some header facets are only useful on wider
+		screens. Grounded in ObjectPageHeaderLayoutData.js: properties visibleS, visibleM, visibleL all default
+		to true; setting visibleS="false" visibleM="false" hides the item on phone (S) and tablet (M) and shows it
+		from desktop (L) upward. (There is no visibleXL property - L governs large and above.)
+		The header also contrasts expandedHeading vs snappedHeading (collapsed vs expanded title area).
+
+		Minimal usage:
+		<ObjectPageLayout>
+			<headerContent>
+				<layout:VerticalLayout>
+					<layout:layoutData>
+						<ObjectPageHeaderLayoutData visibleS="false" visibleM="false"/>
+					</layout:layoutData>
+				</layout:VerticalLayout>
+			</headerContent>
+		</ObjectPageLayout>
+		This sample adds on top: a full expanded/snapped dynamic header and an ObjectStatus + RatingIndicator block
+		that is hidden on S/M.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" showTitleInHeaderContent="true" upperCaseAnchorBar="false">
 		<headerTitle>
 				<ObjectPageDynamicHeaderTitle>

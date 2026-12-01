@@ -8,6 +8,18 @@
 	xmlns:connections="sap.uxap.sample.SharedBlocks.connections"
 	controllerName="sap.uxap.sample.ObjectPageResetSelectedSection.controller.ObjectPageResetSelectedSection"
 	height="100%">
+	<!--
+		Resetting the selected section so the page always opens at the top. Use this when the same ObjectPage
+		instance is revisited (e.g. inside a NavContainer) and you do NOT want it to restore the section the user
+		last viewed. On navigation into the page the controller calls setSelectedSection(null); passing null
+		resets the selection to the first visible section (grounded in ObjectPageLayout.js setSelectedSection),
+		which also scrolls the page back to the top.
+
+		Minimal usage (the reset call):
+		this.byId("ObjectPageLayout").setSelectedSection(null);
+		This sample adds on top: a NavContainer with a list page that navigates to the ObjectPage, and a CheckBox
+		to gate whether the reset happens on each entry (NavContainer navigate event -> onNavigate).
+	-->
 	<m:NavContainer id="navigationContainer"
 		navigate=".onNavigate">
 		<m:Page id="page1" title="Page 1">
@@ -151,17 +163,17 @@
 								<blocks>
 									<employment:EmploymentBlockJob id="employmentblockjob" showSubSectionMore="true">
 										<employment:mappings>
-											<ModelMapping externalModelName="data" internalModelName="emp1"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp1"
 														externalPath="/Employee/0"/>
-											<ModelMapping externalModelName="data" internalModelName="emp2"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp2"
 														externalPath="/Employee/1"/>
-											<ModelMapping externalModelName="data" internalModelName="emp3"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp3"
 														externalPath="/Employee/2"/>
-											<ModelMapping externalModelName="data" internalModelName="emp4"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp4"
 														externalPath="/Employee/3"/>
-											<ModelMapping externalModelName="data" internalModelName="emp5"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp5"
 														externalPath="/Employee/4"/>
-											<ModelMapping externalModelName="data" internalModelName="emp6"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp6"
 														externalPath="/Employee/5"/>
 										</employment:mappings>
 									</employment:EmploymentBlockJob>
@@ -175,17 +187,17 @@
 								<blocks>
 									<connections:ConnectionsBlock id="connectionsblock">
 										<connections:mappings>
-											<ModelMapping externalModelName="data" internalModelName="emp1"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp1"
 														externalPath="/Employee/0"/>
-											<ModelMapping externalModelName="data" internalModelName="emp2"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp2"
 														externalPath="/Employee/1"/>
-											<ModelMapping externalModelName="data" internalModelName="emp3"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp3"
 														externalPath="/Employee/2"/>
-											<ModelMapping externalModelName="data" internalModelName="emp4"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp4"
 														externalPath="/Employee/3"/>
-											<ModelMapping externalModelName="data" internalModelName="emp5"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp5"
 														externalPath="/Employee/4"/>
-											<ModelMapping externalModelName="data" internalModelName="emp6"
+											<ModelMapping externalModelName="ObjectPageModel" internalModelName="emp6"
 														externalPath="/Employee/5"/>
 										</connections:mappings>
 									</connections:ConnectionsBlock>

@@ -5,31 +5,24 @@ sap.ui.define([
 ], function (JSONModel, Controller, MessageToast) {
 	"use strict";
 
+	/*
+	 * Controller for the child-page sample. It provides the local "buttons" model that two header action
+	 * buttons bind their icon/text to, and onFormat is the formatter for one of them (uppercases the bound
+	 * text to show a formatter binding on an ObjectPageHeaderActionButton). isChildPage and breadcrumbs are
+	 * declarative on the view; handleLink2Press raises a MessageToast for the breadcrumb link.
+	 */
 	return Controller.extend("sap.uxap.sample.ChildObjectPage.controller.ChildObjectPage", {
-		onAfterRendering: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
-
-			var oSampleModel = new JSONModel({
+		onInit: function () {
+			this.getView().setModel(new JSONModel({
 				text: "working binding",
 				icon: "sap-icon://chain-link"
-			});
-
-			this.getView().setModel(oSampleModel, "buttons");
-
-			// set explored app's demo model on this sample
-			var oModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/products.json"));
-			oModel.setDefaultBindingMode("OneWay");
-			this.getView().setModel(oModel);
+			}), "buttons");
 		},
-		onFormat: function () {
-			return "formatted link";
+		onFormat: function (sText) {
+			return sText ? sText.toUpperCase() : sText;
 		},
-		handleLink2Press: function (oEvent) {
-			var msg = 'Page 2 long link clicked';
-			MessageToast.show(msg);
+		handleLink2Press: function () {
+			MessageToast.show("Page 2 long link clicked");
 		}
 	});
 });
-

@@ -1,6 +1,20 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc"
 		   xmlns="sap.uxap" xmlns:sample="sap.uxap.sample.ObjectPageSubSection.controller.blocks">
+	<!--
+		Expand/collapse of a subsection through the mode property and the moreBlocks aggregation. Blocks in the
+		"blocks" aggregation are always visible; blocks in "moreBlocks" are shown only when the subsection is
+		Expanded. mode (sap.uxap.ObjectPageSubSectionMode, default Collapsed) controls this: Collapsed shows a
+		"See more" affordance that reveals moreBlocks; Expanded shows everything up front. Use moreBlocks for
+		secondary detail that should not crowd the default view. (mode is also passed down to any ObjectPage
+		blocks inside, which this sample's MultiViewBlock uses to switch its own Collapsed/Expanded view.)
 
+		Minimal usage:
+		<ObjectPageSubSection title="Details">
+			<blocks><sample:MultiViewBlock/></blocks>
+			<moreBlocks><sample:MultiViewBlock/></moreBlocks>
+		</ObjectPageSubSection>
+		This sample adds on top: three subsections contrasting Expanded (no toggle), Collapsed-by-default, and Expanded-by-default.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Expand/Collapse sample"/>

@@ -6,6 +6,18 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	controllerName="sap.uxap.sample.ProfileObjectPageHeader.controller.ProfileObjectPageHeader"
 	height="100%">
+	<!--
+		A profile-page ObjectPageHeader. The defining property is showPlaceholder="true": when no objectImageURI
+		is set, the header renders an avatar placeholder instead of an image. It also uses a navigationBar
+		(an sap.m.Bar embedded in the header, e.g. back button + section title) and sets
+		isObjectTitleAlwaysVisible / isObjectSubtitleAlwaysVisible="false" so the title/subtitle collapse into
+		the snapped header on scroll (isActionAreaAlwaysVisible="true" keeps the actions pinned). objectImageShape
+		="Circle" is the typical profile-avatar shape.
+
+		Minimal usage:
+		<ObjectPageHeader objectTitle="Rowan Atkinson" objectSubtitle="Manager, HCM" showPlaceholder="true" objectImageShape="Circle"/>
+		This sample adds on top: a navigationBar, always-visible flags, and header-content status fields.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" showTitleInHeaderContent="true" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader id="headerForTest"

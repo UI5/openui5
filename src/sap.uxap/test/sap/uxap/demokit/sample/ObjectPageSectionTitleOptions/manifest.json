@@ -1,0 +1,37 @@
+{
+	"sap.app": {
+		"id": "sap.uxap.sample.ObjectPageSectionTitleOptions",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "ObjectPage Section Title Options",
+		"description": "An ObjectPageLayout contrasting ObjectPageSection title options: a section with wrapTitle=true whose long title wraps onto multiple lines, a section with showTitle=false whose title is hidden while its content still renders, and a default section for comparison.",
+		"tags": {
+			"keywords": ["sap.uxap.ObjectPageSection", "show-title", "wrap-title", "section-title"]
+		},
+		"complexity": "basic"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.uxap.sample.ObjectPageSectionTitleOptions.view.ObjectPageSectionTitleOptions",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.uxap": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"view/ObjectPageSectionTitleOptions.view.xml",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

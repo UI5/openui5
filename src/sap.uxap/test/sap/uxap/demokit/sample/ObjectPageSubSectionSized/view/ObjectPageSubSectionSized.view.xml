@@ -4,6 +4,23 @@
 	xmlns="sap.uxap"
 	xmlns:sample="sap.uxap.sample.ObjectPageSubSectionSized.controller.blocks"
 	controllerName="sap.uxap.sample.ObjectPageSubSectionSized.controller.ObjectPageSubSectionSize">
+	<!--
+		Explicit block sizing with columnLayout. Each block sets columnLayout (auto, 1, 2, 3, or 4) to request a
+		fixed number of columns inside its subsection; "auto" lets the remaining space be shared. Use explicit
+		values when a block must keep a specific width regardless of neighbours (contrast the automatic behavior
+		in sample ObjectPageSubSectionMultiView). The header toggles also show two page-level layout switches:
+		useTwoColumnsForLargeScreen (render subsections in two columns on large screens) and subSectionLayout
+		(TitleOnTop vs TitleOnLeft), both bound to a ConfigModel.
+
+		Minimal usage:
+		<ObjectPageSubSection title="Details">
+			<blocks>
+				<sample:InfoButton columnLayout="2"/>
+				<sample:InfoButton columnLayout="auto"/>
+			</blocks>
+		</ObjectPageSubSection>
+		This sample adds on top: a large matrix of columnLayout combinations plus runtime useTwoColumnsForLargeScreen / subSectionLayout toggles.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		useTwoColumnsForLargeScreen="{ConfigModel>/useTwoColumnsForLargeScreen}"
 		subSectionLayout="{ConfigModel>/subSectionLayout}"

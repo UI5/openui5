@@ -6,6 +6,25 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	height="100%">
+	<!--
+		Using sap.m.HeaderContainer as the ObjectPage headerContent to present header facets that scroll
+		horizontally. Use this when there are more header tiles (status, contact, delivery, price, rating, ...)
+		than fit the width: the HeaderContainer gives left/right scroll affordances instead of wrapping.
+		scrollStep="200" sets the pixels moved per scroll-arrow click; showDividers="false" hides the lines
+		between items. The facets are plain controls placed directly in the HeaderContainer content.
+
+		Minimal usage:
+		<ObjectPageLayout>
+			<headerContent>
+				<m:HeaderContainer>
+					<m:VBox><m:Title text="Status"/></m:VBox>
+					<m:VBox><m:Title text="Price"/></m:VBox>
+				</m:HeaderContainer>
+			</headerContent>
+		</ObjectPageLayout>
+		This sample adds on top: scrollStep/showDividers tuning and a rich set of order facets, plus body sections
+		using moreBlocks and section importance.
+	-->
 
 	<ObjectPageLayout id="ObjectPageLayout"
 		showTitleInHeaderContent="true"

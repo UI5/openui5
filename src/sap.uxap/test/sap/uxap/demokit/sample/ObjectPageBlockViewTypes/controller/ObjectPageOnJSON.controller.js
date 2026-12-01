@@ -4,6 +4,13 @@ sap.ui.define([
 	"sap/ui/core/mvc/Controller"
 ], function (MessageToast, JSONModel, Controller) {
 	"use strict";
+
+	/*
+	 * Controller for the "block view types" sample. The ObjectPage itself needs no logic here - the point of
+	 * the sample is that the four goals blocks (JS-typed / JSON / HTML / XML views) are interchangeable in the
+	 * subSection "blocks" aggregation. The only handlers wire the two header breadcrumb links to a MessageToast.
+	 * A JSON model (HRData.json) is loaded under name "ObjectPageModel" for any block that binds to it.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageBlockViewTypes.controller.ObjectPageOnJSON", {
 		onInit: function () {
 			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/HRData.json"));
@@ -16,15 +23,6 @@ sap.ui.define([
 		handleLink2Press: function () {
 			var msg = 'Page 2 long link clicked';
 			MessageToast.show(msg);
-		},
-		handleEditBtnPress: function () {
-			var msg = 'An edit box should appear when you click on the "Edit header" button';
-			MessageToast.show(msg);
-		},
-		toggleFooter: function () {
-			var oObjectPageLayout = this.byId("ObjectPageLayout");
-			oObjectPageLayout.setShowFooter(!oObjectPageLayout.getShowFooter());
 		}
 	});
 });
-

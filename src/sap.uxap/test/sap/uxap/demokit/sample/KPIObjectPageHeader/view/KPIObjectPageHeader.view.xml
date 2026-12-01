@@ -6,11 +6,22 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	controllerName="sap.uxap.sample.KPIObjectPageHeader.controller.KPIObjectPageHeader"
 	height="100%">
+	<!--
+		A standard Fiori ObjectPageHeader whose headerContent carries KPIs for the object (here a material/
+		product). The header itself stays simple - objectTitle, objectSubtitle and an actions aggregation of
+		ObjectPageHeaderActionButtons - and the key figures (stock quantity via ObjectNumber, category/type via
+		ObjectAttribute) live in the headerContent aggregation, grouped in VerticalLayouts. Use this layout when
+		the most important thing to surface at the top of the page is a set of numbers/attributes.
+
+		Minimal usage:
+		<ObjectPageHeader objectTitle="Generic T-Shirt" objectSubtitle="Material AAUFSA000100003002"/>
+		This sample adds on top: an actions aggregation and KPI figures (ObjectNumber / ObjectAttribute) in headerContent.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader id="headerForTest"
-							  objectTitle="Generic T-Shirt Fa, SIZE AS, Colour blau"
-							  objectSubtitle="AAUFSA000100003002">
+							  objectTitle="Generic T-Shirt, Size M, Blue"
+							  objectSubtitle="Material AAUFSA000100003002">
 
 				<actions>
 					<ObjectPageHeaderActionButton icon="sap-icon://action" text="Open in..." tooltip="action"/>

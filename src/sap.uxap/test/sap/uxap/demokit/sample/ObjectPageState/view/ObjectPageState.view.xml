@@ -9,6 +9,22 @@
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	controllerName="sap.uxap.sample.ObjectPageState.controller.ObjectPageState"
 	height="100%">
+	<!--
+		Reacting to which subsections are currently visible so a lone subsection can fill the available height.
+		Primary concept: the subSectionVisibilityChange event (since 1.77) - the controller reads its
+		visibleSubSections parameter and, when exactly ONE subsection is visible, adds the
+		"sapUxAPObjectPageSubSectionFitContainer" CSS class so that subsection's content (here a grid table)
+		stretches to fill the viewport. Supporting properties on this page: useIconTabBar="true" (each section is
+		its own tab, so typically one section's subsections are visible at a time) and selectedSection=
+		"paymentSubSection" so the page opens on that tab. Note: mode="Expanded" on the payment subsection forces
+		it open rather than showing a "See more" summary.
+
+		Minimal usage (wire the event):
+		<ObjectPageLayout subSectionVisibilityChange=".onSectionVisibilityChanged">
+			<sections>...</sections>
+		</ObjectPageLayout>
+		This sample adds on top: iconTabBar mode, a preset selectedSection, and the fit-container style toggled from the handler.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		showTitleInHeaderContent="true"
 		selectedSection="paymentSubSection"

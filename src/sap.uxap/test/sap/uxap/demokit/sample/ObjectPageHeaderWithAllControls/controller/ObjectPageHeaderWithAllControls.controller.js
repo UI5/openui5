@@ -6,12 +6,15 @@ sap.ui.define([
 ], function (JSONModel, Controller, MessageToast, Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the "all controls" header showcase. It supplies two models the view binds to: a local
+	 * "buttons" model (icon/text for two action buttons) and the shared products.json as the default model
+	 * (the title-selector Popover lists /ProductCollection). The title selector and lock marker open popovers
+	 * on demand via Fragment.load (titleSelectorPress -> Popover, markLockedPress -> PopoverLock); each popover
+	 * is opened by the DOM ref passed in the event parameter "domRef".
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageHeaderWithAllControls.controller.ObjectPageHeaderWithAllControls", {
 		onAfterRendering: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
-
 			var oSampleModel = new JSONModel({
 				text: "working binding",
 				icon: "sap-icon://chain-link"
@@ -46,8 +49,10 @@ sap.ui.define([
 				oPopOver.setModel(oEvent.getSource().getModel());
 			});
 		},
-		handleItemSelect: function (oEvent) {
-			this._oPopover.close();
+		handleItemSelect: function () {
+			this._getResponsivePopover().then(function (oPopover) {
+				oPopover.close();
+			});
 		},
 		_getResponsivePopoverLock: function () {
 			if (!this._oPopoverLock) {

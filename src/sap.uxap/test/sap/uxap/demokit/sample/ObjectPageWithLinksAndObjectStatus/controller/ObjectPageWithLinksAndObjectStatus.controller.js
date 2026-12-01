@@ -6,9 +6,15 @@ sap.ui.define([
 ], function (Controller, MessageToast, Fragment, JSONModel) {
 	"use strict";
 
+	/*
+	 * Controller for the links/ObjectStatus header-facet floorplan. The header's Link facets open a QuickView
+	 * (business-card popover) loaded lazily from the QuickView fragment, bound to this sample's own
+	 * CompanyData.json (/pages). onOrderDetailsPress uses ObjectPageLayout.setSelectedSection to jump the page
+	 * to the "Order Details" section; the other link handlers raise a MessageToast to stand in for navigation.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageWithLinksAndObjectStatus.controller.ObjectPageWithLinksAndObjectStatus", {
 		onInit: function () {
-			var oCompanyModel = new JSONModel(sap.ui.require.toUrl("sap/m/sample/QuickView/model/CompanyData.json"));
+			var oCompanyModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/ObjectPageWithLinksAndObjectStatus/model/CompanyData.json"));
 
 			this.getView()
 				.setModel(oCompanyModel, "CompanyModel");

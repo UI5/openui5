@@ -1,8 +1,22 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc"
 		   xmlns:blockinblock="sap.uxap.sample.BlockBaseBlockInBlock.controller.blocks"
 		   xmlns="sap.uxap"
+		   controllerName="sap.uxap.sample.BlockBaseBlockInBlock.controller.BlockBaseBlockInBlock"
 		>
+	<!--
+		Nesting one BlockBase inside another block's view, passing data down with ModelMapping. Use this to
+		compose a block out of smaller reusable blocks while keeping each block bound to a scoped slice of the
+		model. "mappings" is the default aggregation of BlockBase, so a <ModelMapping> placed directly inside a
+		block maps an external model + path to an internal model name for that block (and the block's binding
+		context then scopes any relative paths used by nested blocks).
 
+		Minimal usage:
+		<blockinblock:Block>
+			<ModelMapping externalModelName="jsonModel" externalPath="/Vendor" internalModelName="FirstBlock"/>
+		</blockinblock:Block>
+		This sample adds on top: an inner block that re-maps the scoped "FirstBlock" context to its own model and
+		renders the vendor name (data supplied by the controller's "jsonModel").
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Block in Block"/>

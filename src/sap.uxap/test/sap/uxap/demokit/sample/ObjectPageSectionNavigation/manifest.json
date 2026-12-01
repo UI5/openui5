@@ -1,0 +1,38 @@
+{
+	"sap.app": {
+		"id": "sap.uxap.sample.ObjectPageSectionNavigation",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "ObjectPage Section Navigation Events",
+		"description": "An ObjectPageLayout that demonstrates runtime section navigation: the navigate event (fired when the selected section changes via the anchor bar or programmatically) and the sectionChange event (fired while scrolling), plus the scrollToSection and setSelectedSection methods driven from header buttons.",
+		"tags": {
+			"keywords": ["sap.uxap.ObjectPageLayout", "navigate", "section-change", "scroll-to-section", "set-selected-section", "section-navigation"]
+		},
+		"complexity": "intermediate"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.uxap.sample.ObjectPageSectionNavigation.view.ObjectPageSectionNavigation",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.uxap": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"view/ObjectPageSectionNavigation.view.xml",
+					"controller/ObjectPageSectionNavigation.controller.js",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

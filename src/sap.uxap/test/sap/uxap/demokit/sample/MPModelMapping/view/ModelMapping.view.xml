@@ -3,7 +3,19 @@
 		xmlns:uxap="sap.uxap"
 		xmlns:sample="sap.uxap.sample.MPModelMapping.controller.blocks"
 		controllerName="sap.uxap.sample.MPModelMapping.controller.ModelMapping">
+	<!--
+		sap.uxap.ModelMapping (since 1.26): re-exposes a page-level model under a block-local alias so a reusable
+		BlockBase does not need to know the outer model name or path. ModelMapping is the default aggregation of
+		BlockBase, so a <ModelMapping> placed directly in the block maps externalModelName + externalPath to a new
+		internalModelName; inside the block, bindings use that internal name (here {Contact>firstName}). This
+		sample uses a STATIC externalPath="/Employee"; for a path that is itself data-bound see BoundModelMapping.
 
+		Minimal usage:
+		<sample:ModelMappingBlock>
+			<uxap:ModelMapping externalModelName="jsonModel" externalPath="/Employee" internalModelName="Contact"/>
+		</sample:ModelMappingBlock>
+		This sample adds on top: a controller that supplies the "jsonModel" and a block view that binds the mapped "Contact" model.
+	-->
 	<sample:ModelMappingBlock id="block">
 		<uxap:ModelMapping externalModelName="jsonModel" externalPath="/Employee" internalModelName="Contact"/>
 	</sample:ModelMappingBlock>

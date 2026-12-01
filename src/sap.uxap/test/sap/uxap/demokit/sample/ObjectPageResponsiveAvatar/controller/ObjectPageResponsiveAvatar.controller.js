@@ -9,6 +9,14 @@ sap.ui.define([
 	var AvatarSize = mobileLibrary.AvatarSize;
 	var ObjectPageLayoutMediaRange = uxapLibrary.ObjectPageLayoutMediaRange;
 
+	/*
+	 * Controller for the responsive-Avatar sample. onInit attaches the breakpointChange event (since 1.147)
+	 * programmatically via attachBreakpointChange. onBreakpointChange reads currentRange + currentWidth and
+	 * updates both the expanded-header and snapped-header Avatars through _updateAvatarSizes. The range->size
+	 * mapping lives in _getAvatarSizeForRange: Phone -> M, Tablet -> L, Desktop / DesktopExtraLarge -> XL
+	 * (AvatarSize from sap.m, ObjectPageLayoutMediaRange from sap.uxap). The remaining handlers (edit button,
+	 * footer toggle, breadcrumb links) are secondary and only raise a MessageToast / toggle showFooter.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageResponsiveAvatar.controller.ObjectPageResponsiveAvatar", {
 
 		onInit: function () {

@@ -8,6 +8,20 @@
 		   xmlns:connections="sap.uxap.sample.SharedBlocks.connections"
 		   controllerName="sap.uxap.sample.ObjectPageTabNavigationMode.controller.ObjectPageTabNavigationMode"
 		   height="100%">
+	<!--
+		useIconTabBar="true" turns the ObjectPageLayout into tab navigation: the anchor bar becomes a tab bar
+		and only the selected section's content is rendered at a time (instead of all sections stacked for
+		scrolling). Use it for pages with many independent sections where scrolling between them is undesirable.
+		Default is false (sections stacked, anchor bar scrolls).
+
+		Minimal usage:
+		<ObjectPageLayout useIconTabBar="true">
+			<sections>
+				<ObjectPageSection title="Personal">...</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: enableLazyLoading, a full dynamic header, and ModelMapping-bound employment blocks.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		enableLazyLoading="true"
 		useIconTabBar="true"

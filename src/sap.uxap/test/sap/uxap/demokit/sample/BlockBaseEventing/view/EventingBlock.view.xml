@@ -4,6 +4,10 @@ xmlns="sap.m"
 width="100%"
 xmlns:html="http://www.w3.org/1999/xhtml"
 controllerName="sap.uxap.sample.BlockBaseEventing.controller.EventingBlock">
+		<!--
+			Inner view rendered by the EventingBlock block. The button's press is handled locally by the block's
+			view controller (onInnerDummy), which re-raises it on the parent block so the page can handle it.
+		-->
         <html:div class="dummyContainer1">
             <html:div class="dummyContainer2">
                 <Button text="press me to fire an event" press=".onInnerDummy"/>

@@ -2,7 +2,13 @@
 		xmlns:html="http://www.w3.org/1999/xhtml"
 		xmlns:mvc="sap.ui.core.mvc"
 		xmlns="sap.m">
-	<html:div style="height:16em; background-color: blue ; margin:1em">
-
+	<!--
+		Inner block view. It renders content from the "NameDisplay" model, which the outer block mapped to the
+		scoped /Vendor/Details context - so these relative bindings resolve without the inner block knowing the
+		absolute model path.
+	-->
+	<html:div style="height:16em; background-color: #E3F2FD ; margin:1em; padding:1em">
+		<Title text="Inner block (nested)" level="H4"/>
+		<Text text="Vendor: {NameDisplay>VendorName}, {NameDisplay>City}"/>
 	</html:div>
 </mvc:View>

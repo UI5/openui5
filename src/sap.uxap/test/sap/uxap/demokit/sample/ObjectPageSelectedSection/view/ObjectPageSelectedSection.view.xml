@@ -8,6 +8,19 @@
 	xmlns:connections="sap.uxap.sample.SharedBlocks.connections"
 	controllerName="sap.uxap.sample.ObjectPageSelectedSection.controller.ObjectPageSelectedSection"
 	height="100%">
+	<!--
+		selectedSection (association, since 1.44): preset it to a section ID so the page opens on that section
+		instead of the default first one. Here it is "personal", and because useIconTabBar="true" the page opens
+		with the Personal tab active. Use it for deep-linking into a specific section on load.
+
+		Minimal usage:
+		<ObjectPageLayout selectedSection="personal">
+			<sections>
+				<ObjectPageSection id="personal" title="Personal">...</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: useIconTabBar tab mode, enableLazyLoading, and ModelMapping-bound employment/connections blocks.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		enableLazyLoading="true"
 		useIconTabBar="true"

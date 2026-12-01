@@ -8,6 +8,19 @@
 		   xmlns:connections="sap.uxap.sample.SharedBlocks.connections"
 		   controllerName="sap.uxap.sample.ObjectPageBeforeNavigate.controller.ObjectPageBeforeNavigate"
 		   height="100%">
+	<!--
+		beforeNavigate (since 1.118): fired just before the selected section changes via the anchor bar/tab.
+		Calling oEvent.preventDefault() aborts the navigation - use it to guard against losing unsaved edits.
+		Here the controller intercepts navigation only while in edit mode, shows a confirmation Dialog, and on
+		confirm re-issues the move with setSelectedSection; on cancel the previous section stays selected.
+		The event parameters are "section" and "subSection" (the navigation target).
+
+		Minimal usage:
+		<ObjectPageLayout beforeNavigate=".onBeforeNavigate">
+			... sections ...
+		</ObjectPageLayout>
+		This sample adds on top: an edit-mode toggle, a confirm Dialog, and setSelectedSection to restore/apply the target.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		enableLazyLoading="true"
 		beforeNavigate=".onBeforeNavigate"

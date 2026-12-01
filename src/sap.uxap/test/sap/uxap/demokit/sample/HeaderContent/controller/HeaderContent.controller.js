@@ -1,13 +1,10 @@
-sap.ui.define([
-	"sap/ui/model/json/JSONModel",
-	"sap/ui/core/mvc/Controller"
-], function (JSONModel, Controller) {
+sap.ui.define(["sap/ui/core/mvc/Controller"], function (Controller) {
 	"use strict";
 
-	return Controller.extend("sap.uxap.sample.HeaderContent.controller.HeaderContent", {
-		onInit: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
-		}
-	});
+	/*
+	 * No controller logic is needed: the header content is static in the view and the responsive behavior is
+	 * declarative via ObjectPageHeaderLayoutData. (An earlier revision loaded an employee.json model that
+	 * nothing bound to; it was removed.)
+	 */
+	return Controller.extend("sap.uxap.sample.HeaderContent.controller.HeaderContent", {});
 });

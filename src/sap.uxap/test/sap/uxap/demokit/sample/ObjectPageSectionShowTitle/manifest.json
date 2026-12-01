@@ -4,7 +4,7 @@
 		"applicationVersion": {
 			"version": "1.0.0"
 		},
-		"title": "ObjectPageSection: show/hide title",
+		"title": "ObjectPage with Hidden Section Titles",
 		"description": "An ObjectPageLayout demonstrating ObjectPageSection with subsections that have showTitle=false; a snapped heading with Avatar+title is used in the DynamicHeaderTitle, with SimpleForm blocks and a Table directly in subsections without the BlockBase abstraction.",
 		"tags": {
 			"keywords": ["sap.uxap.ObjectPageSection", "show-title", "simple-form", "dynamic-header-title", "snapped-heading"]

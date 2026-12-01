@@ -6,6 +6,22 @@
 		   height="100%"
 >
 	<ObjectPageLayout id="ObjectPageLayout" enableLazyLoading="true" upperCaseAnchorBar="false">
+		<!--
+			Lazy loading WITHOUT BlockBase. enableLazyLoading="true" on the page plus each subSection's content
+			wrapped in an ObjectPageLazyLoader (since 1.38) with stashed="true": the stashed content stays an
+			unrendered stashed control and un-stashes (is created) automatically as the user scrolls it into view.
+			Use this when the deferred content is plain controls (here a SimpleForm) rather than sap.uxap.BlockBase blocks.
+
+			Minimal usage:
+			<ObjectPageSubSection>
+				<blocks>
+					<ObjectPageLazyLoader stashed="true">
+						<m:VBox> ... deferred content ... </m:VBox>
+					</ObjectPageLazyLoader>
+				</blocks>
+			</ObjectPageSubSection>
+			This sample adds on top: many repeated sections, each a stashed SimpleForm bound to a supplier record.
+		-->
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>
 				<heading>

@@ -1,12 +1,15 @@
-sap.ui.define(["sap/ui/model/json/JSONModel", "sap/ui/core/mvc/Controller", "sap/ui/core/Fragment"], function (JSONModel, Controller, Fragment) {
+sap.ui.define(["sap/ui/core/mvc/Controller", "sap/ui/core/Fragment"], function (Controller, Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the "options" header sample. Key behavior the view cannot show:
+	 * - handleMarkChangesPress handles the ObjectPageHeader markChangesPress event (fired by the "unsaved
+	 *   changes" marker, shown because markChanges=true + showMarkers=true) and opens a popover by the event's
+	 *   "domRef" parameter, loading the fragment lazily via Fragment.load.
+	 * - handlePress toggles ObjectPageLayout.setShowHeaderContent to show/hide the whole header content area.
+	 */
 	return Controller.extend("sap.uxap.sample.AlternativeProfileObjectPageHeader.controller.AlternativeProfileObjectPageHeader", {
-		onInit: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
-		},
-		handlePress: function (oEvent) {
+		handlePress: function () {
 			var oObjectHeaderCont = this.byId("ObjectPageLayout");
 			oObjectHeaderCont.setShowHeaderContent(!oObjectHeaderCont.getShowHeaderContent());
 		},

@@ -4,12 +4,12 @@
 		"applicationVersion": {
 			"version": "1.0.0"
 		},
-		"title": "ObjectPageHeader: alternative profile page",
-		"description": "A full HR employee page showing an ObjectPageHeader with markChanges=true (and markChangesPress handler that opens a popover), showTitleSelector, showPlaceholder, plus '2014 Goals Plan' and 'Personal' BlockBase sections demonstrating the complete SAP Fiori Object Page pattern.",
+		"title": "ObjectPageHeader options",
+		"description": "An ObjectPageHeader showing marker and visibility options: markChanges=true with a markChangesPress popover, plus markFavorite/markFlagged, showTitleSelector, showPlaceholder, and a header action that toggles header content via setShowHeaderContent. Body uses '2014 Goals Plan' and 'Personal' BlockBase sections.",
 		"tags": {
-			"keywords": ["sap.uxap.ObjectPageHeader", "mark-changes", "title-selector", "personal-blocks", "unsaved-changes"]
+			"keywords": ["sap.uxap.ObjectPageHeader", "mark-changes", "title-selector", "show-placeholder", "unsaved-changes"]
 		},
-		"complexity": "advanced"
+		"complexity": "intermediate"
 	},
 	"sap.ui5": {
 		"rootView": {
@@ -19,7 +19,6 @@
 		},
 		"resourceRoots": {
 			"sap.uxap.sample.SharedBlocks": "../SharedBlocks",
-			"sap.uxap.sample.SharedJSONData": "../SharedJSONData",
 			"sap.uxap.sample.AlternativeProfileObjectPageHeader": "./"
 		},
 		"dependencies": {
@@ -37,21 +36,6 @@
 					"view/AlternativeProfileObjectPageHeader.view.xml",
 					"view/PopoverUnsavedChanges.fragment.xml",
 					"controller/AlternativeProfileObjectPageHeader.controller.js",
-					"../SharedBlocks/employment/BlockEmpDetailPart1.js",
-					"../SharedBlocks/employment/BlockEmpDetailPart1.view.xml",
-					"../SharedBlocks/employment/BlockEmpDetailPart2.js",
-					"../SharedBlocks/employment/BlockEmpDetailPart2.view.xml",
-					"../SharedBlocks/employment/BlockEmpDetailPart3.js",
-					"../SharedBlocks/employment/BlockEmpDetailPart3.view.xml",
-					"../SharedBlocks/employment/BlockJobInfoPart1.js",
-					"../SharedBlocks/employment/BlockJobInfoPart1.view.xml",
-					"../SharedBlocks/employment/BlockJobInfoPart2.js",
-					"../SharedBlocks/employment/BlockJobInfoPart2.view.xml",
-					"../SharedBlocks/employment/BlockJobInfoPart3.js",
-					"../SharedBlocks/employment/BlockJobInfoPart3.view.xml",
-					"../SharedBlocks/employment/EmploymentBlockJob.js",
-					"../SharedBlocks/employment/EmploymentBlockJobCollapsed.view.xml",
-					"../SharedBlocks/employment/EmploymentBlockJobExpanded.view.xml",
 					"../SharedBlocks/goals/GoalsBlock.js",
 					"../SharedBlocks/goals/GoalsBlock.view.xml",
 					"../SharedBlocks/personal/BlockAdresses.js",
@@ -66,7 +50,6 @@
 					"../SharedBlocks/personal/PersonalBlockPart1.view.xml",
 					"../SharedBlocks/personal/PersonalBlockPart2.js",
 					"../SharedBlocks/personal/PersonalBlockPart2.view.xml",
-					"../SharedJSONData/employee.json",
 					"manifest.json"
 				]
 			}

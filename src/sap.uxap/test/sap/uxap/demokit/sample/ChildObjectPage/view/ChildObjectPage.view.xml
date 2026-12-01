@@ -7,7 +7,21 @@
 		xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 		controllerName="sap.uxap.sample.ChildObjectPage.controller.ChildObjectPage"
 		height="100%">
+	<!--
+		A child ObjectPage: ObjectPageLayout isChildPage="true" (since 1.34) applies the reduced "child page"
+		header treatment used when an ObjectPage is opened from another ObjectPage (e.g. drill-down), so the
+		nested header is visually lighter than a top-level page. The ObjectPageHeader also uses a breadcrumbs
+		aggregation for the trail back, and its actions include two ObjectPageHeaderActionButtons bound to a
+		local "buttons" model (one via a .onFormat formatter) to show data-bound header actions.
 
+		Minimal usage:
+		<ObjectPageLayout isChildPage="true">
+			<headerTitle>
+				<ObjectPageHeader objectTitle="Denise Smith"/>
+			</headerTitle>
+		</ObjectPageLayout>
+		This sample adds on top: header breadcrumbs and model-bound/formatted action buttons.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" isChildPage="true" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader id="headerForTest"

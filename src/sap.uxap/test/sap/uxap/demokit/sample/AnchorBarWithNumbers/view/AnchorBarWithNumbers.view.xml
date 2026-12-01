@@ -7,6 +7,23 @@
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	controllerName="sap.uxap.sample.AnchorBarWithNumbers.controller.AnchorBarWithNumbers"
 	height="100%">
+	<!--
+		Showing a count next to a section in the anchor bar. The anchor-bar buttons reuse the section titles,
+		so putting a count in parentheses in the title - e.g. title="Personal (2)", title="Employment (3)" -
+		surfaces that number in the anchor bar. Note: this is NOT a dedicated numbering API; the numbers are
+		plain text inside the section title strings that the app keeps in sync with the content itself.
+		The page also uses subSectionLayout="TitleOnLeft" (subsection titles sit left of the content instead of
+		the default TitleOnTop) and ModelMapping to bind employee rows into the EmploymentBlockJob block.
+
+		Minimal usage:
+		<ObjectPageLayout>
+			<sections>
+				<ObjectPageSection title="Personal (2)"/>
+				<ObjectPageSection title="Employment (3)"/>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: TitleOnLeft subsection layout, a full dynamic header, and ModelMapping-bound blocks.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		subSectionLayout="TitleOnLeft"
 		showTitleInHeaderContent="true"

@@ -3,6 +3,14 @@ sap.ui.define([
 	"sap/ui/core/mvc/Controller"
 ], function (JSONModel, Controller) {
 	"use strict";
+
+	/*
+	 * Controller for the "reset selected section" sample. The HRData.json model is registered under the name
+	 * "ObjectPageModel" - the same name the EmploymentBlockJob / ConnectionsBlock ModelMappings bind to in the
+	 * view. Key logic: onNavigate fires on the NavContainer "navigate" event; when the target is the ObjectPage
+	 * page and the CheckBox is selected, it calls setSelectedSection(null) so the page reopens at the first
+	 * visible section (scrolled to the top) rather than wherever the user last scrolled.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageResetSelectedSection.controller.ObjectPageResetSelectedSection", {
 		onInit: function () {
 			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/HRData.json"));

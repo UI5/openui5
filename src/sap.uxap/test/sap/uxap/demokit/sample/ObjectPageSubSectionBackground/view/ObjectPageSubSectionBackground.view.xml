@@ -1,5 +1,16 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc" xmlns:m="sap.m" xmlns="sap.uxap">
+	<!--
+		Making a subsection background transparent. Adding the CSS class
+		sapUxAPObjectPageSubSectionTransparentBackground to an ObjectPageSubSection removes its default
+		(card-like) background so the content blends with the page background. Use it when a subsection should
+		not look like a separate card. The second subsection keeps the default background for comparison.
 
+		Minimal usage:
+		<ObjectPageSubSection title="Details" class="sapUxAPObjectPageSubSectionTransparentBackground">
+			<blocks>...</blocks>
+		</ObjectPageSubSection>
+		This sample adds on top: a transparent subsection next to a default-background one, inside a showTitle=false section.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Subsection background transparency"/>

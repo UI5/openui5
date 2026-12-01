@@ -30,8 +30,6 @@
 				"stretch": true,
 				"files": [
 					"view/AnchorBar.view.xml",
-					"controller/blocks/myBlock.js",
-					"view/blocks/myBlock.view.xml",
 					"controller/blocks/mySimpleBlock.js",
 					"view/blocks/mySimpleBlock.view.xml",
 					"manifest.json"

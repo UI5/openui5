@@ -6,7 +6,23 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	height="100%">
+	<!--
+		Object Page Floorplan (header facet pattern, since 1.77): header content arranged as facets, here built
+		around a sap.m.ProgressIndicator (completion %) and a sap.m.RatingIndicator (stars) presented as KPI-like
+		facets next to a Link and a product description. Use header facets to surface the object's key figures at
+		the top. The facets are plain controls grouped in VBoxes inside the headerContent aggregation.
 
+		Minimal usage (a ProgressIndicator facet):
+		<ObjectPageLayout>
+			<headerContent>
+				<m:VBox>
+					<m:Label text="Personal Information"/>
+					<m:ProgressIndicator percentValue="42" displayValue="42%" state="Information"/>
+				</m:VBox>
+			</headerContent>
+		</ObjectPageLayout>
+		This sample adds on top: a RatingIndicator facet, a Link title, a product-description facet, and goals/personal/employment body sections.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>
