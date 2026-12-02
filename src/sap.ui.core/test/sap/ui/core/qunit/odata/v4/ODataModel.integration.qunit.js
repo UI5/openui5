@@ -3303,7 +3303,7 @@ sap.ui.define([
 		this.expectRequest("Artists(ArtistID='42',IsActiveEntity=true)/_Event"
 				+ "?$select=Name,TimeStamp&$skip=0&$top=100", {
 				value : [
-					{Name : "Taubertal Festival", TimeStamp : "08-08-2024T01:02:03Z"}
+					{Name : "Taubertal Festival", TimeStamp : "2024-08-08T01:02:03Z"}
 				]
 			})
 			.expectChange("name", ["Taubertal Festival"]);
@@ -3313,18 +3313,18 @@ sap.ui.define([
 
 		this.expectChange("name", ["Woodstock"])
 			.expectRequest("PATCH Artists(ArtistID='42',IsActiveEntity=true)"
-				+ "/_Event(08-08-2024T01%3A02%3A03Z)", {
+				+ "/_Event(2024-08-08T01%3A02%3A03Z)", {
 				payload : {Name : "Woodstock"}
 			}, createErrorInsideBatch({target : "Name"}))
 			.expectMessages([{
 				...oINTENTIONALLY_FAILED,
 				target : "/Artists(ArtistID='42',IsActiveEntity=true)"
-					+ "/_Event(08-08-2024T01%3A02%3A03Z)/Name"
+					+ "/_Event(2024-08-08T01%3A02%3A03Z)/Name"
 			}]);
 
 		this.oLogMock.expects("error")
 			.withArgs("Failed to update path /Artists(ArtistID='42',IsActiveEntity=true)"
-				+ "/_Event(08-08-2024T01%3A02%3A03Z)/Name");
+				+ "/_Event(2024-08-08T01%3A02%3A03Z)/Name");
 
 		const oInput = aTableRows[0].getCells()[0];
 		// code under test
@@ -11191,7 +11191,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					Key : {
 						Gamma : "gamma",
 						P1 : "p1",
-						P2 : "p2"
+						P2 : 2
 					}
 				}]
 			})
@@ -11202,7 +11202,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await this.createView(assert, sView, oModel);
 
-		this.expectRequest("EntitiesWithComplexKey(Key1='p1',Key2=p2)"
+		this.expectRequest("EntitiesWithComplexKey(Key1='p1',Key2=2)"
 				+ "?$select=Delta,Key/Epsilon/Zeta", {
 				Delta : "delta",
 				Key : {
@@ -11220,7 +11220,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		await this.waitForChanges(assert, "late properties");
 
 		this.expectChange("delta", "Hello, World!")
-			.expectRequest("PATCH EntitiesWithComplexKey(Key1='p1',Key2=p2)", {
+			.expectRequest("PATCH EntitiesWithComplexKey(Key1='p1',Key2=2)", {
 				payload : {
 					Delta : "Hello, World!",
 					"Delta@complexAnnotation" : {
@@ -11234,7 +11234,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				Delta : "hello, world", // like Brian Kernighan said
 				Key : {
 					P1 : "p1",
-					P2 : "p2"
+					P2 : 2
 				}
 
 			})
@@ -11275,13 +11275,13 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				+ "&$expand=AtoEntityWithComplexKey($select=Beta,Key/Gamma,Key/P1,Key/P2)"
 				+ "&$skip=0&$top=100", {
 				value : [{
-					AID : "aid",
+					AID : 1,
 					AtoEntityWithComplexKey : {
 						Beta : "beta",
 						Key : {
 							Gamma : "gamma",
 							P1 : "p1",
-							P2 : "p2"
+							P2 : 2
 						}
 					}
 				}]
@@ -11293,13 +11293,13 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		await this.createView(assert, sView, oModel);
 
-		this.expectRequest("As(aid)/AtoEntityWithComplexKey"
+		this.expectRequest("As(1)/AtoEntityWithComplexKey"
 				+ "?$select=Delta,Key/Epsilon,Key/P1,Key/P2", {
 				Delta : "delta",
 				Key : {
 					Epsilon : "epsilon",
 					P1 : "p1",
-					P2 : "p2"
+					P2 : 2
 				}
 			})
 			.expectChange("delta", "delta")
@@ -11312,7 +11312,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		await this.waitForChanges(assert, "late properties");
 
 		assert.deepEqual(oContext.getObject(), {
-			AID : "aid",
+			AID : 1,
 			AtoEntityWithComplexKey : {
 				Beta : "beta",
 				Delta : "delta",
@@ -11320,13 +11320,13 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					Epsilon : "epsilon",
 					Gamma : "gamma",
 					P1 : "p1",
-					P2 : "p2"
+					P2 : 2
 				}
 			}
 		});
 
 		this.oLogMock.expects("error").withExactArgs("Failed to enhance query options for "
-			+ "auto-$expand/$select as the path '/As(aid)/Messages/0/Delta'"
+			+ "auto-$expand/$select as the path '/As(1)/Messages/0/Delta'"
 			+ " does not point to a property",
 			undefined, "sap.ui.model.odata.v4.ODataParentBinding"
 		);
@@ -31371,8 +31371,10 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	//*********************************************************************************************
 	// Scenario: Binding-specific parameter $$aggregation is used; no visual grouping, leaf level is
 	// aggregated. The aggregated data is defined via an alias (with/as). ODLB#filter can be used to
-	// filter by the alias name. The filter literal's value type (string, numeric) is automatically
-	// determined based on the given filter value or the alias' original type.
+	// filter by the alias name. For aliases, the metadata doesn't provide information about which
+	// data type its aggregated data represents. Therefore, the filter literal's value type (string,
+	// numeric) is automatically determined based on the given filter value or the alias' original
+	// type.
 	// JIRA: CPOUI5ODATAV4-2518
 	QUnit.test("Data Aggregation: filter by alias w/o groupLevels", async function (assert) {
 		const oModel = this.createAggregationModel({autoExpandSelect : true});
@@ -31448,11 +31450,11 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		await checkFilter(new Filter("SalesNumberSum", FilterOperator.EQ, "2020-01-01"),
 			"SalesNumberSum eq 2020-01-01", "date");
 
-		await checkFilter(new Filter("SalesNumberSum", FilterOperator.EQ, "foo"),
-			"SalesNumberSum eq foo", "string, but original type is not string");
+		await checkFilter(new Filter("SalesNumberSum", FilterOperator.EQ, "INF"),
+			"SalesNumberSum eq INF", "string, but original type is not string");
 
-		await checkFilter(new Filter("FirstRegion", FilterOperator.EQ, "foo"),
-			"FirstRegion eq 'foo'", "string, original type is string");
+		await checkFilter(new Filter("FirstRegion", FilterOperator.EQ, "INF"),
+			"FirstRegion eq 'INF'", "string, original type is string");
 
 		const sErrorMessage = "Type cannot be determined, no metadata for path:"
 			+ " /BusinessPartners/UnknownAlias";
@@ -77571,10 +77573,10 @@ make root = ${bMakeRoot}`;
 					+ "?$select=Category,ID&$skip=0&$top=100", {
 					value : [{
 						Category : "C1.1",
-						ID : "1.1"
+						ID : 11
 					}, {
 						Category : "C1.2",
-						ID : "1.2"
+						ID : 12
 					}]
 				})
 				.expectChange("category", ["C1.1", "C1.2"]);
@@ -77614,10 +77616,10 @@ make root = ${bMakeRoot}`;
 					+ "?$select=Category,ID&$skip=0&$top=100", {
 					value : [{
 						Category : "C3.1",
-						ID : "3.1"
+						ID : 31
 					}, {
 						Category : "C3.2",
-						ID : "3.2"
+						ID : 32
 					}]
 				})
 				.expectChange("category", ["C3.1", "C3.2"]);
@@ -85347,7 +85349,7 @@ make root = ${bMakeRoot}`;
 						Category : "Electronics",
 						ID : 1,
 						EQUIPMENT_2_PRODUCT : {
-							ID : "HT-1000",
+							ID : 1000,
 							ProductPicture : oProductPicture
 						}
 					}]
@@ -86092,6 +86094,11 @@ make root = ${bMakeRoot}`;
 	//
 	// Filter an EnumType property (Gender). Also check that caseSensitive has no impact.
 	// JIRA: CPOUI5ODATAV4-3633
+	//
+	// Filter an EnumType property with a comma-separated list of members as the value. Such values
+	// normally occur only for enum types marked with IsFlags="true". The currently used Gender enum
+	// is unrealistic and is not a flags enum, but ensure the enum literal is properly formatted.
+	// JIRA: CPOUI5ODATAV4-3741
 	QUnit.test("JIRA: CPOUI5ODATAV4-1683", function (assert) {
 		var oActiveContext,
 			oDraftContext,
@@ -86183,6 +86190,17 @@ make root = ${bMakeRoot}`;
 							"Cannot replace w/o return value context");
 					}),
 				that.waitForChanges(assert, "invoke EditAction")
+			]);
+		}).then(function () {
+			that.expectRequest("Artists?$filter=Gender eq special.cases.Gender'Female,Male'"
+				+ "&$skip=0&$top=1", {value : []});
+
+			// code under test
+			oListBinding.filter(new Filter("Gender", FilterOperator.EQ, "Female,Male"));
+
+			return Promise.all([
+				oListBinding.requestContexts(0, 1),
+				that.waitForChanges(assert, "filter with comma-separated enum members")
 			]);
 		});
 	});

@@ -149,7 +149,8 @@ sap.ui.define([
 			 *   >"OData Version 4.01. Part 2: URL Conventions"</a> section
 			 *   "5.1.1.14.1 Primitive Literals"
 			 * @throws {Error}
-			 *   If the value is undefined or the type is not supported
+			 *   If <code>vValue</code> has an unexpected type or invalid content or
+			 *   <code>sType</code> is not supported
 			 *
 			 * @example <caption>Use <code>formatLiteral</code> together with
 			 *   <code>encodeURIComponent</code> to create a properly encoded data binding path for
