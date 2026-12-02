@@ -4,6 +4,10 @@ sap.ui.define([
 	], function(Controller, JSONModel) {
 	"use strict";
 
+	/*
+	 * Loads a small PersonCollection into the default model so the Grid in the view can bind to it.
+	 * The data is sample-local (persons.json in this folder) - no external resources are fetched.
+	 */
 	return Controller.extend("sap.ui.layout.sample.GridInfo.controller.GridInfo", {
 
 		onInit: function () {

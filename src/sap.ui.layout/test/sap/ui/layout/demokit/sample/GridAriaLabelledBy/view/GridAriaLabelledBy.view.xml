@@ -1,0 +1,47 @@
+<mvc:View
+		xmlns="sap.m"
+		xmlns:l="sap.ui.layout"
+		xmlns:mvc="sap.ui.core.mvc">
+
+	<!--
+		Accessibility: associate a visible heading with the Grid via ariaLabelledBy (@since 1.48.7) so
+		screen readers announce what the grouped cells represent. The Grid itself renders no landmark
+		role by default, so without a label the group is unnamed; ariaLabelledBy writes aria-labelledby
+		on the Grid's element pointing at the Title's id, giving the group an accessible name.
+		Use this whenever a Grid groups related cells (a KPI row, a form section) that need a spoken label.
+
+		Minimal usage:
+			<Title id="gridLabel" text="Sales by region" />
+			<l:Grid ariaLabelledBy="gridLabel">
+				<Text text="Cell" />
+			</l:Grid>
+		This sample adds on top: a realistic KPI card group labelled by its heading.
+	-->
+
+	<VBox class="sapUiSmallMargin">
+		<Title
+			id="regionKpiLabel"
+			level="H2"
+			text="Sales by region (current quarter)"
+			class="sapUiSmallMarginBottom" />
+
+		<l:Grid
+			ariaLabelledBy="regionKpiLabel"
+			defaultSpan="XL3 L3 M6 S12"
+			hSpacing="1"
+			vSpacing="1">
+			<Panel headerText="EMEA">
+				<ObjectNumber number="4.2M" unit="EUR" state="Success" />
+			</Panel>
+			<Panel headerText="Americas">
+				<ObjectNumber number="3.8M" unit="EUR" state="Success" />
+			</Panel>
+			<Panel headerText="APJ">
+				<ObjectNumber number="2.1M" unit="EUR" state="Warning" />
+			</Panel>
+			<Panel headerText="MEE">
+				<ObjectNumber number="0.9M" unit="EUR" state="Error" />
+			</Panel>
+		</l:Grid>
+	</VBox>
+</mvc:View>

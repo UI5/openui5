@@ -3,6 +3,10 @@ sap.ui.define([
 ], function(Controller, JSONModel) {
 	"use strict";
 
+	/*
+	 * Loads the sample-local information.json (intro + product image paths) into the default model so the
+	 * three Grids in the view can bind to InformationCollection. No external resources are fetched.
+	 */
 	return Controller.extend("sap.ui.layout.sample.GridXL.controller.GridXL", {
 
 		onInit: function() {
