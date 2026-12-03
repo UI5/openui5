@@ -333,6 +333,46 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.module("Bound URL validation", {
+		beforeEach() {
+			this.oModel = new JSONModel({ protocol: "https", flavor: "openui5" });
+			this.oIFrame = new IFrame({ url: "{model>/protocol}://{model>/flavor}/" });
+			this.oIFrame.setModel(this.oModel, "model");
+		},
+		afterEach() {
+			this.oIFrame.destroy();
+			this.oModel.destroy();
+			sandbox.restore();
+		}
+	}, function() {
+		QUnit.test("URL bindings resolving to an unsafe protocol are rejected", function(assert) {
+			const oErrorStub = sandbox.stub(Log, "error");
+			this.oModel.setProperty("/protocol", "javascript");
+			assert.strictEqual(this.oIFrame.getUrl(), "https://openui5/", "then the previously valid URL is retained");
+			assert.ok(oErrorStub.calledOnce, "then the resolved URL fails validation");
+		});
+
+		QUnit.test("URL bindings resolving to mixed content are rejected", function(assert) {
+			sandbox.stub(IFrame, "_getDocumentLocation").returns({ protocol: "https:", href: "https://example.com" });
+			const oErrorStub = sandbox.stub(Log, "error");
+			this.oModel.setProperty("/protocol", "http");
+			assert.strictEqual(this.oIFrame.getUrl(), "https://openui5/", "then the previously valid URL is retained");
+			assert.ok(oErrorStub.calledOnce, "then the resolved URL fails validation");
+		});
+
+		QUnit.test("URL bindings resolving to a forbidden host are rejected", function(assert) {
+			URLListValidator.add("https", "openui5");
+			try {
+				const oErrorStub = sandbox.stub(Log, "error");
+				this.oModel.setProperty("/flavor", "forbidden.example.invalid");
+				assert.strictEqual(this.oIFrame.getUrl(), "https://openui5/", "then the previously valid URL is retained");
+				assert.ok(oErrorStub.calledOnce, "then customer URL restrictions are enforced on the resolved URL");
+			} finally {
+				URLListValidator.clear();
+			}
+		});
+	});
+
 	QUnit.module("UserInfo binding (UserInfo service available)", {
 		async beforeEach() {
 			sandbox.stub(Utils, "getUshellContainer").returns(true);

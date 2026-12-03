@@ -5,29 +5,37 @@
 sap.ui.define([
 	"sap/base/util/isPlainObject",
 	"sap/base/util/uid",
+	"sap/ui/base/BindingParser",
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
 	"sap/ui/dt/Util",
 	"sap/ui/fl/util/CancelError",
 	"sap/ui/fl/util/FocusPolicy",
+	"sap/ui/fl/util/getContainerUserInfo",
 	"sap/ui/fl/util/IFrame",
 	"sap/ui/fl/Utils",
+	"sap/ui/model/json/JSONModel",
 	"sap/ui/rta/plugin/iframe/AddIFrameDialog",
 	"sap/ui/rta/plugin/iframe/SizeType",
-	"sap/ui/rta/plugin/BaseCreate"
+	"sap/ui/rta/plugin/BaseCreate",
+	"sap/ui/rta/util/changeVisualization/ControlBindingResolver"
 ], function(
 	isPlainObject,
 	uid,
+	BindingParser,
 	IconPool,
 	Lib,
 	DtUtil,
 	CancelError,
 	FocusPolicy,
+	getContainerUserInfo,
 	IFrame,
 	FlexUtils,
+	JSONModel,
 	AddIFrameDialog,
 	SizeType,
-	BaseCreate
+	BaseCreate,
+	ControlBindingResolver
 ) {
 	"use strict";
 
@@ -56,10 +64,12 @@ sap.ui.define([
 	 * {@link sap.ui.rta.plugin.AddIFrame#createCommands}, and fires the "elementModified" event.
 	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Target overlay
 	 * @param {object} mParameters - Validated settings
-	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} Resolves with the created command
+	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} - Resolves with the created command
 	 */
 	async function createCommandsForSettings(oOverlay, mParameters) {
-		const { result: bValidUrl, error: sError } = IFrame.isValidUrl(mParameters.frameUrl);
+		const oParentOverlay = this._getParentOverlay(mParameters.isSibling, oOverlay);
+		const oParent = oParentOverlay.getElement();
+		const { result: bValidUrl, error: sError } = await validateUrl(mParameters.frameUrl, oParent);
 		if (!bValidUrl) {
 			throw DtUtil.createError(
 				"AddIFrame#createCommands",
@@ -68,8 +78,6 @@ sap.ui.define([
 			);
 		}
 
-		const oParentOverlay = this._getParentOverlay(mParameters.isSibling, oOverlay);
-		const oParent = oParentOverlay.getElement();
 		const oDesignTimeMetadata = oParentOverlay.getDesignTimeMetadata();
 		const sVariantManagementReference = this.getVariantManagementReference(oParentOverlay);
 
@@ -97,7 +105,7 @@ sap.ui.define([
 	 * Checks the advanced settings as the dialog offers them: the flags are booleans and the additional sandbox
 	 * parameters a list of strings. Only the settings offered by the dialog are taken over.
 	 * @param {object} mAdvancedSettings - Advanced settings provided by the caller
-	 * @returns {object} The validated advanced settings
+	 * @returns {object} - The validated advanced settings
 	 */
 	function validateAdvancedSettings(mAdvancedSettings) {
 		const mValidatedSettings = {};
@@ -115,6 +123,45 @@ sap.ui.define([
 			mValidatedSettings[sKey] = vValue;
 		});
 		return mValidatedSettings;
+	}
+
+	async function validateUrl(sUrl, oParent) {
+		let vParsedUrl;
+		try {
+			vParsedUrl = typeof sUrl === "string" ? BindingParser.complexParser(sUrl, undefined, true) : undefined;
+		} catch {
+			// Parser errors may include the input. Return only the code, distinct from resolution failures.
+			return { result: false, error: IFrame.VALIDATION_ERROR.MALFORMED_BINDING };
+		}
+
+		let oUserModel;
+		try {
+			// Constant string expressions such as "{= 'https://example.com/' }" parse as plain strings.
+			// Constant non-string results use { value: ... } and must fail URL validation, not be bound.
+			if (vParsedUrl && typeof vParsedUrl === "object" && !("value" in vParsedUrl)) {
+				const aParts = vParsedUrl.parts || [vParsedUrl];
+				// Match the string-typed iframe URL property while retaining explicit binding target types.
+				vParsedUrl.targetType ||= "string";
+				for (const oPart of aParts) {
+					oPart.targetType ||= "string";
+				}
+				if (aParts.some((oPart) => oPart.model === "$user")) {
+					oUserModel = new JSONModel(await getContainerUserInfo());
+				}
+				// Resolve without creating or rendering an iframe, which would navigate before validation.
+				const mModels = oUserModel ? { $user: oUserModel } : undefined;
+				const vResolvedUrl = await ControlBindingResolver.resolveAsync(vParsedUrl, oParent, mModels);
+				// Keep the resolved value local. The command still stores the original binding syntax,
+				// and IFrame.setUrl revalidates it whenever the binding updates at runtime.
+				return IFrame.isValidUrl(vResolvedUrl);
+			}
+			return IFrame.isValidUrl(vParsedUrl ?? sUrl);
+		} catch {
+			// Binding errors may contain business or user-profile values. Expose only the error code.
+			return { result: false, error: IFrame.VALIDATION_ERROR.INVALID_URL };
+		} finally {
+			oUserModel?.destroy();
+		}
 	}
 
 	function getAddIFrameCommand(oModifiedElement, mSettings, oDesignTimeMetadata, sVariantManagementKey) {

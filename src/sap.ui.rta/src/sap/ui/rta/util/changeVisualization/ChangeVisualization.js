@@ -27,7 +27,7 @@ sap.ui.define([
 	"sap/ui/rta/util/changeVisualization/ChangeStates",
 	"sap/ui/rta/util/changeVisualization/ChangeVisualizationUtils",
 	"sap/ui/rta/util/changeVisualization/commands/getCommandVisualization",
-	"sap/ui/rta/util/changeVisualization/resolveBinding"
+	"sap/ui/rta/util/changeVisualization/ControlBindingResolver"
 ], function(
 	Log,
 	Element,
@@ -53,7 +53,7 @@ sap.ui.define([
 	ChangeStates,
 	ChangeVisualizationUtils,
 	getCommandVisualization,
-	resolveBinding
+	ControlBindingResolver
 ) {
 	"use strict";
 
@@ -334,7 +334,7 @@ sap.ui.define([
 			const vOriginalValue = mChangeInformation.descriptionPayload[sKey];
 			const bIsBinding = FlUtils.isBinding(vOriginalValue);
 			mDescriptionPayload[sKey] = bIsBinding
-				? resolveBinding(vOriginalValue, oAffectedElement)
+				? ControlBindingResolver.resolve(vOriginalValue, oAffectedElement)
 				: vOriginalValue;
 			return mDescriptionPayload;
 		}, {});

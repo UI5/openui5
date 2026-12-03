@@ -954,11 +954,11 @@ sap.ui.define([
 					]
 				}
 			},
-			"util/changeVisualization/resolveBinding": {
+			"util/changeVisualization/ControlBindingResolver": {
 				group: "Change visualization",
 				coverage: {
 					only: [
-						"sap/ui/rta/util/changeVisualization/resolveBinding"
+						"sap/ui/rta/util/changeVisualization/ControlBindingResolver"
 					]
 				}
 			},

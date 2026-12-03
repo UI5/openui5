@@ -1,12 +1,14 @@
 /* global QUnit */
 
 sap.ui.define([
+	"sap/base/security/URLListValidator",
 	"sap/ui/core/mvc/XMLView",
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
 	"sap/ui/fl/Utils",
 	"sap/ui/fl/util/FocusPolicy",
 	"sap/ui/fl/util/IFrame",
+	"sap/ui/model/json/JSONModel",
 	"sap/ui/layout/VerticalLayout",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/Util",
@@ -24,12 +26,14 @@ sap.ui.define([
 	"test-resources/sap/ui/rta/qunit/RtaQunitUtils",
 	"sap/ui/qunit/utils/nextUIUpdate"
 ], function(
+	URLListValidator,
 	XMLView,
 	IconPool,
 	Lib,
 	Utils,
 	FocusPolicy,
 	IFrame,
+	JSONModel,
 	VerticalLayout,
 	DesignTime,
 	DtUtil,
@@ -774,6 +778,9 @@ sap.ui.define([
 			const mContext = await this.oAddIFrame.getContext(this.oObjectPageSectionOverlay);
 			const [oProductParameter, oUserParameter] = mContext.parameters.value;
 			const sFrameUrl = `https://example.invalid/${oProductParameter.key}?user=${oUserParameter.key}`;
+			const oModel = new JSONModel({ ProductID: "SYNTHETIC-PRODUCT-607" });
+			this.oObjectPageLayout.setModel(oModel);
+			this.oObjectPageLayout.setBindingContext(oModel.createBindingContext("/"));
 			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
 				aggregation: "sections",
 				index: 0,
@@ -781,6 +788,167 @@ sap.ui.define([
 			});
 			assert.strictEqual(oCommand.getUrl(), "https://example.invalid/{ProductID}?user={$user>/email}",
 				"then the command stores bindings instead of resolved sample values");
+			oCommand.destroy();
+			oModel.destroy();
+		});
+
+		[
+			"https://{Host}/products/{ProductID}",
+			"https://{model>/host}/products/{model>/productId}",
+			"{model>/protocol}://{model>/host}/products/{model>/productId}",
+			"{= 'https://' + ${model>/host} + '/products/' + ${model>/productId} }",
+			"{:= 'https://' + ${model>/host} + '/products/' + ${model>/productId} }"
+		].forEach((sFrameUrl) => {
+			QUnit.test(`when createCommands is called with the binding URL ${sFrameUrl}`, async function(assert) {
+				const oModel = new JSONModel({
+					Host: "example.invalid", ProductID: "607", host: "example.invalid", productId: "607", protocol: "https"
+				});
+				this.oObjectPageLayout.setModel(oModel);
+				this.oObjectPageLayout.setModel(oModel, "model");
+				this.oObjectPageLayout.setBindingContext(oModel.createBindingContext("/"));
+				const oValidationSpy = sandbox.spy(IFrame, "isValidUrl");
+				const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+					aggregation: "sections",
+					index: 0,
+					frameUrl: sFrameUrl
+				});
+				assert.strictEqual(oCommand.getUrl(), sFrameUrl, "then the unresolved binding URL is stored unchanged");
+				assert.ok(oValidationSpy.calledWith("https://example.invalid/products/607"), "then the current resolved URL is validated");
+				assert.strictEqual(oModel.getBindings().length, 0, "then temporary resolver bindings are destroyed");
+				const oIFrame = new IFrame();
+				await oIFrame.waitForInit();
+				oIFrame.setModel(oModel);
+				oIFrame.setModel(oModel, "model");
+				oIFrame.setBindingContext(oModel.createBindingContext("/"));
+				oIFrame.applySettings({ url: oCommand.getUrl() });
+				assert.strictEqual(oIFrame.getUrl(), "https://example.invalid/products/607", "then the iframe resolves the binding URL");
+				oIFrame.destroy();
+				oModel.destroy();
+				oCommand.destroy();
+			});
+		});
+
+		[
+			{ url: "http://{Host}/products/{ProductID}", error: "MIXED_CONTENT" },
+			{ url: "{Protocol}://{Host}/products/{ProductID}", error: "MIXED_CONTENT" },
+			{ url: "{= 'http://' + ${Host} + '/products/' + ${ProductID} }", error: "MIXED_CONTENT" },
+			// eslint-disable-next-line no-script-url
+			{ url: "javascript:{ProductID}", error: "UNSAFE_PROTOCOL" },
+			{ url: "{= ${UnsafeProtocol} + ':' + ${ProductID} }", error: "UNSAFE_PROTOCOL" },
+			{ url: "https://{ForbiddenHost}/products/{ProductID}", error: "FORBIDDEN_URL" },
+			{ url: "https://{InvalidHost}/products/{ProductID}", error: "INVALID_URL" },
+			{ url: "{EmptyUrl}", error: "INVALID_URL" },
+			{ url: "https://{missing>/Host}/products/{ProductID}", error: "INVALID_URL" }
+		].forEach(({ url: sFrameUrl, error: sError }) => {
+			QUnit.test(`when the current binding URL fails validation with ${sError}: ${sFrameUrl}`, async function(assert) {
+				const oModel = new JSONModel({
+					Host: "example.invalid",
+					ProductID: "SYNTHETIC-PRODUCT-607",
+					Protocol: "http",
+					UnsafeProtocol: "javascript",
+					ForbiddenHost: "forbidden.example.invalid",
+					InvalidHost: "[SYNTHETIC-PRODUCT-607]",
+					EmptyUrl: ""
+				});
+				this.oObjectPageLayout.setModel(oModel);
+				this.oObjectPageLayout.setBindingContext(oModel.createBindingContext("/"));
+				sandbox.stub(IFrame, "_getDocumentLocation").returns({ protocol: "https:", href: "https://example.invalid/" });
+				const oFireStub = sandbox.stub();
+				this.oAddIFrame.attachElementModified(oFireStub);
+				const oGetCommandSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				URLListValidator.add("https", "example.invalid");
+				try {
+					let oError;
+					try {
+						await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+							aggregation: "sections",
+							index: 0,
+							frameUrl: sFrameUrl
+						});
+					} catch (oCaughtError) {
+						oError = oCaughtError;
+					}
+					assert.strictEqual(oError?.message, `The provided URL is not valid: ${IFrame.VALIDATION_ERROR[sError]}`,
+						"then the resolved URL is rejected without exposing its values");
+					assert.strictEqual(oGetCommandSpy.callCount, 0, "then no command is created");
+					assert.strictEqual(oFireStub.callCount, 0, "then no elementModified event is fired");
+					assert.strictEqual(oModel.getBindings().length, 0, "then temporary bindings are destroyed after rejection");
+				} finally {
+					URLListValidator.clear();
+					oModel.destroy();
+				}
+			});
+		});
+
+		QUnit.test("when URL bindings resolve asynchronously", async function(assert) {
+			const oModel = new JSONModel({ Host: "", ProductID: "607" });
+			this.oObjectPageLayout.setModel(oModel);
+			this.oObjectPageLayout.setBindingContext(oModel.createBindingContext("/"));
+			const fnBindProperty = oModel.bindProperty.bind(oModel);
+			sandbox.stub(oModel, "bindProperty").callsFake((...aArgs) => {
+				const oBinding = fnBindProperty(...aArgs);
+				oBinding.requestValue = () => Promise.resolve().then(() => {
+					oModel.setProperty("/Host", "example.invalid");
+					return oBinding.getValue();
+				});
+				return oBinding;
+			});
+			const oValidationSpy = sandbox.spy(IFrame, "isValidUrl");
+			const sFrameUrl = "{= 'https://' + ${Host} + '/products/' + ${ProductID} }";
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				aggregation: "sections",
+				index: 0,
+				frameUrl: sFrameUrl
+			});
+			assert.ok(oValidationSpy.calledWith("https://example.invalid/products/607"), "then validation waits for all binding parts");
+			assert.strictEqual(oCommand.getUrl(), sFrameUrl, "then only the original binding is stored");
+			assert.strictEqual(oModel.getBindings().length, 0, "then temporary bindings are destroyed");
+			oCommand.destroy();
+			oModel.destroy();
+		});
+
+		QUnit.test("when a URL binding request fails with sensitive data in the error", async function(assert) {
+			const oModel = new JSONModel({ Url: "https://example.invalid" });
+			this.oObjectPageLayout.setModel(oModel);
+			this.oObjectPageLayout.setBindingContext(oModel.createBindingContext("/"));
+			const fnBindProperty = oModel.bindProperty.bind(oModel);
+			sandbox.stub(oModel, "bindProperty").callsFake((...aArgs) => {
+				const oBinding = fnBindProperty(...aArgs);
+				oBinding.requestValue = () => Promise.reject(new Error("SYNTHETIC-PRODUCT-607 private-iframe-user-607@example.invalid"));
+				return oBinding;
+			});
+			let oError;
+			try {
+				await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+					aggregation: "sections", index: 0, frameUrl: "{Url}"
+				});
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(oError?.message, "The provided URL is not valid: invalidUrl", "then only the error code is returned");
+			assert.notOk(oError?.stack.includes("SYNTHETIC-PRODUCT-607"), "then the stack contains no business values");
+			assert.notOk(oError?.stack.includes("private-iframe-user-607"), "then the stack contains no user-profile values");
+			assert.strictEqual(oModel.getBindings().length, 0, "then temporary bindings are destroyed after a failed request");
+			oModel.destroy();
+		});
+
+		QUnit.test("when the URL contains a user-info binding", async function(assert) {
+			sandbox.stub(Utils, "getUshellContainer").returns(true);
+			sandbox.stub(Utils, "getUShellService").withArgs("UserInfo").resolves({
+				getUser: () => ({
+					getEmail: () => "private-iframe-user-607@example.invalid",
+					getFullName: () => "Test User",
+					getFirstName: () => "Test",
+					getLastName: () => "User"
+				})
+			});
+			const oValidationSpy = sandbox.spy(IFrame, "isValidUrl");
+			const sFrameUrl = "https://{$user>/domain}/products/607";
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				aggregation: "sections", index: 0, frameUrl: sFrameUrl
+			});
+			assert.ok(oValidationSpy.calledWith("https://example.invalid/products/607"), "then user-info values are resolved locally");
+			assert.strictEqual(oCommand.getUrl(), sFrameUrl, "then the command contains no resolved user-profile values");
 			oCommand.destroy();
 		});
 
@@ -1123,6 +1291,44 @@ sap.ui.define([
 				true,
 				"then the setting is forwarded"
 			);
+		});
+
+		[
+			{ url: "https://", error: "INVALID_URL" },
+			{ url: "{= 'https://' + }", error: "MALFORMED_BINDING" },
+			{ url: "https://{Host", error: "MALFORMED_BINDING" },
+			{ url: "{path: '/Host',}", error: "MALFORMED_BINDING" },
+			{ url: "{= 'SYNTHETIC-PRODUCT-607 private-iframe-user-607@example.invalid' + }", error: "MALFORMED_BINDING" },
+			{ url: "{= 42 }", error: "INVALID_URL" },
+			{ url: "{= false }", error: "INVALID_URL" },
+			// eslint-disable-next-line no-script-url
+			{ url: "{= 'javascript:alert(1)' }", error: "UNSAFE_PROTOCOL" }
+		].forEach(({ url: sFrameUrl, error: sError }) => {
+			QUnit.test(`when createCommands is called with an invalid URL or binding ${sFrameUrl}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oAddIFrame.attachElementModified(oFireStub);
+				const oGetCommandSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				const oValidationSpy = sandbox.spy(IFrame, "isValidUrl");
+				let oError;
+				try {
+					await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+						aggregation: "sections",
+						index: 0,
+						frameUrl: sFrameUrl
+					});
+				} catch (oCaughtError) {
+					oError = oCaughtError;
+				}
+				assert.strictEqual(oError?.message, `The provided URL is not valid: ${IFrame.VALIDATION_ERROR[sError]}`,
+					"then the failure is classified without exposing the input or original parser error");
+				assert.notOk(oError?.stack.includes("SYNTHETIC-PRODUCT-607"), "then the stack contains no business value");
+				assert.notOk(oError?.stack.includes("private-iframe-user-607"), "then the stack contains no user-profile value");
+				assert.strictEqual(oGetCommandSpy.callCount, 0, "then no command is created");
+				assert.strictEqual(oFireStub.callCount, 0, "then no elementModified event is fired");
+				if (sError === "MALFORMED_BINDING") {
+					assert.strictEqual(oValidationSpy.callCount, 0, "then malformed syntax is rejected before URL validation");
+				}
+			});
 		});
 	});
 
