@@ -150,12 +150,21 @@ sap.ui.define([
 		return bCondenseAnyLayer || [Layer.CUSTOMER, Layer.PUBLIC, Layer.USER].includes(aFlexObjects[0].getLayer());
 	}
 
-	function applyCacheUpdates(sReference, aUpdates) {
+	function applyCacheUpdates(sReference, aUpdates, aOrderedFlexObjects) {
+		// Call only after all storage requests have succeeded. Keep reordering after the cache update
+		// so an update error cannot publish a new replay order in the runtime persistence.
+		const aCacheUpdates = [...aUpdates];
+		// A single saved object has no relative replay order to update.
+		if (aOrderedFlexObjects?.length > 1) {
+			aCacheUpdates.push({ type: "reorder", flexObjectIds: aOrderedFlexObjects.map((oFlexObject) => oFlexObject.getId()) });
+		}
 		if (aUpdates.length) {
 			// FlexState.update only takes care of updating the storage response and runtime persistence for new or removed FlexObjects
 			// For updated FlexObjects, the cache needs to be updated as well, which is done by calling checkUpdate on the selector
 			FlexState.getFlexObjectsDataSelector().checkUpdate({ reference: sReference });
-			FlexState.update(sReference, aUpdates);
+		}
+		if (aCacheUpdates.length) {
+			FlexState.update(sReference, aCacheUpdates);
 		}
 	}
 
@@ -394,7 +403,11 @@ sap.ui.define([
 				mPropertyBag.reference,
 				mPropertyBag.appComponent.getId()
 			));
-			applyCacheUpdates(mPropertyBag.reference, aUpdates);
+			applyCacheUpdates(
+				mPropertyBag.reference,
+				aUpdates,
+				mPropertyBag.skipUpdateCache ? undefined : aCondensedChanges
+			);
 			return oResponse;
 		}
 		const oResult = await saveSequenceOfDirtyChanges(
