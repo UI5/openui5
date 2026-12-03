@@ -25,11 +25,27 @@ sap.ui.define([
 			}
 		},
 
+		onCall(_oEvent) {
+			const oContext = this.getView().getModel()
+				.getKeepAliveContext(
+					"/I_SADL_BHV_HIER_BIND_DIRECTORY('1')/_Hierarchy(Hierarchy='1',Id='1.2.3')",
+					/*bRequestMessages*/true, {
+						$$groupId : "$auto.hero",
+						$$patchWithoutSideEffects : true
+					});
+			this.byId("details").setBindingContext(oContext); // @see #onShowDetails
+		},
+
+		onChange4Save(oEvent) {
+			oEvent.getSource().getBindingContext()
+				.setProperty("Description", ("" + new Date()).slice(0, 40), "save");
+		},
+
 		onChangeHierarchy(oEvent) {
 			const oSource = oEvent.getSource();
 			const oContext = oSource.toString().includes("ODataListBinding")
-				? oSource.getAllCurrentContexts()[0]
-				: oSource.getSelectedItem().getBindingContext();
+				? oSource.getAllCurrentContexts()[0] // ODLB's dataReceived
+				: oSource.getSelectedItem().getBindingContext(); // Select's change
 			const oTreeTable = this.byId("table");
 			oTreeTable.setBindingContext(oContext);
 
@@ -53,13 +69,36 @@ sap.ui.define([
 			this.create(oEvent.getSource().getBindingContext(), bFilteredOut);
 		},
 
+		// Creates and shows a new detail element. This works only as long as the list binding is
+		// still the temporary one, not yet the one with the recursive hierarchy. The new element is
+		// initially inactive and thus represents a pending POST (which is forbidden at the time the
+		// temporary binding is being converted). With a previous "User Edit...", one can later
+		// observe an error when selecting a hierarchy in the dropdown.
+		async onCreateDetail(_oEvent) {
+			try {
+				const oDetails = this.byId("details");
+				if (!oDetails.getBindingContext().hasPendingChanges()) {
+					oDetails.getBindingContext()?.setKeepAlive(false); // @see #onShowDetails
+				}
+				// Note: no choice of group ID here, but an inactive row w/o edits remains pending!
+				const oContext = this.byId("details").getBindingContext().getBinding().create({
+					Description : ("" + new Date()).slice(0, 40)
+				}, /*bSkipRefresh*/true, /*bAtEnd*/false, /*bInactive*/true);
+				oDetails.setBindingContext(oContext);
+
+				await oContext.created();
+			} catch (oError) {
+				MessageBox.error(oError.message);
+			}
+		},
+
 		onCreateRoot(_oEvent, bFilteredOut) {
 			this.create(null, bFilteredOut);
 		},
 
-		async onDelete(oEvent) {
+		async onDelete(oEvent, sGroupId) {
 			try {
-				await oEvent.getSource().getBindingContext().delete();
+				await oEvent.getSource().getBindingContext().delete(sGroupId);
 			} catch (oError) {
 				MessageBox.error(oError.message);
 			}
@@ -111,8 +150,22 @@ sap.ui.define([
 					this._oAggregation.createInPlace = true;
 				}
 
-				this.byId("selectHierarchy").getBinding("items")
-					.attachEventOnce("dataReceived", this.onChangeHierarchy.bind(this));
+				const sHero = oURLSearchParams.get("hero");
+				if (sHero) { // 1st show hero content, but not yet table
+					const [sHierarchy, sId] = sHero.split(",");
+					const sPath = "/I_SADL_BHV_HIER_BIND_DIRECTORY('" + sHierarchy
+						+ "')/_Hierarchy(Hierarchy='" + sHierarchy + "',Id='" + sId + "')";
+					const oContext = this.getView().getModel()
+						.getKeepAliveContext(sPath, /*bRequestMessages*/true, {
+							$$groupId : "$auto.hero",
+							$$patchWithoutSideEffects : true
+						});
+					this.byId("details").setBindingContext(oContext); // @see #onShowDetails
+					this.byId("selectHierarchy").setForceSelection(false); // wait for user
+				} else { // automatically show 1st hierarchy directory
+					this.byId("selectHierarchy").getBinding("items")
+						.attachEventOnce("dataReceived", this.onChangeHierarchy.bind(this));
+				}
 
 				this.byId("table").getBinding("rows").filter(
 					new Filter("Description", FilterOperator.NotStartsWith, "Out"),
@@ -280,6 +333,10 @@ sap.ui.define([
 
 		onRefreshRow(oEvent) {
 			oEvent.getSource().getBindingContext().requestSideEffects([""]);
+		},
+
+		onSave(_oEvent) {
+			this.getView().getModel().submitBatch("save");
 		},
 
 		/**
