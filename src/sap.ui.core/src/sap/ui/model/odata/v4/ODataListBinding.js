@@ -5468,53 +5468,54 @@ sap.ui.define([
 	};
 
 	/**
-	 * Sets the outdated flags at the grand total, the subtotals, and the header context, depending
-	 * on the given use case, paths and context as well as the current filters, sorters, search,
-	 * custom query options, and grouping information.
+	 * Sets the outdated flags on the grand total, the subtotals, and the header context, depending
+	 * on the given use case, paths, and context as well as the current filters, sorters, search,
+	 * custom query options, and grouping information. Ignored without data aggregation.
 	 *
-	 * If search or custom query options are used, the client cannot know whether they affect the
-	 * grand total, the subtotals, or the table structure, so a manual refresh might be needed and
-	 * the grand total, the subtotals and the header context are set to outdated.
+	 * Setting the outdated flag on the header context means that a manual refresh might be needed
+	 * to bring the list up to date. Marking the grand total or subtotals as outdated means that
+	 * their values might be inconsistent with the current list data and thus they should be hidden
+	 * on the UI. This also marks the header context as outdated.
 	 *
-	 * When deleting an entity all subtotals belonging to the deleted entity's ancestors are
-	 * affected and set to outdated. A manual refresh is needed to get the current values. If the
-	 * deleted entity's ancestors cannot be determined because not all grouping values are
-	 * available, it cannot be determined which subtotals are affected so all subtotals are marked
-	 * as outdated.
+	 * Call this function before modifying the entity's cached data to identify the affected
+	 * subtotals, and before calling
+	 * {@link sap.ui.model.odata.v4.lib._AggregationCache#readGrandTotal} to avoid an unnecessary
+	 * GET request for the grand total.
 	 *
-	 * When deleting an entity via its context, the grand total is automatically requested, so the
-	 * grand total is not set to outdated. When deleting an entity via its canonical path, the grand
-	 * total is not automatically requested so the grand total may have changed and needs to be
-	 * marked as outdated.
-	 *
-	 * Setting the outdated flag at the header context means that a manual refresh might be needed
-	 * to get the list up-to-date, so setting the grand total or subtotals to outdated also causes
-	 * an outdated header context.
+	 * If search or custom query options are used with create, update, or read use cases, the client
+	 * cannot know whether these options affect the grand total, the subtotals, or the table
+	 * structure. A manual refresh might therefore be needed, and the grand total, the subtotals,
+	 * and the header context are marked as outdated. Search and custom query options are irrelevant
+	 * for delete use cases.
 	 *
 	 * @param {string} sUseCase
 	 *   The use case which caused the (potential) outdating; supported values are:
 	 *   <ul>
-	 *     <li> "createActive": an active created entity is part of the creation area of the list
-	 *       and it may disappear or appear in a different position after a refresh, so a manual
-	 *       refresh is always needed; the grand total is additionally set to outdated if there are
-	 *       any filters; subtotals are set to outdated;
-	 *     <li> "delete": an entity is deleted via its context; a manual refresh might be necessary
-	 *       only if visual grouping is used; otherwise, the entity is directly removed from the
-	 *       list and no refresh is needed; the grand total is never set to outdated; subtotals
-	 *       belonging to the deleted entity's ancestors are set to outdated if its grouping values
-	 *       are available, otherwise all subtotals are set to outdated;
-	 *     <li> "deleteWithoutGrandTotalUpdate": an entity was deleted via its canonical path; the
-	 *       grand total is not requested automatically, so it is outdated and a manual refresh is
-	 *       needed; subtotals belonging to the deleted entity's ancestors are set to outdated if
-	 *       their grouping values are available, otherwise all subtotals are set to outdated;
-	 *     <li> "refreshEntity": a single entity is refreshed; if there are filters, sorters or
-	 *       grouping, a manual refresh might be needed; the grand total is additionally set to
-	 *       outdated if there are any filters; subtotals are set to outdated;
-	 *     <li> "": properties given in <code>aPaths</code> are updated or requested as a side
-	 *       effect; if these properties are used for filtering, sorting or grouping, a manual
-	 *       refresh is needed; the grand total is additionally set to outdated if a given property
-	 *       is used for filtering; subtotals are set to outdated if the given properties contribute
-	 *       to subtotals, visual grouping, are used for filtering, or if search is used;
+	 *     <li> "createActive": A newly created active entity is in the list's creation area.
+	 *       Subtotals might be affected, so all subtotals are marked as outdated. The grand total
+	 *       is marked as outdated if there are any filters. As the created entity may disappear or
+	 *       appear in a different position after a refresh, a manual refresh is always needed.
+	 *     <li> "delete" or "deleteWithoutGrandTotalUpdate": Subtotals belonging to the deleted
+	 *       entity's ancestors are marked as outdated if their grouping values are available.
+	 *       Otherwise, all subtotals are marked as outdated.
+	 *       <ul>
+	 *         <li> "delete": An entity is deleted and the caller takes care that the grand total is
+	 *           requested together with the deletion. As the grand total is requested and will be
+	 *           consistent with the list data, it is never marked as outdated. The header context
+	 *           is marked as outdated only if visual grouping is used, because a manual refresh is
+	 *           needed as long as empty groups are kept after deletion.
+	 *         <li> "deleteWithoutGrandTotalUpdate": An entity is deleted but the grand total is not
+	 *           requested. As the grand total is not requested, it might be inconsistent. It is
+	 *           therefore always marked as outdated.
+	 *       </ul>
+	 *     <li> "refreshEntity": A single entity is refreshed. Subtotals are always marked as
+	 *       outdated. The grand total is marked as outdated if there are any filters. A manual
+	 *       refresh is needed if sorters or visual grouping are used.
+	 *     <li> "": Properties given in <code>aPaths</code> are updated or requested as a side
+	 *       effect. Subtotals are marked as outdated if the given properties contribute to
+	 *       subtotals, visual grouping, or are used for filtering. The grand total is marked
+	 *       as outdated if the given properties are used for filtering. A manual refresh is needed
+	 *       if the given properties are used for sorting.
 	 *   </ul>
 	 * @param {string[]} [aPaths]
 	 *   An optional array of "14.4.1.5 Expression edm:NavigationPropertyPath" or
@@ -5530,10 +5531,10 @@ sap.ui.define([
 	 *   "deleteWithoutGrandTotalUpdate"
 	 * @throws {Error}
 	 *   If <code>sUseCase</code> is unknown, <code>aPaths</code> is not supported by the given use
-	 *   case or contains <code>""</code>, <code>oContext</code> is given for another use case than
-	 *   "delete" or "deleteWithoutGrandTotalUpdate", or if <code>bNoRequest</code> is set and the
-	 *   header context gets outdated or the property with the given path contributes to the grand
-	 *   total
+	 *   case or contains <code>""</code>, <code>oContext</code> is provided for a use case other
+	 *   than "delete" or "deleteWithoutGrandTotalUpdate", or if <code>bNoRequest</code> is set
+	 *   and the header context would be marked as outdated or a property affected by the given
+	 *   paths contributes to the grand total
 	 *
 	 * @private
 	 */
