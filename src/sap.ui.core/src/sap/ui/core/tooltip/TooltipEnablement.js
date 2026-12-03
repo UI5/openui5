@@ -94,7 +94,7 @@ sap.ui.define([
 		 * };
 		 * </pre>
 		 *
-		 * Pass a <code>textProvider</code> callback to derive the text from
+		 * Optional: Pass a <code>textProvider</code> callback to derive the text from
 		 * runtime state (for example a base tooltip combined with a keyboard
 		 * shortcut).
 		 *
@@ -108,7 +108,7 @@ sap.ui.define([
 		 * };
 		 * </pre>
 		 *
-		 * Pass <code>invisibleTextProvider</code>, together with <code>textProvider</code>, when the
+		 * Optional: Pass <code>invisibleTextProvider</code>, together with <code>textProvider</code>, when the
 		 * screen-reader text should differ from the visible one (for example to
 		 * leave out a shortcut that is already exposed via <code>aria-keyshortcuts</code>).
 		 *
