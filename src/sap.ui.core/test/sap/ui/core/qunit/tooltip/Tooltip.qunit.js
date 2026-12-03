@@ -1838,5 +1838,203 @@ sap.ui.define([
 		assert.ok(oContRef.scrollHeight <= oContRef.clientHeight + 1,
 			"the content is not forced to scroll (" + oContRef.scrollHeight + " <= " + oContRef.clientHeight + ")");
 	});
-});
 
+	// Round px to 2 decimals to absorb subpixel float noise.
+	function round(iPx) {
+		return Math.round(iPx * 100) / 100;
+	}
+
+	QUnit.module("focus-outline auto-gap", {
+		beforeEach: function() {
+			this.oTooltip = new Tooltip({text: "Hi", delay: 0});
+			this.stub = makeStub();
+			stubPopup(this.oTooltip);
+			// Fixed side so only the gap varies.
+			this.oResolveStub = sinon.stub(Positioning, "resolvePlacement").returns("Top");
+			// Captures the arrowSize (= gap) the control feeds Positioning.
+			this.oAnchorSpy = sinon.spy(Positioning, "computeAnchor");
+			// Opens once with the given outline styles and returns the gap.
+			this.gapWithOutline = function(assert, sOutline, sOffset) {
+				const oHost = this.stub.getDomRef();
+				oHost.style.outline = sOutline;
+				oHost.style.outlineOffset = sOffset || "";
+				this.oTooltip.openBy(this.stub, 0);
+				this.clock.tick(0);
+				assert.ok(this.oAnchorSpy.called, "computeAnchor was called during open");
+				const iGap = this.oAnchorSpy.lastCall.args[0].arrowSize;
+				this.oAnchorSpy.resetHistory();
+				this.oTooltip.close(0);
+				return iGap;
+			}.bind(this);
+			// Outline's extra gap over the no-outline baseline; back-to-back opens cancel the async protrusion.
+			this.outlineExtent = function(assert, sOutline, sOffset) {
+				const iBase = this.gapWithOutline(assert, "none", "");
+				return round(this.gapWithOutline(assert, sOutline, sOffset) - iBase);
+			}.bind(this);
+			// Expected extent from getComputedStyle (zoom/DPR-safe): width + offset, clamped at 0.
+			this.expectedExtent = function(sOutline, sOffset) {
+				const oHost = this.stub.getDomRef();
+				oHost.style.outline = sOutline;
+				oHost.style.outlineOffset = sOffset || "";
+				const oCs = window.getComputedStyle(oHost);
+				if (oCs.outlineStyle === "none") {
+					return 0;
+				}
+				const iWidth = parseFloat(oCs.outlineWidth) || 0;
+				const iOffset = parseFloat(oCs.outlineOffset) || 0;
+				return round(Math.max(0, iWidth + iOffset));
+			}.bind(this);
+		},
+		afterEach: function() {
+			this.oResolveStub.restore();
+			this.oAnchorSpy.restore();
+			this.oTooltip._clearTimeouts();
+			this.oTooltip.destroy();
+			removeStub(this.stub);
+		}
+	});
+
+	QUnit.test("opener with no outline: reserves nothing beyond the protrusion", function(assert) {
+		assert.strictEqual(this.outlineExtent(assert, "none"), 0, "no extra gap without an outline");
+	});
+
+	QUnit.test("opener with a focus outline: gap includes the outline width", function(assert) {
+		const iExpected = this.expectedExtent("3px solid red");
+		assert.ok(iExpected > 0, "the outline contributes a positive extent");
+		assert.strictEqual(this.outlineExtent(assert, "3px solid red"), iExpected, "gap adds the outline width");
+	});
+
+	QUnit.test("a thicker outline widens the gap further", function(assert) {
+		const iThin = this.expectedExtent("3px solid red");
+		const iThick = this.expectedExtent("6px solid red");
+		assert.ok(iThick > iThin, "the thicker outline reserves more");
+		assert.strictEqual(this.outlineExtent(assert, "6px solid red"), iThick, "gap adds the outline width");
+	});
+
+	QUnit.test("a positive outline-offset extends the gap", function(assert) {
+		const iNoOffset = this.expectedExtent("2px solid red");
+		const iWithOffset = this.expectedExtent("2px solid red", "3px");
+		assert.ok(iWithOffset > iNoOffset, "the positive offset extends the extent");
+		assert.strictEqual(this.outlineExtent(assert, "2px solid red", "3px"), iWithOffset, "gap adds width + offset");
+	});
+
+	QUnit.test("a negative outline-offset shrinks the reserved extent", function(assert) {
+		const iNoOffset = this.expectedExtent("4px solid red");
+		const iWithOffset = this.expectedExtent("4px solid red", "-1px");
+		assert.ok(iWithOffset < iNoOffset, "the negative offset shrinks the extent");
+		assert.strictEqual(this.outlineExtent(assert, "4px solid red", "-1px"), iWithOffset, "gap adds width - offset");
+	});
+
+	QUnit.test("a negative offset that cancels the outline reserves nothing", function(assert) {
+		// Offset pulls the outline inside the border box, so no extra gap.
+		assert.strictEqual(this.expectedExtent("2px solid red", "-3px"), 0, "computed extent clamps at 0");
+		assert.strictEqual(this.outlineExtent(assert, "2px solid red", "-3px"), 0, "gap clamps at 0, never below");
+	});
+
+	QUnit.module("focus-outline auto-gap: arrow clears the outline (real render)", {
+		beforeEach: async function() {
+			// A real opener centered in the viewport with room on every side, so the
+			// requested placement is honored (no flip) and the resolved side is
+			// deterministic for each case.
+			this.oButton = new Button({text: "Anchor"});
+			this.oButton.placeAt("content");
+			await nextUIUpdate(this.clock);
+			Object.assign(this.oButton.getDomRef().style, {
+				position: "fixed", top: "50%", left: "50%",
+				transform: "translate(-50%, -50%)", width: "120px", height: "40px"
+			});
+		},
+		afterEach: async function() {
+			if (this.oTooltip) {
+				this.oTooltip.destroy();
+				this.oTooltip = null;
+			}
+			this.oButton.destroy();
+			await this.clock.tickAsync(2000);
+		}
+	});
+
+	// The outer edge of the opener's painted outline, per physical side. A CSS
+	// outline is painted outside the border box and ignored by getBoundingClientRect,
+	// so add the computed extent (width + offset, clamped at 0) to the border-box rect.
+	function outlineOuterEdge(oEl, sSide) {
+		const oRect = oEl.getBoundingClientRect();
+		const oCs = window.getComputedStyle(oEl);
+		const iExtent = oCs.outlineStyle === "none"
+			? 0
+			: Math.max(0, (parseFloat(oCs.outlineWidth) || 0) + (parseFloat(oCs.outlineOffset) || 0));
+		switch (sSide) {
+			case "Top": return oRect.top - iExtent;
+			case "Bottom": return oRect.bottom + iExtent;
+			case "Left": return oRect.left - iExtent;
+			case "Right": return oRect.right + iExtent;
+			default: return undefined;
+		}
+	}
+
+	// Opens the tooltip on the outlined opener for one placement and asserts the
+	// tooltip body does not intersect the opener's outline: the body's opener-facing
+	// edge stays on the tooltip side of the outline's outer edge, leaving room for
+	// the arrow protrusion so the arrow (which fills that room) meets the outline
+	// edge without crossing into it. The body rect is used, not the arrow container
+	// rect — the rotated-diamond arrow container overshoots its own visible tip.
+	// Measures against the side the engine actually resolved (read from the DOM),
+	// so it is robust to the Begin/End -> Left/Right logical-to-physical mapping.
+	async function assertArrowClearsOutline(assert, oClock, oTooltip, oButton, sPlacement) {
+		await openAndWait(oClock, oTooltip, oButton);
+
+		const oTipRect = oTooltip.getDomRef().getBoundingClientRect();
+		const sSide = oTooltip._sCalcedPos;
+		assert.ok(["Top", "Bottom", "Left", "Right"].indexOf(sSide) !== -1,
+			sPlacement + ": resolved to a physical side (" + sSide + ")");
+
+		// Gap from the tooltip body's opener-facing edge to the outline's outer edge.
+		// Positive means the body sits beyond the outline (correct); the arrow fills
+		// this gap. On a build that ignores the outline the body is pulled in by the
+		// outline extent and this goes negative (body overlaps the outline).
+		let iBodyToOutline;
+		switch (sSide) {
+			case "Top": // tooltip above: body bottom above the outline's top edge
+				iBodyToOutline = outlineOuterEdge(oButton.getDomRef(), "Top") - oTipRect.bottom;
+				break;
+			case "Bottom": // tooltip below: body top below the outline's bottom edge
+				iBodyToOutline = oTipRect.top - outlineOuterEdge(oButton.getDomRef(), "Bottom");
+				break;
+			case "Left": // tooltip to the start: body right before the outline's left edge
+				iBodyToOutline = outlineOuterEdge(oButton.getDomRef(), "Left") - oTipRect.right;
+				break;
+			case "Right": // tooltip to the end: body left after the outline's right edge
+				iBodyToOutline = oTipRect.left - outlineOuterEdge(oButton.getDomRef(), "Right");
+				break;
+			default:
+				iBodyToOutline = NaN;
+		}
+
+		// The body must clear the outline by at least the arrow protrusion, so the
+		// arrow bridges the gap and just reaches the outline edge. 1px tolerance for
+		// sub-pixel rounding. _getGap() = protrusion + outline extent, so this is the
+		// arrow protrusion the opener reserves regardless of the outline.
+		const iProtrusion = oTooltip._arrowProtrusion;
+		assert.ok(iBodyToOutline >= iProtrusion - 1,
+			sPlacement + " (resolved " + sSide + "): body clears the outline by ~the arrow protrusion "
+				+ "(" + round(iBodyToOutline) + "px >= " + round(iProtrusion) + "px); the arrow meets the outline without crossing it");
+	}
+
+	["Top", "Bottom", "Begin", "End"].forEach(function(sPlacement) {
+		QUnit.test("permanent 4px outline: arrow clears it (" + sPlacement + ")", async function(assert) {
+			this.oButton.getDomRef().style.outline = "4px solid #0070f2";
+			this.oButton.getDomRef().style.outlineOffset = "0";
+			this.oTooltip = new Tooltip({text: "Hi", placement: PopoverPlacement[sPlacement], delay: 0});
+			await assertArrowClearsOutline(assert, this.clock, this.oTooltip, this.oButton, sPlacement);
+		});
+
+		QUnit.test("focus-style 6px outline with offset: arrow clears it (" + sPlacement + ")", async function(assert) {
+			// Mirrors the focus anchor: 6px outline painted 2px outside (8px extent).
+			this.oButton.getDomRef().style.outline = "6px solid #0070f2";
+			this.oButton.getDomRef().style.outlineOffset = "2px";
+			this.oTooltip = new Tooltip({text: "Hi", placement: PopoverPlacement[sPlacement], delay: 0});
+			await assertArrowClearsOutline(assert, this.clock, this.oTooltip, this.oButton, sPlacement);
+		});
+	});
+
+});
