@@ -4029,14 +4029,15 @@ sap.ui.define([
 		let iNewLength = 0;
 
 		/**
-		 * Keeps and requests created contexts, destroys others.
+		 * Keeps and requests created or kept-alive contexts, destroys others.
 		 *
 		 * @param {number} iBase - A base index
-		 * @param {sap.ui.model.odata.v4.Context} oContext0 - A context, maybe created
+		 * @param {sap.ui.model.odata.v4.Context} oContext0 - A context, maybe created or kept-alive
 		 * @param {number} iIndex - A relative index
 		 */
 		function keepOrDestroy(iBase, oContext0, iIndex) {
-			if (oContext0.created()) { // e.g. Recursive Hierarchy maintenance
+			if (oContext0.created() // e.g. Recursive Hierarchy maintenance
+					|| oContext0.isEffectivelyKeptAlive()) {
 				aContexts.push(oContext0);
 				iNewLength = iBase + iIndex + 1;
 			} else {
