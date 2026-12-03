@@ -34141,6 +34141,8 @@ sap.ui.define([
 	// Move a parent's single leaf child to the same parent (SNOW: DINC0548859)
 	//
 	// Change the table's context and concurrently refresh it (SNOW: DINC0582522)
+	//
+	// requestSideEffects(["*"]) must not overwrite node ID (SNOW: DINC1086953)
 [false, true].forEach(function (bResetViaModel) {
 	const sTitle = `Recursive Hierarchy: create new children, move 'em, model=${bResetViaModel}`;
 	QUnit.test(sTitle, function (assert) {
@@ -35263,6 +35265,35 @@ sap.ui.define([
 				}
 			});
 
+			that.expectRequest(sFriend.slice(1) + "(ArtistID='2',IsActiveEntity=false)"
+					+ "?$select=ArtistID,IsActiveEntity,Messages,Name,_/NodeID", {
+					"@odata.etag" : "etag2.8",
+					ArtistID : "2",
+					IsActiveEntity : false,
+					Messages : [],
+					Name : "Gamma: #5",
+					_ : null // not available w/ RAP for a non-hierarchical request
+				});
+
+			return Promise.all([
+				// code under test (SNOW: DINC1086953)
+				oGamma.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "side effect (*) - must not overwrite node ID")
+			]);
+		}).then(function () {
+			assert.deepEqual(oGamma.getObject(), {
+				"@$ui5.context.isSelected" : true,
+				"@$ui5.node.level" : 2,
+				"@odata.etag" : "etag2.8",
+				ArtistID : "2",
+				IsActiveEntity : false,
+				Messages : [],
+				Name : "Gamma: #5",
+				_ : {
+					NodeID : "2,false"
+				}
+			});
+
 			that.expectRequest("Artists(ArtistID='42',IsActiveEntity=false)"
 					+ "?$select=ArtistID,IsActiveEntity,Name", {
 					ArtistID : "42",
@@ -35295,8 +35326,8 @@ sap.ui.define([
 					}
 				}]
 			};
-			that.expectRequest({batchNo : 23, url : sUrl}, oResponse)
-				.expectRequest({batchNo : 23, url : sUrl}, oResponse)
+			that.expectRequest({batchNo : 24, url : sUrl}, oResponse)
+				.expectRequest({batchNo : 24, url : sUrl}, oResponse)
 				.expectChange("name", ["Aleph"]);
 
 			oTable.setBindingContext(oArtist42);
