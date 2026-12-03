@@ -839,6 +839,8 @@ sap.ui.define([
 
 		oInput.placeAt("content");
 		await nextUIUpdate(this.clock);
+
+		oInput.focus();
 		oInput.ontap();
 
 		this.clock.tick(300);
