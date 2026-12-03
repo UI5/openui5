@@ -244,6 +244,7 @@ sap.ui.define([
 	QUnit.test("checkNodeProperty", function (assert) {
 		var oHelperMock = this.mock(_Helper);
 
+		oHelperMock.expects("inheritPathValue").never();
 		oHelperMock.expects("drillDown").withExactArgs("~oOld~", "Some/NodeID").returns(undefined);
 		oHelperMock.expects("drillDown").withExactArgs("~oNew~", "Some/NodeID").returns("42");
 
@@ -264,6 +265,12 @@ sap.ui.define([
 		// code under test
 		_AggregationHelper.checkNodeProperty("~oOld~", "~oNew~", "Some/NodeID");
 
+		oHelperMock.expects("drillDown").withExactArgs("~oOld~", "Some/NodeID").returns(undefined);
+		oHelperMock.expects("drillDown").withExactArgs("~oNew~", "Some/NodeID").returns(undefined);
+
+		// code under test (SNOW: DINC1086953) - w/o node ID do not call _Helper.inheritPathValue
+		_AggregationHelper.checkNodeProperty("~oOld~", "~oNew~", "Some/NodeID");
+
 		oHelperMock.expects("drillDown").withExactArgs("~oOld~", "Some/NodeID").returns("42");
 		oHelperMock.expects("drillDown").withExactArgs("~oNew~", "Some/NodeID").returns([23]);
 
@@ -274,8 +281,10 @@ sap.ui.define([
 
 		oHelperMock.expects("drillDown").withExactArgs("~oOld~", "Some/NodeID").returns("42");
 		oHelperMock.expects("drillDown").withExactArgs("~oNew~", "Some/NodeID").returns(undefined);
+		oHelperMock.expects("inheritPathValue")
+			.withExactArgs(["Some", "NodeID"], "~oOld~", "~oNew~", true);
 
-		// code under test (BCP: 2380047659)
+		// code under test (BCP: 2380047659, SNOW: DINC1086953)
 		_AggregationHelper.checkNodeProperty("~oOld~", "~oNew~", "Some/NodeID");
 	});
 

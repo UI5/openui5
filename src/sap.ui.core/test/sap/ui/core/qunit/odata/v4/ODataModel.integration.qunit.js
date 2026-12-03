@@ -37545,6 +37545,8 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// When binding a transient context to an object page, late properties will be requested in the
 	// same $batch as the NodeID request.
 	// SNOW: DINC0830710
+	//
+	// requestSideEffects(["*"]) must not overwrite node ID (SNOW: DINC1086953)
 [false, true].forEach(function (bResetViaModel) {
 	const sTitle = `Recursive Hierarchy: create new children, move 'em, model=${bResetViaModel}`;
 	QUnit.test(sTitle, function (assert) {
@@ -38638,6 +38640,37 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				}
 			});
 
+			that.expectRequest(sFriend.slice(1) + "(ArtistID='2',IsActiveEntity=false)"
+					+ "?$select=ArtistID,IsActiveEntity,Messages,Name,_/NodeID,defaultChannel", {
+					"@odata.etag" : "etag2.8",
+					ArtistID : "2",
+					IsActiveEntity : false,
+					Messages : [],
+					Name : "Gamma: #5",
+					_ : null, // not available w/ RAP for a non-hierarchical request
+					defaultChannel : "bar"
+				});
+
+			return Promise.all([
+				// code under test (SNOW: DINC1086953)
+				oGamma.requestSideEffects(["*"]),
+				that.waitForChanges(assert, "side effect (*) - must not overwrite node ID")
+			]);
+		}).then(function () {
+			assert.deepEqual(oGamma.getObject(), {
+				"@$ui5.context.isSelected" : true,
+				"@$ui5.node.level" : 2,
+				"@odata.etag" : "etag2.8",
+				ArtistID : "2",
+				IsActiveEntity : false,
+				Messages : [],
+				Name : "Gamma: #5",
+				_ : {
+					NodeID : "2,false"
+				},
+				defaultChannel : "bar"
+			});
+
 			that.expectRequest("Artists(ArtistID='42',IsActiveEntity=false)"
 					+ "?$select=ArtistID,IsActiveEntity,Name", {
 					ArtistID : "42",
@@ -38670,8 +38703,8 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					}
 				}]
 			};
-			that.expectRequest("#23 " + sUrl, oResponse)
-				.expectRequest("#23 " + sUrl, oResponse)
+			that.expectRequest("#24 " + sUrl, oResponse)
+				.expectRequest("#24 " + sUrl, oResponse)
 				.expectChange("name", ["Aleph"]);
 
 			oTable.setBindingContext(oArtist42);
