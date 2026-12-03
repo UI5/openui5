@@ -39,6 +39,7 @@ sap.ui.define([
 		},
 		sExpandAfterConcatSupported = "/@com.sap.vocabularies.Common.v1.ExpandAfterConcatSupported",
 		oFrozenCollapsed = Object.freeze({"@$ui5.node.isExpanded" : false}),
+		aFrozenEmptyArray = Object.freeze([]),
 		oFrozenExpanded = Object.freeze({"@$ui5.node.isExpanded" : true}),
 		sMultiLevelExpand = "com.sap.vocabularies.Analytics.v1.MultiLevelExpand",
 		// Example: "Texts/Country asc"
@@ -69,13 +70,12 @@ sap.ui.define([
 	 * @param {string[]} aGroupBy - groupby((???),...) content
 	 * @param {string[]} aAggregate - aggregate(???) content
 	 * @param {boolean} bGrandTotalLike184 - Handle grand totals like 1.84?
-	 * @param {Set} [oSelect] - Optional set to add aggregate and unit to
 	 * @param {string} sAlias - An aggregatable property name/alias
 	 * @param {number} i - Index of sAlias in aAliases
 	 * @param {string[]} aAliases - Array of all applicable aggregatable property names/aliases
 	 * @throws {Error} If "average" or "countdistinct" are used together with grand totals like 1.84
 	 */
-	function aggregate(oAggregation, aGroupBy, aAggregate, bGrandTotalLike184, oSelect, sAlias, i,
+	function aggregate(oAggregation, aGroupBy, aAggregate, bGrandTotalLike184, sAlias, i,
 			aAliases) {
 		var oDetails = oAggregation.aggregate[sAlias],
 			sAggregate = oDetails.name || sAlias,
@@ -93,15 +93,12 @@ sap.ui.define([
 			sAggregate += " with " + sWith + " as " + sAlias;
 		} else if (oDetails.name) {
 			sAggregate += " as " + sAlias;
-		} else { // Note: needed only for "identity" which is incompatible w/ "with ... as"
-			oSelect?.add(sAlias);
 		}
 		aAggregate.push(sAggregate);
 
 		if (sUnit && !aAggregate.includes(sUnit) && !aAliases.includes(sUnit, i + 1)
 				&& !aGroupBy.includes(sUnit)) {
 			aAggregate.push(sUnit);
-			oSelect?.add(sUnit);
 		}
 	}
 
@@ -295,7 +292,7 @@ sap.ui.define([
 		 */
 		buildApply : function (oAggregation, mQueryOptions, iLevel = 0, bFollowUp = false,
 				mAlias2MeasureAndMethod = undefined) {
-			var oSelect = new Set(),
+			var aSelect, // string[], created on demand
 				aAliases,
 				sApply = "",
 				iExpandTo = oAggregation.expandTo,
@@ -329,7 +326,7 @@ sap.ui.define([
 			 * @see sap.ui.model.odata.v4.lib._Helper.getJoinedPaths
 			 */
 			function getApplyWithSelect() {
-				return Object.freeze(Array.from(oSelect).sort());
+				return aSelect ? Object.freeze(aSelect.sort()) : aFrozenEmptyArray;
 			}
 
 			/*
@@ -355,7 +352,7 @@ sap.ui.define([
 
 				if (oDetails[sMinOrMax]) {
 					sAlias = "UI5" + sMinOrMax + "__" + sName;
-					oSelect.add(sAlias);
+					(aSelect ??= []).push(sAlias);
 
 					aMinMaxAggregate.push(sName + " with " + sMinOrMax + " as " + sAlias);
 					if (mAlias2MeasureAndMethod) {
@@ -383,10 +380,7 @@ sap.ui.define([
 				aAliases.filter(function (sAlias) {
 					return oAggregation.aggregate[sAlias].grandTotal;
 				}).forEach(aggregate.bind(null,
-					oAggregation, [], aGrandTotalAggregate, bGrandTotalLike184,
-					// Note: no oSelect needed here! w/ bUseIdentity, bIsLeafLevel is true
-					// and thus all aggregates are (also) handled below
-					/*oSelect*/null));
+					oAggregation, [/*aGroupBy*/], aGrandTotalAggregate, bGrandTotalLike184));
 			}
 			if (iLevel < 0) { // grand totals only
 				if (!aGrandTotalAggregate.length) {
@@ -446,8 +440,8 @@ sap.ui.define([
 					if (aAdditionally && !bUseMultiLevelExpand) {
 						// Note: addt'l properties intentionally at end
 						aGroupBy.push.apply(aGroupBy, aAdditionally);
+						// Note: addt'l properties may incl. navigation, cannot simply select here!
 					}
-					oSelect.add(sGroup);
 				});
 			}
 
@@ -460,7 +454,7 @@ sap.ui.define([
 			aAliases.filter(function (sAlias) {
 				return bUseLeafLevel || oAggregation.aggregate[sAlias].subtotals;
 			}).forEach(aggregate.bind(null,
-				oAggregation, aGroupBy, aSubtotalsAggregate, false, oSelect));
+				oAggregation, aGroupBy, aSubtotalsAggregate, /*bGrandTotalLike184*/false));
 
 			if (bUseMultiLevelExpand) {
 				if (mQueryOptions.$filter) {
@@ -559,7 +553,7 @@ sap.ui.define([
 				delete mQueryOptions.$count;
 			} else if (mQueryOptions.$count) {
 				aMinMaxAggregate.push("$count as UI5__count");
-				oSelect.add("UI5__count");
+				(aSelect ??= []).push("UI5__count");
 				delete mQueryOptions.$count;
 			}
 			sSkipTop = skipTop(mQueryOptions);
@@ -1384,6 +1378,45 @@ sap.ui.define([
 				oAggregation.$fetchMetadata(oAggregation.$metaPath + "/").getResult());
 
 			return mQueryOptions;
+		},
+
+		/**
+		 * Returns all paths corresponding to "aggregate" and "group" that may be useful for the
+		 * "$select" system query option if the leaf level represents single entity instances (not
+		 * aggregated data) and an "identity" transformation is used there instead of
+		 * "groupby((...),aggregate(...))".
+		 *
+		 * @param {object} oAggregation
+		 *   An object holding the information needed for data aggregation; see {@link #.buildApply}
+		 * @returns {string[]|undefined}
+		 *   A list of paths for "$select" or <code>undefined</code> in case an "identity"
+		 *   transformation can be ruled out
+		 *
+		 * @public
+		 */
+		getSelectPaths : function (oAggregation) {
+			const aSelectPaths = [];
+			for (const sGroup in oAggregation.group) {
+				aSelectPaths.push(sGroup);
+				const oGroup = oAggregation.group[sGroup];
+				if (oGroup.additionally) {
+					aSelectPaths.push(...oGroup.additionally);
+				}
+			}
+			for (const sAlias in oAggregation.aggregate) {
+				aSelectPaths.push(sAlias);
+				const oDetails = oAggregation.aggregate[sAlias];
+				if (oDetails.name) {
+					// a single alias indicates no identity => no $select needed at all!
+					return;
+				}
+
+				if (oDetails.unit) {
+					aSelectPaths.push(oDetails.unit);
+				}
+			}
+
+			return aSelectPaths;
 		},
 
 		/**

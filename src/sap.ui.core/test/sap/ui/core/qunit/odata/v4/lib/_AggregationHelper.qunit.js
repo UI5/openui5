@@ -433,7 +433,8 @@ sap.ui.define([
 			$leafLevelAggregated : false,
 			aggregate : {
 				Amount : {grandTotal : true}, // ignored with iLevel=0
-				SalesNumber : {max : true} // must still be added to concat with iLevel=0
+				// must still be added to concat with iLevel=0
+				SalesNumber : {max : true, min : true}
 			},
 			group : {
 				Country : {additionally : ["CountryText", "Texts/Country"]},
@@ -451,11 +452,10 @@ sap.ui.define([
 		},
 		iLevel : 0,
 		bExpandAfterConcatSupported : true,
-		//TODO: "CountryText", "Texts/Country", "RegionText", "Texts/Region"
-		aApplyWithSelect : ["Amount", "Country", "ID", "Region", "SalesNumber", "UI5__count",
-			"UI5max__SalesNumber"],
+		aApplyWithSelect : ["UI5__count", "UI5max__SalesNumber", "UI5min__SalesNumber"],
 		sApply : "filter(Name eq 'foo')/search(covfefe)/orderby(ID)"
-			+ "/concat(aggregate(SalesNumber with max as UI5max__SalesNumber,$count as UI5__count)"
+			+ "/concat(aggregate(SalesNumber with min as UI5min__SalesNumber"
+				+ ",SalesNumber with max as UI5max__SalesNumber,$count as UI5__count)"
 			+ ",skip(3)/top(42))",
 		// Note: this is used for download URL (_AC#getDownloadQueryOptions)
 		mFollowUpQueryOptions : {
@@ -465,10 +465,10 @@ sap.ui.define([
 			$skip : 3,
 			$top : 42
 		},
-		//TODO: "CountryText", "Texts/Country", "RegionText", "Texts/Region"
-		aFollowUpApplyWithSelect : ["Amount", "Country", "ID", "Region", "SalesNumber"],
+		aFollowUpApplyWithSelect : [],
 		mExpectedAlias2MeasureAndMethod : {
-			UI5max__SalesNumber : {measure : "SalesNumber", method : "max"}
+			UI5max__SalesNumber : {measure : "SalesNumber", method : "max"},
+			UI5min__SalesNumber : {measure : "SalesNumber", method : "min"}
 		}
 	}, {
 		oAggregation : {
@@ -1252,13 +1252,13 @@ sap.ui.define([
 			+ ",SiblingOrder=[]"
 			+ ",Levels=1)"
 			+ "/concat(aggregate($count as UI5__count),skip(42)/top(99)))",
-		aApplyWithSelect : ["Country", "Currency", "SalesAmount", "UI5__count"],
+		aApplyWithSelect : ["UI5__count"],
 		sFollowUpApply : "com.sap.vocabularies.Analytics.v1.MultiLevelExpand(LevelProperties=[{"
 			+ '"DimensionProperties":["Country"],"AdditionalProperties":[]}]'
 			+ ',Aggregation=["SalesAmount","Currency"]'
 			+ ",SiblingOrder=[]"
 			+ ",Levels=1)/skip(42)/top(99)",
-		aFollowUpApplyWithSelect : ["Country", "Currency", "SalesAmount"]
+		aFollowUpApplyWithSelect : []
 	}, { // MultiLevelExpand; if $count causes a concat in the first request, $select must not be
 		// used if expand after concat is not supported; follow-up requests don't contain any
 		// concat so $select can be used
@@ -1288,7 +1288,7 @@ sap.ui.define([
 			+ ',Aggregation=["SalesNumber"]'
 			+ ",SiblingOrder=[])"
 			+ "/skip(42)/top(99)",
-		aFollowUpApplyWithSelect : ["Country", "SalesNumber"]
+		aFollowUpApplyWithSelect : []
 	}, { // MultiLevelExpand; if a grand total causes a concat in the first request, $select must
 		// not be used if expand after concat is not supported; follow-up requests don't contain any
 		// concat so $select can be used
@@ -1318,7 +1318,7 @@ sap.ui.define([
 			+ ',Aggregation=["SalesNumber"]'
 			+ ",SiblingOrder=[])"
 			+ "/skip(42)/top(99)",
-		aFollowUpApplyWithSelect : ["Country", "SalesNumber"]
+		aFollowUpApplyWithSelect : []
 	}, { // MultiLevelExpand; if $$leaves causes a concat in the first request, $select must not be
 		// used if expand after concat is not supported; follow-up requests don't contain any concat
 		// so $select can be used
@@ -1349,7 +1349,7 @@ sap.ui.define([
 			+ ',Aggregation=["SalesNumber"]'
 			+ ",SiblingOrder=[])"
 			+ "/skip(42)/top(99)",
-		aFollowUpApplyWithSelect : ["Country", "SalesNumber"]
+		aFollowUpApplyWithSelect : []
 	}, {
 		oAggregation : {
 			$ExpandLevels : "ignored",
@@ -1393,7 +1393,7 @@ sap.ui.define([
 			group : {ID : {}}
 		},
 		bExpandAfterConcatSupported : true,
-		aApplyWithSelect : ["Amount", "ID"],
+		aApplyWithSelect : [],
 		mQueryOptions : {$apply : "old apply"},
 		sApply : ""
 	}, {
@@ -1405,8 +1405,7 @@ sap.ui.define([
 			group : {ID : {additionally : ["a", "b/c"]}}
 		},
 		bExpandAfterConcatSupported : true,
-		//TODO: "a", "b/c"
-		aApplyWithSelect : ["Currency", "ID", "SalesAmount"],
+		aApplyWithSelect : [],
 		sApply : "concat(aggregate(SalesAmount,Currency),identity)",
 		sFollowUpApply : ""
 	}, {
@@ -1422,7 +1421,7 @@ sap.ui.define([
 			$top : 42
 		},
 		bExpandAfterConcatSupported : true,
-		aApplyWithSelect : ["ID", "SalesNumber"],
+		aApplyWithSelect : [],
 		sApply : "concat(aggregate(SalesNumber),skip(3)/top(42))",
 		mFollowUpQueryOptions : {
 			$skip : 3,
@@ -1443,7 +1442,7 @@ sap.ui.define([
 		},
 		bExpandAfterConcatSupported : false,
 		sApply : "concat(aggregate(Amount),groupby((ID),aggregate(Amount))/skip(3)/top(42))",
-		aFollowUpApplyWithSelect : ["Amount", "ID"],
+		aFollowUpApplyWithSelect : [],
 		mFollowUpQueryOptions : {
 			$skip : 3,
 			$top : 42
@@ -1457,10 +1456,10 @@ sap.ui.define([
 			group : {ID : {}}
 		},
 		bExpandAfterConcatSupported : true,
-		aApplyWithSelect : ["Amount", "ID", "UI5min__Amount"],
+		aApplyWithSelect : ["UI5min__Amount"],
 		sApply : "concat(aggregate(Amount with min as UI5min__Amount),identity)",
 		sFollowUpApply : "",
-		aFollowUpApplyWithSelect : ["Amount", "ID"],
+		aFollowUpApplyWithSelect : [],
 		mExpectedAlias2MeasureAndMethod : {UI5min__Amount : {measure : "Amount", method : "min"}}
 	}, {
 		// unaggregated leaf: combined options
@@ -1479,7 +1478,7 @@ sap.ui.define([
 			$top : 42
 		},
 		bExpandAfterConcatSupported : true,
-		aApplyWithSelect : ["ID", "SalesNumber", "UI5__count"], //TODO: "Name"
+		aApplyWithSelect : ["UI5__count"],
 		sApply : "filter(Name eq 'foo')/search(covfefe)"
 			+ "/concat(aggregate(SalesNumber),orderby(ID)"
 			+ "/concat(aggregate($count as UI5__count),skip(3)/top(42)))",
@@ -1490,7 +1489,7 @@ sap.ui.define([
 			$skip : 3,
 			$top : 42
 		},
-		aFollowUpApplyWithSelect : ["ID", "SalesNumber"] //TODO: "Name"
+		aFollowUpApplyWithSelect : []
 	}, {
 		// unaggregated leaf: must not consider $leafLevelAggregated when defining an alias
 		oAggregation : {
@@ -1633,7 +1632,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("buildApply: never build $apply on leaf; iLevel > 1", function (assert) {
 		function deepEqual(mActual, mExpected) {
-			assert.deepEqual(mActual.$$applyWithSelect, ["Country", "ID", "SalesNumber"]);
+			assert.deepEqual(mActual.$$applyWithSelect, []);
 			delete mActual.$$applyWithSelect;
 			assert.deepEqual(mActual, mExpected);
 		}
@@ -4063,6 +4062,46 @@ sap.ui.define([
 		assert.strictEqual(JSON.stringify(mQueryOptions), sQueryOptionsJSON, "unchanged");
 	});
 });
+
+	//*********************************************************************************************
+	QUnit.test("getSelectPaths", function (assert) {
+		assert.deepEqual(
+			// code under test
+			_AggregationHelper.getSelectPaths({aggregate : {}, group : {}}),
+			[]);
+
+		const oAggregation = {
+			aggregate : {
+				Amount : {
+					unit : "Currency"
+				},
+				TaxAmount : {
+					unit : "Currency"
+				},
+				SalesNumber : {}
+			},
+			group : {
+				foo : {additionally : ["a", "b/c"]},
+				bar : {additionally : []},
+				baz : {},
+				qux : {additionally : ["x", "y", "z"]}
+			}
+		};
+
+		assert.deepEqual(
+			// code under test
+			_AggregationHelper.getSelectPaths(oAggregation),
+			["foo", "a", "b/c", "bar", "baz", "qux", "x", "y", "z",
+				// Note: _Helper.addToSelect ignores duplicates
+				"Amount", "Currency", "TaxAmount", "Currency", "SalesNumber"]);
+
+		oAggregation.aggregate.SalesNumberAlias = {name : "SalesNumber"};
+
+		assert.deepEqual(
+			// code under test
+			_AggregationHelper.getSelectPaths(oAggregation),
+			undefined, "a single alias invalidates all");
+	});
 
 	//*********************************************************************************************
 	QUnit.test("getPropertyMetadataForFilter", function (assert) {
