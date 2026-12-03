@@ -93,7 +93,18 @@ sap.ui.define([
 		properties : {
 
 			/**
-			 * Value of the path for file upload.
+			 * The names of the selected files shown in the control.
+			 *
+			 * This property reflects and sets the displayed selection name. It is bindable, so a
+			 * previously stored file name (for example, from a draft) can be bound to make the
+			 * control display it again. For a multiple or directory selection it holds the file names
+			 * as a space-separated list of double-quoted names.
+			 *
+			 * <b>Note:</b> Setting this property (programmatically or via binding) only affects what
+			 * is displayed; it does not arm a file for upload.	For security reasons a file input
+			 * cannot be populated programmatically, so the uploaded payload always comes from a real
+			 * user selection (the native <code>FileList</code>). A bound value therefore restores
+			 * the display only; calling {@link #upload} with such a value sends nothing.
 			 */
 			value : {type : "string", group : "Data", defaultValue : ''},
 
@@ -1396,6 +1407,12 @@ sap.ui.define([
 					this.oFileUpload.files = new DataTransfer().files;
 				}
 				this._selectedFileNames = [];
+			} else if (sValue) {
+				// Display-only sync: keep the Tokenizer in step with a value set
+				// programmatically or via binding (see the "value" property docs). In the
+				// user-driven flow, handlechange() overwrites this with the authoritative
+				// File names right after.
+				this._selectedFileNames = this._getFileNamesFromValue(sValue);
 			}
 			// only fire event when triggered by user interaction
 			if (bFireEvent) {
@@ -2180,6 +2197,38 @@ sap.ui.define([
 		}
 
 		return sFileString;
+	};
+
+	/**
+	 * Returns the file names contained in a <code>value</code> string.
+	 *
+	 * For a multiple or directory selection, the value is a sequence of space-separated,
+	 * double-quoted file names; for a single selection (or a plain value set via data
+	 * binding), the value is the file name itself.
+	 *
+	 * @param {string} [sValue] The <code>value</code> of the control.
+	 * @returns {string[]} The file names contained in the value.
+	 * @private
+	 */
+	FileUploader.prototype._getFileNamesFromValue = function (sValue) {
+		if (!sValue) {
+			return [];
+		}
+
+		// Only multiple/directory selection produces the space-separated, double-quoted form.
+		// A single selection keeps the file name verbatim (which may itself contain a quote),
+		// so it must not go through the quote parsing.
+		if (this.getMultiple() || this.getDirectory()) {
+			const aMatches = sValue.match(/"([^"]*)"/g);
+			if (aMatches) {
+				return aMatches.map(function (sMatch) {
+					return sMatch.slice(1, -1);
+				});
+			}
+		}
+
+		// Single selection or a plain value provided programmatically/via binding.
+		return [sValue];
 	};
 
 	/**

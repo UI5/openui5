@@ -13,8 +13,9 @@ sap.ui.define([
 	"sap/m/Label",
 	"sap/m/Text",
 	"sap/ui/Device",
+	"sap/ui/model/json/JSONModel",
 	"sap/ui/thirdparty/jquery"
-], function(Library, qutils, nextUIUpdate, FileUploader, unifiedLibrary, StaticArea, TooltipBase, InvisibleText, Button, Label, Text, Device, jQuery) {
+], function(Library, qutils, nextUIUpdate, FileUploader, unifiedLibrary, StaticArea, TooltipBase, InvisibleText, Button, Label, Text, Device, JSONModel, jQuery) {
 	"use strict";
 
 	// shortcut for sap.ui.unified.FileUploaderHttpRequestMethod
@@ -2277,4 +2278,181 @@ sap.ui.define([
 		oButton.destroy();
 		await nextUIUpdate();
 	});
+
+	QUnit.module("Value-driven display (programmatic / data binding)");
+
+	QUnit.test("setValue() with a single file name renders a token", async function (assert) {
+		// arrange
+		var oFileUploader = new FileUploader();
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		// act - simulate a value set programmatically (as a binding would)
+		oFileUploader.setValue("report.xdp");
+		await nextUIUpdate();
+
+		// assert
+		var oTokenizer = oFileUploader._getTokenizer();
+		var aTokens = oTokenizer.getTokens();
+		assert.strictEqual(aTokens.length, 1, "Tokenizer contains one token for the set value");
+		assert.strictEqual(aTokens[0].getText(), "report.xdp", "Token text matches the set value");
+		assert.ok(oFileUploader._hasTokenizer(), "Tokenizer is rendered for a programmatically set value");
+		assert.ok(oFileUploader.getDomRef().querySelector(".sapUiFupTokenizer"), "Tokenizer field is present in the DOM");
+
+		// cleanup
+		oFileUploader.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("Data binding of 'value' renders a token (regression: file name hidden after re-render)", async function (assert) {
+		// arrange
+		var oModel = new JSONModel({ fileName: "template.xdp" });
+		var oFileUploader = new FileUploader({ value: "{/fileName}" });
+		oFileUploader.setModel(oModel);
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		// assert - the bound file name is visible right after rendering
+		var oTokenizer = oFileUploader._getTokenizer();
+		assert.strictEqual(oFileUploader.getValue(), "template.xdp", "Value reflects the bound model property");
+		assert.strictEqual(oTokenizer.getTokens().length, 1, "Tokenizer contains one token from the bound value");
+		assert.strictEqual(oTokenizer.getTokens()[0].getText(), "template.xdp", "Token text matches the bound file name");
+
+		// act - simulate re-opening/re-rendering the control (e.g. navigating back to a draft)
+		oFileUploader.invalidate();
+		await nextUIUpdate();
+
+		// assert - the token is still shown after re-rendering
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens().length, 1, "Token is still shown after re-rendering");
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens()[0].getText(), "template.xdp", "Token text is preserved after re-rendering");
+
+		// cleanup
+		oFileUploader.destroy();
+		oModel.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("setValue() with multiple quoted file names renders multiple tokens", async function (assert) {
+		// arrange
+		var oFileUploader = new FileUploader({ multiple: true });
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		// act - the value for multiple selection is the space-separated, double-quoted form
+		oFileUploader.setValue('"a.xdp" "b.xdp" ');
+		await nextUIUpdate();
+
+		// assert
+		var aTokens = oFileUploader._getTokenizer().getTokens();
+		assert.strictEqual(aTokens.length, 2, "Tokenizer contains two tokens");
+		assert.strictEqual(aTokens[0].getText(), "a.xdp", "First token text matches the first file name");
+		assert.strictEqual(aTokens[1].getText(), "b.xdp", "Second token text matches the second file name");
+
+		// cleanup
+		oFileUploader.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("Programmatically set value does NOT arm a file for upload", async function (assert) {
+		// arrange
+		var oFileUploader = new FileUploader({ sendXHR: true, uploadUrl: "../../../../upload/" });
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		var oSendFilesSpy = this.spy(oFileUploader, "_sendFilesWithXHR");
+
+		// act - set a value as a binding would, then trigger an upload
+		oFileUploader.setValue("report.xdp");
+		await nextUIUpdate();
+
+		// assert - the native file input holds no file, even though a token is shown
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens().length, 1, "A token is displayed for the set value");
+		assert.strictEqual(oFileUploader.FUEl.files.length, 0, "The native file input holds no File object");
+
+		// act - an explicit upload must not send any real file
+		oFileUploader.upload();
+
+		// assert
+		assert.ok(oSendFilesSpy.calledOnce, "Upload path was invoked");
+		assert.strictEqual(oSendFilesSpy.args[0][0].length, 0, "No files are sent for a purely value-driven selection");
+
+		// cleanup
+		oSendFilesSpy.restore();
+		oFileUploader.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("setValue('') clears the value-driven tokens", async function (assert) {
+		// arrange
+		var oFileUploader = new FileUploader();
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		oFileUploader.setValue("report.xdp");
+		await nextUIUpdate();
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens().length, 1, "Token is shown before clearing");
+
+		// act
+		oFileUploader.setValue("");
+		await nextUIUpdate();
+
+		// assert
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens().length, 0, "Tokenizer is empty after the value is cleared");
+		assert.deepEqual(oFileUploader._selectedFileNames, [], "Selected file names are reset");
+
+		// cleanup
+		oFileUploader.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("User selection overrides a previously bound value (authoritative File names win)", async function (assert) {
+		// arrange - start with a value-driven token (as after re-opening a draft)
+		var oFileUploader = new FileUploader();
+		oFileUploader.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		oFileUploader.setValue("old.xdp");
+		await nextUIUpdate();
+		assert.strictEqual(oFileUploader._getTokenizer().getTokens()[0].getText(), "old.xdp", "Bound value is shown initially");
+
+		// act - the user now picks a real file; handlechange drives the authoritative selection
+		var oFile = createFakeFile({ name: "new.txt", type: "text/plain", size: 10 });
+		var oChangeEvent = { type: "change", target: { files: { "0": oFile, length: 1 } } };
+		// Note: the native file input's value cannot be set programmatically (browsers only
+		// allow the empty string), but handlechange collects the file names from the File
+		// objects in the event, so the selection is still driven authoritatively.
+		oFileUploader.handlechange(oChangeEvent);
+		await nextUIUpdate();
+
+		// assert - the token reflects the user selection, not the previously bound value
+		var aTokens = oFileUploader._getTokenizer().getTokens();
+		assert.strictEqual(aTokens.length, 1, "Exactly one token after user selection");
+		assert.strictEqual(aTokens[0].getText(), "new.txt", "Token reflects the user-selected file name");
+		assert.deepEqual(oFileUploader._selectedFileNames, ["new.txt"], "_selectedFileNames holds the authoritative File name");
+
+		// cleanup
+		oFileUploader.destroy();
+		await nextUIUpdate();
+	});
+
+	QUnit.test("_getFileNamesFromValue parses single and multiple value formats", function (assert) {
+		// arrange
+		var oSingle = new FileUploader(),
+			oMultiple = new FileUploader({ multiple: true });
+
+		// assert - single selection
+		assert.deepEqual(oSingle._getFileNamesFromValue(""), [], "Empty value yields no file names");
+		assert.deepEqual(oSingle._getFileNamesFromValue(undefined), [], "Undefined value yields no file names");
+		assert.deepEqual(oSingle._getFileNamesFromValue("single.xdp"), ["single.xdp"], "Plain value yields a single file name");
+		assert.deepEqual(oSingle._getFileNamesFromValue('odd"name.xdp'), ['odd"name.xdp'], "A single file name containing a quote is kept verbatim");
+
+		// assert - multiple selection parses the quoted form
+		assert.deepEqual(oMultiple._getFileNamesFromValue('"a.xdp" "b.xdp" '), ["a.xdp", "b.xdp"], "Quoted value yields multiple file names");
+		assert.deepEqual(oMultiple._getFileNamesFromValue("plain.xdp"), ["plain.xdp"], "A plain value without quotes falls back to a single file name");
+
+		// cleanup
+		oSingle.destroy();
+		oMultiple.destroy();
+	});
+
 });
