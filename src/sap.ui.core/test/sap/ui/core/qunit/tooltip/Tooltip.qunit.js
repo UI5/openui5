@@ -91,10 +91,16 @@ sap.ui.define([
 
 	QUnit.test("defaults", function(assert) {
 		assert.strictEqual(this.oTooltip.getText(), "", "text");
-		assert.strictEqual(this.oTooltip.getPlacement(), PopoverPlacement.Top, "placement");
+		assert.strictEqual(this.oTooltip.getPlacement(), PopoverPlacement.Bottom, "placement");
 		assert.strictEqual(this.oTooltip.getDelay(), 500, "delay");
 		assert.strictEqual(this.oTooltip.getHorizontalAlign(), PopoverHorizontalAlign.Center, "horizontalAlign");
 		assert.strictEqual(this.oTooltip.getVerticalAlign(), PopoverVerticalAlign.Center, "verticalAlign");
+	});
+
+	QUnit.test("placement defaults to Bottom", function(assert) {
+		const oTooltip = new Tooltip();
+		assert.strictEqual(oTooltip.getPlacement(), "Bottom", "default placement is Bottom");
+		oTooltip.destroy();
 	});
 
 	QUnit.test("_resolvePlacementAndAlign forwards the placement, MoreSpace flip mode and alignments", function(assert) {

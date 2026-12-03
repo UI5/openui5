@@ -16,6 +16,9 @@ sap.ui.define([
 	// shortcut for sap.ui.core.popover.PopoverHorizontalAlign
 	const PopoverHorizontalAlign = coreLibrary.popover.PopoverHorizontalAlign;
 
+	// shortcut for sap.ui.core.popover.PopoverPlacement
+	const PopoverPlacement = coreLibrary.popover.PopoverPlacement;
+
 	// TooltipManager's open-tooltip registry is module-global; reset it per test.
 	QUnit.testDone(function() {
 		TooltipManager._getRegistry().clear();
@@ -241,6 +244,39 @@ sap.ui.define([
 			const oTooltip = oOpenByStub.thisValues[0];
 			assert.strictEqual(oTooltip.getHorizontalAlign(), "Center",
 				"inner Tooltip defaults to Center alignment when horizontalAlign is omitted");
+		} finally {
+			oOpenByStub.restore();
+			oEnablement.destroy();
+		}
+	});
+
+	QUnit.test("placement config is forwarded to the inner Tooltip", function(assert) {
+		const oEnablement = new TooltipEnablement(this.oHost, {
+			textProvider: () => "hi",
+			placement: PopoverPlacement.Top
+		});
+		const oOpenByStub = sinon.stub(Tooltip.prototype, "openBy");
+		try {
+			oEnablement.open();
+			assert.ok(oOpenByStub.called, "openBy was called");
+			const oTooltip = oOpenByStub.thisValues[0];
+			assert.strictEqual(oTooltip.getPlacement(), "Top", "inner Tooltip was created with Top placement");
+		} finally {
+			oOpenByStub.restore();
+			oEnablement.destroy();
+		}
+	});
+
+	QUnit.test("placement defaults to Bottom when not provided", function(assert) {
+		const oEnablement = new TooltipEnablement(this.oHost, {
+			textProvider: () => "hi"
+		});
+		const oOpenByStub = sinon.stub(Tooltip.prototype, "openBy");
+		try {
+			oEnablement.open();
+			assert.ok(oOpenByStub.called, "openBy was called");
+			const oTooltip = oOpenByStub.thisValues[0];
+			assert.strictEqual(oTooltip.getPlacement(), "Bottom", "inner Tooltip defaults to Bottom placement when placement is omitted");
 		} finally {
 			oOpenByStub.restore();
 			oEnablement.destroy();

@@ -87,7 +87,7 @@ sap.ui.require([
 	const oFirstButton = new FakeButton("defaultBtn", { text: "Default", tooltipText: "Default tooltip" });
 	const oDefaultPanel = panel("Text and default placement", [
 		row([
-			label("Default (Top):"),
+			label("Default (Bottom):"),
 			oFirstButton,
 			new FakeButton({ text: "Short text", tooltipText: "Short" }),
 			new FakeButton({ text: "Long text", tooltipText: LONG_TOOLTIP }),
