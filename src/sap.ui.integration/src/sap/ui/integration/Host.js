@@ -23,7 +23,7 @@ sap.ui.define([
 		 * @class
 		 * Provides application-level functions and services to an integration card.
 		 *
-		 * Examples may include, but are not limited to options like: share a card, remove a card.
+		 * Like resolving destinations and adding host level actions.
 		 *
 		 * @extends sap.ui.core.Element
 		 *
