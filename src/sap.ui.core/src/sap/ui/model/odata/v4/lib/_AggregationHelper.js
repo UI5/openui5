@@ -591,7 +591,9 @@ sap.ui.define([
 		},
 
 		/**
-		 * Checks that the NodeProperty ("the hierarchy node value") has not changed (if available).
+		 * Checks that the NodeProperty ("the hierarchy node value") has not changed (if available)
+		 * and adds the old value of the NodeProperty to the new node object if it was missing
+		 * there.
 		 *
 		 * @param {object} oOld
 		 *   The old node object
@@ -613,6 +615,9 @@ sap.ui.define([
 				throw new Error("Unexpected structural change: " + sNodeProperty
 					+ " from " + JSON.stringify(vOldNodeID)
 					+ " to " + JSON.stringify(vNewNodeID));
+			}
+			if (vNewNodeID === undefined && vOldNodeID !== undefined) { // keep NodeProperty
+				_Helper.inheritPathValue(sNodeProperty.split("/"), oOld, oNew, true);
 			}
 		},
 
