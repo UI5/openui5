@@ -403,6 +403,16 @@ sap.ui.define([
 		oControl.setDisplayValue(sDisplayValue);
 		oInfo = oControl.getAccessibilityInfo();
 		assert.strictEqual(oInfo.description, sDisplayValue, "Description should equal the displayValue when set");
+		oControl.setEnabled(true);
+		oControl.setState(ValueState.Success);
+		oInfo = oControl.getAccessibilityInfo();
+		assert.strictEqual(oInfo.description, sDisplayValue + " " + oControl._getStateText(),
+			"Description should include the value-state text, matching aria-valuetext");
+		oControl.setDisplayValue(null);
+		oInfo = oControl.getAccessibilityInfo();
+		assert.strictEqual(oInfo.description,
+			Library.getResourceBundleFor("sap.m").getText("ACC_CTR_STATE_PROGRESS", [10]) + " " + oControl._getStateText(),
+			"Description should append the state text to the percent value when no displayValue is set");
 		oControl.destroy();
 	});
 
