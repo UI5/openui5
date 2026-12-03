@@ -65,17 +65,36 @@ sap.ui.define([
 
 			var bActivateEnabled = oModel.getProperty("/displayedVersion") !== oModel.getProperty("/activeVersion");
 			oModel.setProperty("/activateEnabled", bActivateEnabled);
+			oModel.updatePublishVersionEnabled();
+		};
+
+		// Keeps /publishVersionEnabled in sync with the current model state so the toolbar can bind against
+		// it directly. Publishing is only enabled while the latest activated version is displayed and there
+		// is something left to publish, so this must run whenever the displayed/active version, the versions'
+		// published state or the unpublished content flag change.
+		oModel.updatePublishVersionEnabled = () => {
+			oModel.setProperty("/publishVersionEnabled", isPublishVersionEnabled(
+				oModel.getProperty("/versions"),
+				oModel.getProperty("/displayedVersion"),
+				oModel.getProperty("/activeVersion"),
+				oModel.getProperty("/hasUnpublishedContent")
+			));
 		};
 		return oModel;
 	}
 
-	function _isPublishVersionEnabled(aVersions, sDisplayedVersion) {
-		if (sDisplayedVersion !== Version.Number.Original && sDisplayedVersion !== Version.Number.Draft) {
-			return aVersions.some(function(oVersion) {
-				return oVersion.version === sDisplayedVersion && oVersion.isPublished === false;
-			});
+	function isPublishVersionEnabled(aVersions, sDisplayedVersion, sActiveVersion, bHasUnpublishedContent) {
+		// Publishing runs from the latest activated version and publishes all non-published versions onwards,
+		// so it is only enabled while that version is displayed and something is left to publish: an activated
+		// (non-draft) version that is not yet published, or other unpublished content, such as version metadata
+		// changes (title/comment/hiding) or Key User App Variants.
+		if (sDisplayedVersion !== sActiveVersion || sActiveVersion === Version.Number.Original) {
+			return false;
 		}
-		return false;
+		const bHasUnpublishedVersion = aVersions.some((oVersion) => {
+			return oVersion.version !== Version.Number.Draft && oVersion.isPublished === false;
+		});
+		return bHasUnpublishedVersion || !!bHasUnpublishedContent;
 	}
 
 	function _isVersionFromOtherSystem(oVersion) {
@@ -103,6 +122,7 @@ sap.ui.define([
 		var aVersions = mPropertyBag.versions;
 		var oVersionsModel = mPropertyBag.versionsModel;
 		var bBackendDraft = _doesDraftExistInVersions(aVersions);
+		var bHasUnpublishedContent = !!mPropertyBag.hasUnpublishedContent;
 		var aDraftFilenames = [];
 
 		if (aVersions.length > 0) {
@@ -127,7 +147,10 @@ sap.ui.define([
 		});
 
 		if (oVersionsModel) {
-			oVersionsModel.setProperty("/publishVersionEnabled", _isPublishVersionEnabled(aVersions, sPersistedBasisForDisplayedVersion));
+			oVersionsModel.setProperty("/publishVersionEnabled", isPublishVersionEnabled(
+				aVersions, sPersistedBasisForDisplayedVersion, sActiveVersion, bHasUnpublishedContent
+			));
+			oVersionsModel.setProperty("/hasUnpublishedContent", bHasUnpublishedContent);
 			oVersionsModel.setProperty("/versioningEnabled", mPropertyBag.versioningEnabled);
 			oVersionsModel.setProperty("/versions", aVersions);
 			oVersionsModel.setProperty("/backendDraft", bBackendDraft);
@@ -142,8 +165,12 @@ sap.ui.define([
 		} else {
 			// when a standalone app switch the version it always trigger a hard reload there the session version is needed
 			var oFlexInfoSession = FlexInfoSession.getByReference(mPropertyBag.reference);
+			var sInitialDisplayedVersion = oFlexInfoSession.version || sPersistedBasisForDisplayedVersion;
 			return new JSONModel({
-				publishVersionEnabled: _isPublishVersionEnabled(aVersions, oFlexInfoSession.version || sPersistedBasisForDisplayedVersion),
+				publishVersionEnabled: isPublishVersionEnabled(
+					aVersions, sInitialDisplayedVersion, sActiveVersion, bHasUnpublishedContent
+				),
+				hasUnpublishedContent: bHasUnpublishedContent,
 				versioningEnabled: mPropertyBag.versioningEnabled,
 				versions: aVersions,
 				backendDraft: bBackendDraft,
@@ -151,8 +178,8 @@ sap.ui.define([
 				draftAvailable: bBackendDraft,
 				activateEnabled: bBackendDraft,
 				activeVersion: sActiveVersion,
-				persistedVersion: oFlexInfoSession.version || sPersistedBasisForDisplayedVersion,
-				displayedVersion: oFlexInfoSession.version || sPersistedBasisForDisplayedVersion,
+				persistedVersion: sInitialDisplayedVersion,
+				displayedVersion: sInitialDisplayedVersion,
 				draftFilenames: aDraftFilenames
 			});
 		}
@@ -166,6 +193,19 @@ sap.ui.define([
 		});
 	}
 
+	// The versions connector response is either a bare array (local connectors, legacy format and test
+	// stubs) or an object carrying the versions list plus additional information delivered with the same
+	// request, such as hasUnpublishedContent. Normalize both shapes to a consistent object.
+	function normalizeVersionsResponse(vResponse) {
+		if (Array.isArray(vResponse)) {
+			return { versions: vResponse, hasUnpublishedContent: false };
+		}
+		return {
+			versions: vResponse.versions || [],
+			hasUnpublishedContent: !!vResponse.hasUnpublishedContent
+		};
+	}
+
 	function _updateVersionModelWhenDiscardOrActivate(oModel, iNewVersion) {
 		oModel.setProperty("/backendDraft", false);
 		oModel.setProperty("/dirtyChanges", false);
@@ -173,6 +213,7 @@ sap.ui.define([
 		oModel.setProperty("/activateEnabled", false);
 		oModel.setProperty("/displayedVersion", iNewVersion);
 		oModel.setProperty("/persistedVersion", iNewVersion);
+		oModel.updatePublishVersionEnabled();
 		oModel.updateBindings(true);
 	}
 
@@ -207,9 +248,11 @@ sap.ui.define([
 		}
 		var aVersionsPromise = bVersionsEnabled ? Storage.versions.load(mPropertyBag) : Promise.resolve([]);
 		return aVersionsPromise
-		.then(function(aVersions) {
+		.then(function(vVersionsResponse) {
+			const oNormalizedResponse = normalizeVersionsResponse(vVersionsResponse);
 			mPropertyBag.versioningEnabled = bVersionsEnabled;
-			mPropertyBag.versions = aVersions;
+			mPropertyBag.versions = oNormalizedResponse.versions;
+			mPropertyBag.hasUnpublishedContent = oNormalizedResponse.hasUnpublishedContent;
 			return createModel(mPropertyBag);
 		})
 		.then(function(oModel) {
@@ -286,10 +329,12 @@ sap.ui.define([
 		if (Versions.hasVersionsModel(mPropertyBag) && Versions.getVersionsModel(mPropertyBag).getProperty("/versioningEnabled")) {
 			mPropertyBag.limit = BACKEND_REQUEST_LIMIT;
 			return Storage.versions.load(mPropertyBag)
-			.then(function(aVersions) {
+			.then(function(vVersionsResponse) {
+				var oNormalizedResponse = normalizeVersionsResponse(vVersionsResponse);
 				var oVersionsModel = Versions.getVersionsModel(mPropertyBag);
 				mPropertyBag.versioningEnabled = oVersionsModel.getProperty("/versioningEnabled");
-				mPropertyBag.versions = aVersions;
+				mPropertyBag.versions = oNormalizedResponse.versions;
+				mPropertyBag.hasUnpublishedContent = oNormalizedResponse.hasUnpublishedContent;
 				mPropertyBag.versionsModel = oVersionsModel;
 				return _prepareVersionsModel(mPropertyBag);
 			});
@@ -363,8 +408,8 @@ sap.ui.define([
 			}
 			aVersions.splice(0, 0, oVersion);
 			oModel.setProperty("/activeVersion", oVersion.version);
-			oModel.setProperty("/publishVersionEnabled", true);
 			oModel.setProperty("/draftFilenames", []);
+			// _updateVersionModelWhenDiscardOrActivate recomputes /publishVersionEnabled for the now active version
 			_updateVersionModelWhenDiscardOrActivate(oModel, oVersion.version);
 		});
 	};
@@ -418,20 +463,15 @@ sap.ui.define([
 		});
 		return Storage.versions.publish(mPropertyBag)
 		.then(function() {
-			oModel.setProperty("/publishVersionEnabled", false);
-			var aVersions = oModel.getProperty("/versions");
-			var bIsPublishedOrOlderVersion = false;
-			aVersions.forEach(function(oVersion) {
-				if (oVersion.isPublished) {
-					return;
-				}
-				if (oVersion.version === mPropertyBag.version) {
-					bIsPublishedOrOlderVersion = true;
-				}
-				if (bIsPublishedOrOlderVersion && !oVersion.isPublished) {
+			oModel.setProperty("/hasUnpublishedContent", false);
+			// Publishing always runs from the latest activated version and publishes all non-published
+			// versions onwards, so every activated version is now published. A draft stays unpublished.
+			oModel.getProperty("/versions").forEach(function(oVersion) {
+				if (oVersion.version !== Version.Number.Draft) {
 					oVersion.isPublished = true;
 				}
 			});
+			oModel.updatePublishVersionEnabled();
 			oModel.updateBindings(true);
 		});
 	};
@@ -465,6 +505,8 @@ sap.ui.define([
 				});
 			}
 		});
+		oModel.setProperty("/hasUnpublishedContent", true);
+		oModel.updatePublishVersionEnabled();
 		oModel.updateBindings(true);
 	};
 

@@ -1735,11 +1735,14 @@ sap.ui.define([
 			};
 			var oStubSendRequest = sandbox.stub(WriteUtils, "sendRequest").resolves({ response: aReturnedVersions });
 			return WriteLrepConnector.versions.load(mPropertyBag).then(function(oResponse) {
-				assert.deepEqual(oResponse, [{
-					version: Version.Number.Draft
-				}, {
-					version: "versionGUID"
-				}], "the versions list is returned correctly");
+				assert.deepEqual(oResponse, {
+					versions: [{
+						version: Version.Number.Draft
+					}, {
+						version: "versionGUID"
+					}],
+					hasUnpublishedContent: false
+				}, "the versions list is returned correctly with the unpublished-content flag defaulting to false");
 				assert.equal(oStubSendRequest.getCall(0).args[0], "/sap/bc/lrep/flex/versions/com.sap.test.app?sap-language=EN&limit=10", "the request has the correct url");
 				assert.equal(oStubSendRequest.getCall(0).args[1], "GET", "the method is correct");
 				assert.deepEqual(oStubSendRequest.getCall(0).args[2], mExpectedPropertyBag, "the propertyBag is passed correct");

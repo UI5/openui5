@@ -1250,8 +1250,8 @@ sap.ui.define([
 			sandbox.restore();
 		}
 	}, function() {
-		QUnit.test("and a list of versions is returned", function(assert) {
-			var mPropertyBag = {
+		QUnit.test("and a list of versions is returned", async function(assert) {
+			const mPropertyBag = {
 				reference: "reference",
 				layer: Layer.CUSTOMER
 			};
@@ -1260,11 +1260,12 @@ sap.ui.define([
 				{ connector: "KeyUserConnector", layers: [Layer.CUSTOMER], url: "/flexKeyUser" }
 			]);
 
-			var aReturnedVersions = [];
-			sandbox.stub(InitialUtils, "sendRequest").resolves({ response: { versions: aReturnedVersions } });
+			sandbox.stub(InitialUtils, "sendRequest").resolves({ response: { versions: [] } });
 
-			return Storage.versions.load(mPropertyBag).then(function(aVersions) {
-				assert.deepEqual(aVersions, aReturnedVersions);
+			const oResult = await Storage.versions.load(mPropertyBag);
+			assert.deepEqual(oResult, {
+				hasUnpublishedContent: false,
+				versions: []
 			});
 		});
 

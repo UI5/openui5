@@ -114,9 +114,12 @@ sap.ui.define([
 			mParameters.limit = mPropertyBag.limit;
 			var sVersionsUrl = InitialUtils.getUrl(this.ROUTES.VERSIONS.GET, mPropertyBag, mParameters);
 			return InitialUtils.sendRequest(sVersionsUrl, "GET", mPropertyBag).then(function(oResult) {
-				return oResult.response.versions.map(function(oVersion) {
-					return renameVersionNumberProperty(oVersion);
-				});
+				return {
+					versions: oResult.response.versions.map(function(oVersion) {
+						return renameVersionNumberProperty(oVersion);
+					}),
+					hasUnpublishedContent: !!oResult.response.hasUnpublishedContent
+				};
 			});
 		},
 		activate(mPropertyBag) {

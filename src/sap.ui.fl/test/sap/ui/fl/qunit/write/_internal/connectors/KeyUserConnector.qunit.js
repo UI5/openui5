@@ -409,14 +409,39 @@ sap.ui.define([
 			const oStubSendRequest = sandbox.stub(InitialUtils, "sendRequest").resolves({ response: { versions: aReturnedVersions } });
 			return Storage.versions.load(mPropertyBag)
 			.then(function(oResponse) {
-				assert.deepEqual(oResponse, [{
-					version: Version.Number.Draft
-				}, {
-					version: "1"
-				}], "the versions list is returned correctly");
+				assert.deepEqual(oResponse, {
+					versions: [{
+						version: Version.Number.Draft
+					}, {
+						version: "1"
+					}],
+					hasUnpublishedContent: false
+				}, "the versions list is returned correctly with the unpublished-content flag defaulting to false");
 				assert.equal(oStubSendRequest.getCall(0).args[0], "/flexKeyuser/flex/keyuser/v2/versions/com.sap.test.app?sap-language=en&limit=10", "the request has the correct url");
 				assert.equal(oStubSendRequest.getCall(0).args[1], "GET", "the method is correct");
 				assert.deepEqual(oStubSendRequest.getCall(0).args[2], mExpectedPropertyBag, "the propertyBag is passed correct");
+			});
+		});
+
+		QUnit.test("get Versions with unpublished content", function(assert) {
+			const mPropertyBag = {
+				url: "/flexKeyuser",
+				reference: "com.sap.test.app",
+				limit: 10,
+				layer: Layer.CUSTOMER
+			};
+			const aReturnedVersions = [{
+				versionNumber: 1
+			}];
+			sandbox.stub(InitialUtils, "sendRequest").resolves({ response: { versions: aReturnedVersions, hasUnpublishedContent: true } });
+			return Storage.versions.load(mPropertyBag)
+			.then(function(oResponse) {
+				assert.deepEqual(oResponse, {
+					versions: [{
+						version: "1"
+					}],
+					hasUnpublishedContent: true
+				}, "then the hasUnpublishedContent flag from the backend response is surfaced");
 			});
 		});
 	});

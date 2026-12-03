@@ -9,7 +9,6 @@ sap.ui.define([
 	"sap/ui/fl/initial/api/Version",
 	"sap/ui/fl/write/_internal/Versions",
 	"sap/ui/fl/write/api/ContextBasedAdaptationsAPI",
-	"sap/ui/fl/write/api/FeaturesAPI",
 	"sap/ui/fl/Utils",
 	"sap/ui/fl/write/_internal/init"
 ], function(
@@ -19,7 +18,6 @@ sap.ui.define([
 	Version,
 	Versions,
 	ContextBasedAdaptationsAPI,
-	FeaturesAPI,
 	Utils
 ) {
 	"use strict";
@@ -214,18 +212,7 @@ sap.ui.define([
 		if (oModel) {
 			oModel.setProperty("/displayedVersion", sVersion);
 			oModel.setProperty("/persistedVersion", sVersion);
-			const bIsPublishAvailable = await FeaturesAPI.isPublishAvailable();
-			if (sVersion !== Version.Number.Draft && bIsPublishAvailable) {
-				const aVersions = oModel.getProperty("/versions");
-				if (aVersions.length) {
-					const oVersion = aVersions.find(function(oVersion) {
-						return oVersion.version === sVersion;
-					});
-					if (oVersion) {
-						oModel.setProperty("/publishVersionEnabled", !oVersion.isPublished);
-					}
-				}
-			}
+			oModel.updatePublishVersionEnabled();
 		}
 
 		const sDisplayedAdaptationId = await incorporateAdaptationIdInSwitch(mPropertyBag);

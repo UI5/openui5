@@ -351,7 +351,7 @@ sap.ui.define([
 				assert.equal(oData.activateEnabled, true, "as well as activateEnabled true");
 				assert.equal(oData.displayedVersion, "1", "the displayedVersion set 1");
 				assert.equal(oData.activeVersion, sActiveVersion, "and the activeVersion set to 2");
-				assert.equal(oData.publishVersionEnabled, false, "and the publish button is not enabled due to current display already published version");
+				assert.equal(oData.publishVersionEnabled, false, "publish is disabled because the displayed version is not the latest activated version");
 			});
 		});
 
@@ -398,11 +398,51 @@ sap.ui.define([
 				assert.deepEqual(aVersions[2].type, Version.Type.Inactive, "the third version is the 'inactive' one");
 				assert.equal(oResponse.getProperty("/displayedVersion"), Version.Number.Draft, ", a displayedVersion property set to the draft version");
 				assert.equal(oResponse.getProperty("/activeVersion"), sActiveVersion, "and the active version was determined correct");
-				assert.equal(oResponse.getProperty("/publishVersionEnabled"), false, "and the publish button is not enabled due to current display Draft");
+				assert.equal(oResponse.getProperty("/publishVersionEnabled"), false, "publish is disabled because a draft is displayed, not the latest activated version");
 				var aDraftFilenames = oResponse.getProperty("/draftFilenames");
 				assert.equal(aDraftFilenames.length, 2, "draft filenames containt 2 entries");
 				assert.equal(aDraftFilenames[0], "filename1", "first draft filename with 'filename1'");
 				assert.equal(aDraftFilenames[1], "filename2", "sec draft filename with 'filename2'");
+			});
+		});
+
+		QUnit.test("and a connector returns only published versions but other unpublished content", function(assert) {
+			var mPropertyBag = {
+				layer: Layer.CUSTOMER,
+				reference: this.sReference
+			};
+			var aReturnedVersions = [
+				{ activatedBy: "qunit", activatedAt: "a while ago", version: "2", isPublished: true },
+				{ activatedBy: "qunit", activatedAt: "a long while ago", version: "1", isPublished: true }
+			];
+			sandbox.stub(KeyUserConnector.versions, "load").resolves({
+				versions: aReturnedVersions,
+				hasUnpublishedContent: true
+			});
+
+			return Versions.initialize(mPropertyBag).then(function(oResponse) {
+				assert.equal(oResponse.getProperty("/hasUnpublishedContent"), true, "then the unpublished-content flag is stored");
+				assert.equal(oResponse.getProperty("/publishVersionEnabled"), true, "and publish is enabled although all versions are published");
+			});
+		});
+
+		QUnit.test("and a connector returns only published versions and no other unpublished content", function(assert) {
+			var mPropertyBag = {
+				layer: Layer.CUSTOMER,
+				reference: this.sReference
+			};
+			var aReturnedVersions = [
+				{ activatedBy: "qunit", activatedAt: "a while ago", version: "2", isPublished: true },
+				{ activatedBy: "qunit", activatedAt: "a long while ago", version: "1", isPublished: true }
+			];
+			sandbox.stub(KeyUserConnector.versions, "load").resolves({
+				versions: aReturnedVersions,
+				hasUnpublishedContent: false
+			});
+
+			return Versions.initialize(mPropertyBag).then(function(oResponse) {
+				assert.equal(oResponse.getProperty("/hasUnpublishedContent"), false, "then the unpublished-content flag is false");
+				assert.equal(oResponse.getProperty("/publishVersionEnabled"), false, "and publish is disabled because there is nothing to publish");
 			});
 		});
 	});
@@ -981,14 +1021,14 @@ sap.ui.define([
 			sandbox.restore();
 		}
 	}, function() {
-		QUnit.test("to publish a version", function(assert) {
+		QUnit.test("to publish a version publishes all non-published versions onwards", function(assert) {
 			// set displayedVersion to 2
 			FlexInfoSession.setByReference({ version: "2" }, this.sReference);
 			var mPropertyBag = {
 				layer: Layer.CUSTOMER,
 				reference: this.sReference,
 				appComponent: this.oAppComponent,
-				version: "3"
+				version: "4"
 			};
 
 			var oFirstVersion = {
@@ -1037,10 +1077,12 @@ sap.ui.define([
 			.then(Versions.getVersionsModel.bind(Versions, mPropertyBag))
 			.then(function(oResponse) {
 				var aVersions = oResponse.getProperty("/versions");
-				assert.equal(aVersions[0].isPublished, false, "the 4. version model is not updated");
-				assert.equal(aVersions[1].isPublished, true, "the 3. version model is updated correctly");
-				assert.equal(aVersions[2].isPublished, true, "the 2. version model is updated correctly");
-				assert.equal(oResponse.getProperty("/publishVersionEnabled"), false, "after publish successfully, the button is disable");
+				assert.equal(aVersions[0].isPublished, true, "the 4. version is now published");
+				assert.equal(aVersions[1].isPublished, true, "the 3. version is now published");
+				assert.equal(aVersions[2].isPublished, true, "the 2. version is now published");
+				assert.equal(aVersions[3].isPublished, true, "the 1. version stays published");
+				assert.equal(oResponse.getProperty("/publishVersionEnabled"), false, "after publish successfully, the button is disabled");
+				assert.equal(oResponse.getProperty("/hasUnpublishedContent"), false, "and the unpublished-content flag is cleared");
 				assert.ok(this.oUpdateBindingsSpy.calledWith(true), "then the bindings are force-updated so the UI reflects the published state");
 			}.bind(this));
 		});
@@ -1504,8 +1546,11 @@ sap.ui.define([
 					{ version: Version.Number.Draft, title: "", comment: "", isHidden: false },
 					{ version: "2", title: "Second", comment: "", isHidden: false },
 					{ version: "1", title: "First", comment: "old comment", isHidden: false }
-				]
+				],
+				hasUnpublishedContent: false
 			});
+			this.oVersionsModel.updatePublishVersionEnabled = function() {};
+			this.oUpdatePublishVersionEnabledSpy = sandbox.spy(this.oVersionsModel, "updatePublishVersionEnabled");
 			sandbox.stub(Versions, "getVersionsModel").returns(this.oVersionsModel);
 		},
 		afterEach() {
@@ -1527,6 +1572,12 @@ sap.ui.define([
 				assert.strictEqual(aVersions[1].comment, "New comment", "the comment was updated in the model");
 				assert.strictEqual(aVersions[1].isHidden, true, "the hiding was updated in the model");
 				assert.strictEqual(aVersions[2].title, "First", "a non-targeted version stays untouched");
+				assert.strictEqual(
+					this.oVersionsModel.getProperty("/hasUnpublishedContent"),
+					true,
+					"hasUnpublishedContent is set to true so the publish button reflects pending metadata"
+				);
+				assert.ok(this.oUpdatePublishVersionEnabledSpy.calledOnce, "updatePublishVersionEnabled was called to re-evaluate the publish button state");
 			}.bind(this));
 		});
 
