@@ -195,7 +195,7 @@ sap.ui.define([
 					/**
 					 * Fired when a message from channels like navigator.serviceWorker is received.
 					 * @ui5-restricted sap.ui.integration
-					 * @since 1.91
+					 * @since 1.155
 					 */
 					message: {
 						parameters: {
