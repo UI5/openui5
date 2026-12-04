@@ -75,6 +75,11 @@ sap.ui.define([
 					 * Key of the selected item.
 					 *
 					 * <b>Note: </b> If duplicate keys exist, the first item matching the key is used.
+					 *
+					 * <b>Note: </b> No item is selected by default; a key with no matching item yet is kept and
+					 * applied once such an item is added. The selection can equally be set via the
+					 * <code>selectedItem</code> association or the <code>selectedItemId</code> property; all three
+					 * are kept in sync, so setting one updates the others.
 					 */
 					selectedKey: {
 						type: "string",
@@ -94,6 +99,9 @@ sap.ui.define([
 					/**
 					 * Indicates whether the text values of the <code>additionalText</code> property of a
 					 * {@link sap.ui.core.ListItem} are shown.
+					 *
+					 * <b>Note:</b> Plain <code>sap.ui.core.Item</code> entries have no <code>additionalText</code>,
+					 * so the column stays empty unless the items are {@link sap.ui.core.ListItem}.
 					 * @since 1.32.3
 					 */
 					showSecondaryValues: {
@@ -156,6 +164,12 @@ sap.ui.define([
 
 					/**
 					 * Defines the items contained within this control.
+					 *
+					 * <b>Note:</b>
+					 * <ul>
+					 * <li>Use {@link sap.ui.core.ListItem} for items that need a secondary text or an icon.</li>
+					 * <li>Use {@link sap.ui.core.SeparatorItem} for a separator or, when a text is set on it, a group header.</li>
+					 * </ul>
 					 */
 					items: {
 						type: "sap.ui.core.Item",
