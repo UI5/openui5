@@ -129,6 +129,14 @@ html[data-sap-ui-animation-mode='none'] .sapTntSideNavigation {
 	width: var(--sapTntSideNavigation_ExpandedWidth);
 }
 
+/* On narrow (S) layout the panel is full width, not the fixed expanded width, so
+   lock the inner regions to 100% to keep the list and its scrollbar at the panel
+   edge during the animation instead of snapping in from the 15rem position. */
+.sapTntToolPage-LayoutS .sapTntSideNavigationAnimating .sapTntSideNavigationFlexible,
+.sapTntToolPage-LayoutS .sapTntSideNavigationAnimating .sapTntSideNavigationFixed {
+	width: 100%;
+}
+
 /* Compact size */
 .sapUiSizeCompact {
 
