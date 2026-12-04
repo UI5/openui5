@@ -425,7 +425,15 @@ sap.ui.define([
 	ProgressIndicator.prototype.getAccessibilityInfo = function() {
 		var oBundle = Library.getResourceBundleFor("sap.m"),
 			sDisplayValue = this.getDisplayValue(),
-			sDescription = sDisplayValue ? sDisplayValue : oBundle.getText("ACC_CTR_STATE_PROGRESS", [this.getPercentValue()]);
+			sDescription = sDisplayValue ? sDisplayValue : oBundle.getText("ACC_CTR_STATE_PROGRESS", [this.getPercentValue()]),
+			sStateText = this._getStateText();
+
+		// Append the value-state text so the description matches the rendered aria-valuetext
+		// (see _getAriaValueText). Controls that build announcements from getAccessibilityInfo
+		// (e.g. sap.m.Table rows) would otherwise drop the state.
+		if (sStateText) {
+			sDescription += " " + sStateText;
+		}
 
 		return {
 			role: "progressbar",
