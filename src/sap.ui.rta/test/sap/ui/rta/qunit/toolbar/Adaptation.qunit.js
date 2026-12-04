@@ -150,10 +150,12 @@ sap.ui.define([
 		});
 
 		QUnit.test("when versioning is available and changes need a hard reload", async function(assert) {
-			assert.expect(5);
+			assert.expect(8);
 			this.oToolbarControlsModel.setProperty("/changesNeedHardReload", true);
 			this.oVersionsModel = new JSONModel({
-				versioningEnabled: true
+				versioningEnabled: true,
+				activateEnabled: true,
+				publishVersionEnabled: true
 			});
 
 			this.oToolbar = new Adaptation({
@@ -167,6 +169,9 @@ sap.ui.define([
 			assert.strictEqual(this.oToolbar.getControl("versionButton").getVisible(), false, "then the version button is not visible");
 			assert.strictEqual(this.oToolbar.getControl("hardReloadButton").getVisible(), true, "then the hard reload buttons are visible");
 			assert.strictEqual(this.oToolbar.getControl("hardReloadInfoButton").getVisible(), true, "then the hard reload buttons are visible");
+			assert.strictEqual(this.oToolbar.getControl("activate").getEnabled(), false, "then activation is disabled");
+			assert.strictEqual(this.oToolbar.getControl("discardDraft").getEnabled(), false, "then discarding the draft is disabled");
+			assert.strictEqual(this.oToolbar.getControl("publishVersion").getEnabled(), false, "then publishing is disabled");
 
 			const oOpenPopoverStub = sandbox.stub(Popover.prototype, "openBy");
 			this.oToolbar.getControl("hardReloadInfoButton").firePress();
@@ -178,6 +183,49 @@ sap.ui.define([
 			this.oToolbar.getControl("hardReloadButton").firePress();
 
 			this.oToolbar.destroy();
+		});
+
+		[true, false].forEach(function(bVersionActionsEnabled) {
+			QUnit.test(`when the hard reload requirement changes with version actions enabled: ${bVersionActionsEnabled}`, async function(assert) {
+				const oControlsModel = RtaQunitUtils.createToolbarControlsModel();
+				oControlsModel.setProperty("/changesNeedHardReload", false);
+				const oVersionsModel = new JSONModel({
+					versioningEnabled: true,
+					activateEnabled: bVersionActionsEnabled,
+					publishVersionEnabled: bVersionActionsEnabled
+				});
+				const oToolbar = new Adaptation({ textResources: this.oTextResources });
+
+				try {
+					await oToolbar._pFragmentLoaded;
+					oToolbar.setModel(oVersionsModel, "versions");
+					oToolbar.setModel(oControlsModel, "controls");
+					const oActivate = oToolbar.getControl("activate");
+					const oDiscardDraft = oToolbar.getControl("discardDraft");
+					const oPublishVersion = oToolbar.getControl("publishVersion");
+
+					assert.strictEqual(oToolbar.getControl("hardReloadButton").getVisible(), false, "initially no reload is required");
+					assert.strictEqual(oActivate.getEnabled(), bVersionActionsEnabled, "activation follows the versions model");
+					assert.strictEqual(oDiscardDraft.getEnabled(), true, "discarding the draft is enabled");
+					assert.strictEqual(oPublishVersion.getEnabled(), bVersionActionsEnabled, "publishing follows the versions model");
+
+					oControlsModel.setProperty("/changesNeedHardReload", true);
+					assert.strictEqual(oToolbar.getControl("hardReloadButton").getVisible(), true, "the reload button appears");
+					assert.strictEqual(oActivate.getEnabled(), false, "activation is disabled while a reload is required");
+					assert.strictEqual(oDiscardDraft.getEnabled(), false, "discarding the draft is disabled while a reload is required");
+					assert.strictEqual(oPublishVersion.getEnabled(), false, "publishing is disabled while a reload is required");
+
+					oControlsModel.setProperty("/changesNeedHardReload", false);
+					assert.strictEqual(oToolbar.getControl("hardReloadButton").getVisible(), false, "the reload button disappears");
+					assert.strictEqual(oActivate.getEnabled(), bVersionActionsEnabled, "activation respects the versions model again");
+					assert.strictEqual(oDiscardDraft.getEnabled(), true, "discarding the draft is enabled again");
+					assert.strictEqual(oPublishVersion.getEnabled(), bVersionActionsEnabled, "publishing respects the versions model again");
+				} finally {
+					oToolbar.destroy();
+					oControlsModel.destroy();
+					oVersionsModel.destroy();
+				}
+			});
 		});
 
 		QUnit.test("when there is an exception in the init", function(assert) {

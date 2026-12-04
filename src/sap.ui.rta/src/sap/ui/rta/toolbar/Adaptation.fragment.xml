@@ -58,13 +58,14 @@
 						icon="sap-icon://activate"
 						press=".activate(${versions>/displayedVersion})"
 						visible="{= (${versions>/versioningEnabled} &amp;&amp; ${controls>/modeSwitcher} === 'adaptation')}"
-						enabled="{versions>/activateEnabled}"
+						enabled="{= ${versions>/activateEnabled} &amp;&amp; !${controls>/changesNeedHardReload}}"
 						type="Transparent"
 						text="{i18n>TOL_ACTIVATE}"
 						tooltip="{i18n>TOL_ACTIVATE}" />
 				<toolbar:OverflowToolbarButton
 						id="sapUiRta_discardDraft"
 						icon="sap-icon://delete"
+						enabled="{= !${controls>/changesNeedHardReload}}"
 						press=".discardDraft"
 						visible="{parts: ['versions>/displayedVersion', 'versions>/versioningEnabled', 'controls>/modeSwitcher' ], formatter: '.formatDiscardDraftVisible'}"
 						type="Transparent"
@@ -72,7 +73,7 @@
 						tooltip="{i18n>TOL_DISCARD_DRAFT}" />
 				<toolbar:OverflowToolbarButton
 						id="sapUiRta_publishVersion"
-						enabled="{versions>/publishVersionEnabled}"
+						enabled="{= ${versions>/publishVersionEnabled} &amp;&amp; !${controls>/changesNeedHardReload}}"
 						visible="{parts: ['versions>/publishVersionVisible', 'versions>/versioningEnabled', 'versions>/displayedVersion', 'controls>/modeSwitcher'], formatter: '.formatPublishVersionVisibility'}"
 						press=".publishVersion"
 						type="Transparent"
