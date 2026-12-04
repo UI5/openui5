@@ -1546,4 +1546,40 @@ sap.ui.define([
 		oCal.destroy();
 	});
 
+	QUnit.test("Header button labels are correct for each picker view", async function(assert) {
+		this.oFlagStub.returns(false);
+		const oRB = this.oRB;
+		const oCal = new CalendarDateInterval("di-yrange", { days: 8, startDate: UI5Date.getInstance(2015, 1, 2) }).placeAt("qunit-fixture");
+		await nextUIUpdate();
+		const sHeaderId = oCal.getAggregation("header").getId();
+
+		// Days view
+		const iDays = oCal._getDays();
+		assert.strictEqual(getHeaderButton(oCal, "next").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_NEXT_DAYS_PLURAL", [iDays]), "days view: next label is the day count");
+		assert.strictEqual(getHeaderButton(oCal, "prev").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_PREV_DAYS_PLURAL", [iDays]), "days view: prev label is the day count");
+
+		// Month picker
+		qutils.triggerEvent("click", sHeaderId + "-B1");
+		await nextUIUpdate();
+		const iMonths = oCal._getMonthPicker().getMonths();
+		assert.strictEqual(getHeaderButton(oCal, "next").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_NEXT_MONTHS_PLURAL", [iMonths]), "month picker: next label is the month count");
+		assert.strictEqual(getHeaderButton(oCal, "prev").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_PREV_MONTHS_PLURAL", [iMonths]), "month picker: prev label is the month count");
+
+		// Year picker
+		qutils.triggerEvent("click", sHeaderId + "-B2");
+		await nextUIUpdate();
+		const iYears = oCal._getYearPicker().getYears();
+		assert.strictEqual(getHeaderButton(oCal, "next").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_NEXT_YEARS_PLURAL", [iYears]), "year picker: next label is the year count");
+		assert.strictEqual(getHeaderButton(oCal, "prev").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_PREV_YEARS_PLURAL", [iYears]), "year picker: prev label is the year count");
+
+		// Year-range picker
+		qutils.triggerEvent("click", sHeaderId + "-B2");
+		await nextUIUpdate();
+		const iRanges = oCal._getYearRangePicker().getYears();
+		assert.strictEqual(getHeaderButton(oCal, "next").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_NEXT_YEAR_RANGES_PLURAL", [iRanges]), "year-range view: next label is the year-range interval count");
+		assert.strictEqual(getHeaderButton(oCal, "prev").getAttribute("aria-label"), oRB.getText("CALENDAR_BTN_PREV_YEAR_RANGES_PLURAL", [iRanges]), "year-range view: prev label is the year-range interval count");
+
+		oCal.destroy();
+	});
+
 });

@@ -840,8 +840,10 @@ sap.ui.define([
 			iDays,
 			iMonths,
 			iYears,
+			iRanges,
 			oMonthPicker,
-			oYearPicker;
+			oYearPicker,
+			oYearRangePicker;
 
 		if (this._iMode === 0) {
 			iDays = this._getDays();
@@ -860,6 +862,13 @@ sap.ui.define([
 				iYears = oYearPicker.getYears();
 				sPrev = this._getNavButtonLabel(oRB, iYears, "CALENDAR_BTN_PREV_YEARS_SINGULAR", "CALENDAR_BTN_PREV_YEARS_PLURAL");
 				sNext = this._getNavButtonLabel(oRB, iYears, "CALENDAR_BTN_NEXT_YEARS_SINGULAR", "CALENDAR_BTN_NEXT_YEARS_PLURAL");
+			}
+		} else if (this._iMode === 3) {
+			oYearRangePicker = this._getYearRangePicker();
+			if (oYearRangePicker) {
+				iRanges = oYearRangePicker.getYears();
+				sPrev = this._getNavButtonLabel(oRB, iRanges, "CALENDAR_BTN_PREV_YEAR_RANGES_SINGULAR", "CALENDAR_BTN_PREV_YEAR_RANGES_PLURAL");
+				sNext = this._getNavButtonLabel(oRB, iRanges, "CALENDAR_BTN_NEXT_YEAR_RANGES_SINGULAR", "CALENDAR_BTN_NEXT_YEAR_RANGES_PLURAL");
 			}
 		}
 
