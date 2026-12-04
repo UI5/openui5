@@ -566,7 +566,8 @@ sap.ui.define([
 		var aLastIncludedOptions = ["LASTMINUTESINCLUDED", "LASTHOURSINCLUDED", "LASTDAYSINCLUDED", "LASTWEEKSINCLUDED", "LASTMONTHSINCLUDED", "LASTQUARTERSINCLUDED", "LASTYEARSINCLUDED"];
 		var aNextIncludedOptions = ["NEXTMINUTESINCLUDED", "NEXTHOURSINCLUDED", "NEXTDAYSINCLUDED", "NEXTWEEKSINCLUDED", "NEXTMONTHSINCLUDED", "NEXTQUARTERSINCLUDED", "NEXTYEARSINCLUDED"];
 
-		const POPUP_MAX_HEIGHT = 512;
+		const POPUP_MAX_HEIGHT_COMPACT = 360,
+			POPUP_MAX_HEIGHT_COZY = 512;
 
 		DynamicDateRange.prototype.init = function() {
 			var bValueHelpDecorative = !Device.support.touch || Device.system.desktop ? true : false;
@@ -1500,16 +1501,51 @@ sap.ui.define([
 				oSecondPage.setTitle(oOption.getText(this));
 
 				// Switch to fixed height for value help page
-				if (!Device.system.phone) {
-					this._oPopup.removeStyleClass("sapMDDRAutoSize");
-					this._oPopup.setContentHeight(POPUP_MAX_HEIGHT + "px");
-				}
+				this._setFixedPopupHeight();
 
 				this._setFooterVisibility(true);
 				this._updateInternalControls(oOption);
 
 				this._oNavContainer.to(oSecondPage);
 			}
+		};
+
+		/**
+		 * Switches the popup to a fixed content height for the value help page.
+		 * Uses a smaller height in compact density mode.
+		 * Has no effect on phone devices.
+		 *
+		 * @private
+		 */
+		DynamicDateRange.prototype._setFixedPopupHeight = function() {
+			if (Device.system.phone || !this._oPopup) {
+				return;
+			}
+
+			const oDomRef = this.getDomRef();
+			const bCompact = document.body.classList.contains("sapUiSizeCompact")
+				|| this.hasStyleClass("sapUiSizeCompact")
+				|| !!(oDomRef && oDomRef.closest(".sapUiSizeCompact"));
+
+			const iHeight = bCompact ? POPUP_MAX_HEIGHT_COMPACT : POPUP_MAX_HEIGHT_COZY;
+
+			this._oPopup.removeStyleClass("sapMDDRAutoSize");
+			this._oPopup.setContentHeight(iHeight + "px");
+		};
+
+		/**
+		 * Switches the popup back to auto-sizing for the options list page.
+		 * Has no effect on phone devices.
+		 *
+		 * @private
+		 */
+		DynamicDateRange.prototype._setAutoPopupHeight = function() {
+			if (Device.system.phone || !this._oPopup) {
+				return;
+			}
+
+			this._oPopup.addStyleClass("sapMDDRAutoSize");
+			this._oPopup.setContentHeight("");
 		};
 
 		DynamicDateRange.prototype._isFixedOption = function(oOption) {
@@ -1825,10 +1861,8 @@ sap.ui.define([
 				}, this);
 			} else if (oToPage === oOptionsListPage) {
 				// Switch back to auto-sizing for options list page
-				if (!Device.system.phone) {
-					this._oPopup.addStyleClass("sapMDDRAutoSize");
-					this._oPopup.setContentHeight("");
-				}
+				this._setAutoPopupHeight();
+
 				// Remove the invisible label from popover when navigating back to options list
 				this._removeInvisibleLabelFromPopover();
 			}

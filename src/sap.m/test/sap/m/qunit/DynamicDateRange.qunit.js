@@ -2213,4 +2213,126 @@ sap.ui.define([
 
 	});
 
+	QUnit.module("Popup height handling", {
+		beforeEach: async function() {
+			this.oDDR = new DynamicDateRange();
+			this.oDDR.placeAt("qunit-fixture");
+			await nextUIUpdate();
+			this.oDDR._createPopup();
+			this.oPhoneStub = sinon.stub(Device.system, "phone").value(false);
+		},
+		afterEach: function() {
+			this.oPhoneStub.restore();
+			document.body.classList.remove("sapUiSizeCompact");
+			this.oDDR.destroy();
+		}
+	});
+
+	QUnit.test("_setFixedPopupHeight sets fixed height in cozy mode", function(assert) {
+		const oSetHeightSpy = sinon.spy(this.oDDR._oPopup, "setContentHeight"),
+			oRemoveClassSpy = sinon.spy(this.oDDR._oPopup, "removeStyleClass");
+
+		this.oDDR._setFixedPopupHeight();
+
+		assert.ok(oRemoveClassSpy.calledWith("sapMDDRAutoSize"), "Auto size class is removed");
+		assert.ok(oSetHeightSpy.calledOnce, "setContentHeight is called once");
+		assert.ok(/^\d+px$/.test(oSetHeightSpy.firstCall.args[0]), "Height is set in pixels");
+		assert.notOk(this.oDDR._oPopup.hasStyleClass("sapMDDRAutoSize"), "Popup has no auto size class");
+
+		oSetHeightSpy.restore();
+		oRemoveClassSpy.restore();
+	});
+
+	QUnit.test("_setFixedPopupHeight uses smaller height in compact mode ", function(assert) {
+		const oSetHeightSpy = sinon.spy(this.oDDR._oPopup, "setContentHeight");
+
+		this.oDDR._setFixedPopupHeight();
+		const iCozyHeight = parseInt(oSetHeightSpy.lastCall.args[0]);
+
+		this.oDDR.addStyleClass("sapUiSizeCompact");
+		this.oDDR._setFixedPopupHeight();
+
+		assert.ok(parseInt(oSetHeightSpy.lastCall.args[0]) < iCozyHeight, "Compact height applied");
+
+		oSetHeightSpy.restore();
+	});
+
+	QUnit.test("_setFixedPopupHeight does nothing on phone", function(assert) {
+		const oSetHeightSpy = sinon.spy(this.oDDR._oPopup, "setContentHeight");
+		this.oPhoneStub.value(true);
+
+		this.oDDR._setFixedPopupHeight();
+
+		assert.ok(oSetHeightSpy.notCalled, "setContentHeight is not called on phone");
+		oSetHeightSpy.restore();
+	});
+
+	QUnit.test("_setFixedPopupHeight does nothing without popup", function(assert) {
+		const oDDR = new DynamicDateRange();
+
+		oDDR._setFixedPopupHeight();
+
+		assert.notOk(oDDR._oPopup, "No popup created and no error thrown");
+		oDDR.destroy();
+	});
+
+	QUnit.test("_setAutoPopupHeight resets height and adds auto size class", function(assert) {
+		const oSetHeightSpy = sinon.spy(this.oDDR._oPopup, "setContentHeight");
+
+		this.oDDR._setFixedPopupHeight();
+		this.oDDR._setAutoPopupHeight();
+
+		assert.ok(this.oDDR._oPopup.hasStyleClass("sapMDDRAutoSize"), "Auto size class is added");
+		assert.strictEqual(oSetHeightSpy.lastCall.args[0], "", "Content height is reset");
+		assert.strictEqual(this.oDDR._oPopup.getContentHeight(), "", "getContentHeight returns empty string");
+
+		oSetHeightSpy.restore();
+	});
+
+	QUnit.test("_setAutoPopupHeight does nothing on phone", function(assert) {
+		const oSetHeightSpy = sinon.spy(this.oDDR._oPopup, "setContentHeight");
+		this.oPhoneStub.value(true);
+
+		this.oDDR._setAutoPopupHeight();
+
+		assert.ok(oSetHeightSpy.notCalled, "setContentHeight is not called on phone");
+		assert.notOk(this.oDDR._oPopup.hasStyleClass("sapMDDRAutoSize"), "Auto size class is not added");
+		oSetHeightSpy.restore();
+	});
+
+	QUnit.test("_setAutoPopupHeight does nothing without popup", function(assert) {
+		const oDDR = new DynamicDateRange();
+
+		oDDR._setAutoPopupHeight();
+
+		assert.notOk(oDDR._oPopup, "No popup created and no error thrown");
+		oDDR.destroy();
+	});
+
+	QUnit.test("Integration: option press sets fixed height, navigating back sets auto height", async function(assert) {
+		const done = assert.async(),
+			oFixedSpy = sinon.spy(this.oDDR, "_setFixedPopupHeight"),
+			oAutoSpy = sinon.spy(this.oDDR, "_setAutoPopupHeight");
+
+		this.oDDR.setStandardOptions(["DATE"]);
+		this.oDDR.open();
+		await nextUIUpdate();
+
+		const oItem = this.oDDR._oOptionsList.getItems().find(function(oListItem) {
+			return oListItem.getOptionKey && oListItem.getOptionKey() === "DATE";
+		});
+		oItem.firePress();
+
+		assert.ok(oFixedSpy.calledOnce, "_setFixedPopupHeight called on non-fixed option press");
+
+		this.oDDR._oNavContainer.attachEventOnce("afterNavigate", function() {
+			this.oDDR._oNavContainer.attachEventOnce("afterNavigate", function() {
+				assert.ok(oAutoSpy.called, "_setAutoPopupHeight called when navigating back");
+				oFixedSpy.restore();
+				oAutoSpy.restore();
+				done();
+			});
+			this.oDDR._oNavContainer.back();
+		}, this);
+	});
 });
