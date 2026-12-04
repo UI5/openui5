@@ -1963,6 +1963,60 @@ sap.ui.define([
 			assert.strictEqual(oDirtyExistingObject.getState(), States.LifecycleState.UPDATED, "the edited object's state is preserved");
 		});
 
+		QUnit.test("mixed content and reorder updates remain unpublished on failure and can be retried", function(assert) {
+			const oSelector = FlexState.getFlexObjectsDataSelector();
+			FlexState.addDirtyFlexObjects(sReference, [this.oFlVariant, this.oUIChange], sComponentId);
+			const oStorageUpdateSpy = sandbox.spy(StorageUtils, "updateStorageResponse");
+			FlexState.update(sReference, [{ type: "add", flexObject: this.oFlVariant.convertToFileContent() }]);
+			// Capture the response published by the setup update, not a detached getter result.
+			const oPublishedResponse = oStorageUpdateSpy.firstCall.args[0];
+			const oOriginalResponse = merge({}, oPublishedResponse);
+			const oOriginalCache = Loader.getCachedFlexData(sReference);
+			const aOriginalObjects = [...oSelector.get({ reference: sReference })];
+			const oExistingChange = aOriginalObjects.find((oObject) => oObject.getId() === "initialUIChange1");
+			oExistingChange.setState(States.LifecycleState.PERSISTED);
+			oExistingChange.setState(States.LifecycleState.UPDATED);
+			const oOriginalContent = oExistingChange.getContent();
+			const oDeletedVariant = aOriginalObjects.find((oObject) => oObject.getId() === "initialFlVariant1");
+			const aUpdates = [
+				{ type: "add", flexObject: this.oUIChange.convertToFileContent() },
+				{ type: "update", flexObject: { ...oExistingChange.convertToFileContent(), content: { index: 7 } } },
+				{ type: "delete", flexObject: oDeletedVariant.convertToFileContent() },
+				{ type: "reorder", flexObjectIds: [this.oUIChange.getId(), oExistingChange.getId()] }
+			];
+			const oSelectorUpdateSpy = sandbox.spy(oSelector, "checkUpdate");
+			const fnUpdateCachedResponse = Loader.updateCachedResponse;
+			const oLoaderUpdateStub = sandbox.stub(Loader, "updateCachedResponse")
+			.callsFake((...aArgs) => fnUpdateCachedResponse.apply(Loader, aArgs));
+			oLoaderUpdateStub.onFirstCall().throws(new Error("Loader cache update failed"));
+
+			assert.throws(() => FlexState.update(sReference, aUpdates), /Loader cache update failed/, "the error is propagated");
+			assert.deepEqual(oPublishedResponse, oOriginalResponse, "published category arrays and definitions remain unchanged");
+			assert.deepEqual(Loader.getCachedFlexData(sReference), oOriginalCache, "the loader cache and key remain unchanged");
+			assert.deepEqual(oSelector.get({ reference: sReference }), aOriginalObjects, "runtime instances and order remain unchanged");
+			assert.deepEqual(oExistingChange.getContent(), oOriginalContent, "runtime content remains unchanged");
+			assert.notOk(oSelectorUpdateSpy.called, "selectors are not invalidated on failure");
+
+			FlexState.update(sReference, aUpdates);
+			const oRetriedResponse = oStorageUpdateSpy.getCall(oStorageUpdateSpy.callCount - 2).args[0];
+			const oRetriedCache = Loader.getCachedFlexData(sReference);
+			const aExpectedIds = ["uiChange1", "initialUIChange5", "initialUIChange1"];
+			assert.deepEqual(oRetriedResponse.changes.changes.map((oDefinition) => oDefinition?.fileName), aExpectedIds,
+				"the retry publishes each definition once in saved order");
+			assert.deepEqual(oRetriedCache.data.changes.changes.map((oDefinition) => oDefinition?.fileName), aExpectedIds,
+				"loader and published response agree after retry");
+			assert.deepEqual(oRetriedResponse.changes.variants.map((oDefinition) => oDefinition.fileName), ["flVariant1"],
+				"retrying the delete does not remove the unrelated variant");
+			assert.deepEqual(oRetriedCache.data.changes.variants.map((oDefinition) => oDefinition.fileName), ["flVariant1"],
+				"the loader retains the unrelated variant too");
+			assert.strictEqual(oRetriedResponse.changes.changes[1], oPublishedResponse.changes.changes[1],
+				"unrelated serialized definitions retain their identity");
+			assert.deepEqual(oExistingChange.getContent(), { index: 7 }, "the successful retry publishes runtime content");
+			assert.ok(oSelector.get({ reference: sReference }).includes(this.oUIChange), "the saved runtime instance is retained");
+			assert.notOk(oSelector.get({ reference: sReference }).includes(oDeletedVariant), "the deleted runtime instance is removed");
+			assert.ok(oSelectorUpdateSpy.calledOnce, "the successful retry invalidates selectors once");
+		});
+
 		QUnit.test("does not publish runtime order when the loader cache update fails", function(assert) {
 			const oSelector = FlexState.getFlexObjectsDataSelector();
 			const aInitialObjects = [...oSelector.get({ reference: sReference })];

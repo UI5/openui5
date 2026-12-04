@@ -587,10 +587,13 @@ sap.ui.define([
 			return;
 		}
 		const aFlexObjectUpdates = [];
-		// Reordering replaces category arrays, so a shallow copy keeps that order unpublished until the loader update succeeds.
+		// Content updates mutate category arrays in place. Stage those arrays until the loader update succeeds.
+		// Definitions are replaced, not mutated, so retain their identity rather than cloning them.
 		const oUpdatedStorageResponse = {
 			..._mInstances[sReference].storageResponse,
-			changes: { ..._mInstances[sReference].storageResponse.changes }
+			changes: Object.fromEntries(Object.entries(_mInstances[sReference].storageResponse.changes).map(([sKey, vValue]) => [
+				sKey, Array.isArray(vValue) ? [...vValue] : vValue
+			]))
 		};
 		const bStorageOrderChanged = StorageUtils.updateStorageResponse(oUpdatedStorageResponse, aUpdates);
 		if (bStorageOrderChanged || aUpdates.some((oUpdate) => oUpdate.type !== "reorder")) {
