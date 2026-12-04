@@ -4,17 +4,20 @@ sap.ui.define([
 	"delegates/TableDelegate",
 	"rta/qunit/RtaQunitUtils",
 	"sap/base/Log",
+	"sap/ui/core/Control",
 	"sap/ui/core/mvc/XMLView",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
 	"sap/ui/core/Element",
 	"sap/ui/fl/apply/_internal/changeHandlers/ChangeHandlerStorage",
 	"sap/ui/fl/apply/_internal/changes/Applier",
 	"sap/ui/fl/apply/_internal/changes/Reverter",
+	"sap/ui/fl/apply/_internal/changes/Utils",
 	"sap/ui/fl/apply/_internal/flexObjects/FlexObjectFactory",
 	"sap/ui/fl/apply/_internal/flexObjects/States",
 	"sap/ui/fl/changeHandler/MoveControls",
 	"sap/ui/fl/write/_internal/condenser/Condenser",
 	"sap/ui/fl/write/_internal/condenser/UIReconstruction",
+	"sap/ui/fl/write/_internal/condenser/Utils",
 	"sap/ui/fl/write/api/LocalResetAPI",
 	"sap/ui/fl/Layer",
 	"sap/ui/thirdparty/sinon-4"
@@ -22,17 +25,20 @@ sap.ui.define([
 	TableDelegate,
 	RtaQunitUtils,
 	Log,
+	Control,
 	XMLView,
 	JsControlTreeModifier,
 	Element,
 	ChangeHandlerStorage,
 	Applier,
 	Reverter,
+	ChangesUtils,
 	FlexObjectFactory,
 	States,
 	MoveControls,
 	Condenser,
 	UIReconstruction,
+	CondenserUtils,
 	LocalResetAPI,
 	Layer,
 	sinon
@@ -1406,6 +1412,132 @@ sap.ui.define([
 					assert.strictEqual(oInfo.revertIndex, undefined, "failed simulation does not update revert data");
 				}
 			});
+		});
+	});
+
+	QUnit.module("index reconstruction rollback", {
+		beforeEach() {
+			this.oTable = new Control("rollbackTable");
+			this.oOtherTable = new Control("rollbackOtherTable");
+			this.oAppComponent = RtaQunitUtils.createAndStubAppComponent(sandbox, sReference);
+			this.aChanges = [
+				{ name: "column0", classification: "move", index: 1, table: this.oTable },
+				{ name: "column1", classification: "move", index: 2, table: this.oTable },
+				{ name: "secondColumn", classification: "create", index: 0, table: this.oOtherTable }
+			].map((oDefinition, iIndex) => {
+				const oChange = FlexObjectFactory.createFromFileContent({
+					fileName: `rollback_${iIndex}`, fileType: "change", layer: Layer.USER,
+					changeType: oDefinition.classification,
+					content: { name: oDefinition.name, index: oDefinition.index },
+					selector: { id: oDefinition.table.getId(), idIsLocal: false }
+				});
+				oChange.setState(States.LifecycleState.PERSISTED);
+				oChange.setApplyState(States.ApplyState.APPLY_SUCCESSFUL);
+				oChange.setRevertData({ index: { value: 77 }, control: this.oTable });
+				return oChange;
+			});
+			this.oSetIndexSpy = sandbox.spy((oChange, iIndex) => oChange.setContent({ ...oChange.getContent(), index: iIndex }));
+			this.oSetRevertIndexSpy = sandbox.spy((oChange, iIndex) => { oChange.getRevertData().index.value = iIndex; });
+			sandbox.stub(ChangesUtils, "getChangeHandler").resolves({
+				getCondenserInfo: (oChange) => ({
+					classification: oChange.getChangeType(), affectedControl: oChange.getContent().name,
+					sourceContainer: oChange.getSelector().id, targetContainer: oChange.getSelector().id,
+					sourceAggregation: "columns", targetAggregation: "columns", sourceIndex: 0,
+					getTargetIndex: (oObject) => oObject.getContent().index,
+					setTargetIndex: this.oSetIndexSpy,
+					setIndexInRevertData: this.oSetRevertIndexSpy
+				})
+			});
+			sandbox.stub(CondenserUtils, "getContainerElementIds").callsFake((sContainer) => Promise.resolve(
+				sContainer === this.oTable.getId() ? ["column0", "column2", "column1"] : ["secondColumn"]
+			));
+			this.oSortStub = sandbox.stub(UIReconstruction, "sortIndexRelatedChanges");
+			this.oSortStub.callsFake((mReconstructions, aInfos) => {
+				// Run the release's real sorting code: first container succeeds, the second reconstruction is invalid.
+				const mOrderedReconstructions = {
+					[this.oTable.getId()]: mReconstructions[this.oTable.getId()],
+					[this.oOtherTable.getId()]: { columns: { initialUI: [], targetUI: ["X9", "secondColumn"] } }
+				};
+				return this.oSortStub.wrappedMethod(mOrderedReconstructions, aInfos);
+			});
+			this.oLogSpy = sandbox.stub(Log, "error");
+		},
+		afterEach() {
+			this.oTable.destroy();
+			this.oOtherTable.destroy();
+			this.oAppComponent.destroy();
+			this.aChanges.forEach((oChange) => oChange.destroy());
+			sandbox.restore();
+		}
+	}, function() {
+		for (const sState of [States.LifecycleState.NEW, States.LifecycleState.PERSISTED, States.LifecycleState.UPDATED]) {
+			QUnit.test(`restores original content and revert data after a later container fails (${sState})`, async function(assert) {
+				this.aChanges.forEach((oChange) => oChange.setState(sState));
+				const aReducedChanges = await Condenser.condense(this.oAppComponent, this.aChanges);
+				assert.ok(this.oSetIndexSpy.calledWith(this.aChanges[0], 0), "preprocessing adjusted the first move's target index");
+				assert.ok(this.oSetRevertIndexSpy.calledWith(this.aChanges[1], 1), "the first container committed its revert index");
+				assert.ok(this.oLogSpy.calledWithMatch(/no correct sorting found/), "the later container failed reconstruction");
+				assert.deepEqual(aReducedChanges, this.aChanges, "fallback retains every original instance in its original order");
+				assert.deepEqual(aReducedChanges.map((oChange) => oChange.getContent().index), [1, 2, 0],
+					"all original indices are restored");
+				const aColumns = ["column0", "column1", "column2"];
+				for (const oChange of aReducedChanges.slice(0, 2)) {
+					const oContent = oChange.getContent();
+					aColumns.splice(aColumns.indexOf(oContent.name), 1);
+					aColumns.splice(oContent.index, 0, oContent.name);
+				}
+				assert.deepEqual(aColumns, ["column0", "column2", "column1"], "fallback replay preserves the target UI");
+				aReducedChanges.forEach((oChange) => {
+					assert.strictEqual(oChange.getState(), sState, "the original lifecycle state is retained");
+					assert.strictEqual(oChange.condenserState, "select", "the change is selected without a condensed update");
+					assert.strictEqual(oChange.getRevertData().index.value, 77, "nested revert data is restored");
+					assert.strictEqual(oChange.getRevertData().control, this.oTable, "runtime control references survive rollback");
+				});
+			});
+		}
+
+		QUnit.test("restores individual revert data when multiple moves were reduced before failure", async function(assert) {
+			const oOlderMove = FlexObjectFactory.createFromFileContent({
+				...this.aChanges[0].convertToFileContent(), fileName: "olderMove"
+			});
+			oOlderMove.setContent({ name: "column0", index: 2 });
+			oOlderMove.setState(States.LifecycleState.PERSISTED);
+			oOlderMove.setApplyState(States.ApplyState.APPLY_SUCCESSFUL);
+			oOlderMove.setRevertData({ index: { value: 55 }, control: this.oOtherTable });
+			this.aChanges.unshift(oOlderMove);
+			const aReducedChanges = await Condenser.condense(this.oAppComponent, this.aChanges);
+			assert.deepEqual(aReducedChanges, this.aChanges, "both original moves remain in their original order");
+			assert.strictEqual(aReducedChanges[0].getRevertData().index.value, 55, "the oldest move keeps its original revert data");
+			assert.strictEqual(aReducedChanges[1].getRevertData().index.value, 77,
+				"the newer move does not retain the oldest move's revert data");
+			assert.strictEqual(aReducedChanges[1].getRevertData().control, this.oTable, "the newer move keeps its own runtime reference");
+		});
+
+		QUnit.test("restores preprocessing changes when the first container fails", async function(assert) {
+			this.oSortStub.callsFake((mReconstructions, aInfos) => this.oSortStub.wrappedMethod({
+				[this.oTable.getId()]: {
+					columns: { initialUI: ["column0", "column1", "column2"], targetUI: ["X9", "column0", "column1"] }
+				},
+				[this.oOtherTable.getId()]: mReconstructions[this.oOtherTable.getId()]
+			}, aInfos));
+			const aReducedChanges = await Condenser.condense(this.oAppComponent, this.aChanges);
+			assert.ok(this.oLogSpy.calledWithMatch(/no correct sorting found/), "the first container failed reconstruction");
+			assert.notOk(this.oSetRevertIndexSpy.called, "no container committed simulation results");
+			assert.deepEqual(aReducedChanges, this.aChanges, "all original changes remain in their original order");
+			assert.deepEqual(aReducedChanges.map((oChange) => oChange.getContent().index), [1, 2, 0],
+				"target-index preprocessing is rolled back even without a successful container");
+		});
+
+		QUnit.test("retains adjusted content and revert data when all containers succeed", async function(assert) {
+			this.oSortStub.callsFake((mReconstructions, aInfos) => this.oSortStub.wrappedMethod(mReconstructions, aInfos));
+			const aReducedChanges = await Condenser.condense(this.oAppComponent, this.aChanges);
+			assert.notOk(this.oLogSpy.called, "no reconstruction failed");
+			assert.deepEqual(aReducedChanges.map((oChange) => oChange.getId()), ["rollback_1", "rollback_2"],
+				"the redundant first move is removed");
+			assert.deepEqual(aReducedChanges.map((oChange) => oChange.getContent().index), [2, 0],
+				"the validated target indices are retained");
+			assert.strictEqual(this.aChanges[0].getContent().index, 0, "successful normalization is not rolled back");
+			assert.strictEqual(this.aChanges[1].getRevertData().index.value, 1, "the simulated revert index is retained");
 		});
 	});
 
