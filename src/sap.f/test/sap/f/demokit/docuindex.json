@@ -135,7 +135,8 @@
 				"sap.f.sample.SidePanel",
 				"sap.f.sample.SidePanelSingle",
 				"sap.f.sample.SidePanelOverflow",
-				"sap.f.sample.SidePanelResizable"
+				"sap.f.sample.SidePanelResizable",
+				"sap.f.sample.SidePanelBadges"
 			  ]
 		},
 		{
@@ -366,6 +367,11 @@
 			"id": "sap.f.sample.SidePanelResizable",
 			"name": "Resizable Side Panel",
 			"description": "Demonstrates the usage of resizable Side Panel."
+		},
+		{
+			"id": "sap.f.sample.SidePanelBadges",
+			"name": "Side Panel with badges",
+			"description": "Demonstrates badges on SidePanel items, including the aggregated badge on the overflow action item."
 		},
 		{
 		  "id": "sap.f.sample.Card",

@@ -1,12 +1,15 @@
-/*global QUnit */
+/*global QUnit, sinon */
 sap.ui.define([
 	"sap/ui/core/Element",
 	"sap/ui/core/mvc/XMLView",
 	"sap/ui/core/Lib",
 	"sap/m/library",
+	"sap/ui/Device",
 	"sap/ui/qunit/QUnitUtils",
 	"sap/ui/qunit/utils/createAndAppendDiv",
+	"sap/m/MenuItem",
 	"sap/m/Title",
+	"sap/m/BadgeCustomData",
 	"sap/f/SidePanel",
 	"sap/f/SidePanelItem",
 	"sap/ui/events/KeyCodes",
@@ -17,9 +20,12 @@ sap.ui.define([
 	XMLView,
 	Library,
 	mLibrary,
+	Device,
 	qutils,
 	createAndAppendDiv,
+	MenuItem,
 	Title,
+	BadgeCustomData,
 	SidePanel,
 	SidePanelItem,
 	KeyCodes,
@@ -879,8 +885,8 @@ sap.ui.define([
 		// Assert
 		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPSide").getAttribute("role"), "region", "Side panel has proper role");
 		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPActionBarListWrapper").getAttribute("role"), "toolbar", "Action bar wrapper has proper role");
-		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPActionBarList").getAttribute("role"), "listbox", "Action bar has proper role");
-		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPItem").getAttribute("role"), "option", "Action item has proper role");
+		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPActionBarList").getAttribute("role"), "menubar", "Action bar has proper role");
+		assert.strictEqual(this.oSPDomRef.querySelector(".sapFSPItem").getAttribute("role"), "menuitem", "Action item has proper role");
 		assert.strictEqual(oOverflowItemDomRef.getAttribute("role"), "button", "Overflow button has proper role");
 
 		// Act - open side content
@@ -1047,6 +1053,640 @@ sap.ui.define([
 				assert.equal(1, 0, "Throws an error " + e.stack);
 			}
 		});
+	});
+
+	QUnit.module("Badges", {
+		beforeEach: async function() {
+			this.oSP = new SidePanel();
+			addItems(this.oSP, 3);
+			this.oSP.placeAt("test-parent");
+			await nextUIUpdate();
+		},
+		afterEach: function() {
+			this.oSP.destroy();
+		}
+	});
+
+	QUnit.test("SidePanelItem implements the IBadge interface", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0];
+
+		// Assert
+		assert.ok(oItem.isA("sap.m.IBadge"), "SidePanelItem implements the sap.m.IBadge interface");
+		assert.strictEqual(typeof oItem.getBadgeCustomData, "function", "The badge enablement API is mixed into the item");
+	});
+
+	QUnit.test("Setting a badge renders it inside the badge holder", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0];
+
+		// Act
+		oItem.addCustomData(new BadgeCustomData({ value: "3" }));
+
+		// Assert
+		const oHolder = oItem.getDomRef().querySelector(".sapFSPItemBadgeHolder");
+		assert.ok(oHolder, "Badge holder is rendered");
+		assert.ok(oHolder.classList.contains("sapMBadge"), "Badge holder has the 'sapMBadge' class");
+
+		const oBadge = oHolder.querySelector(".sapMBadgeIndicator");
+		assert.ok(oBadge, "Badge indicator is rendered inside the holder");
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "3", "Badge value is set to '3'");
+		assert.ok(oItem._isBadgeAttached, "Badge is marked as attached");
+	});
+
+	QUnit.test("Attention dot and value animate independently and respect animation settings", function(assert) {
+		const oItem = this.oSP.getItems()[0],
+			oBadgeData = new BadgeCustomData({ value: "1" }),
+			oRoot = document.documentElement,
+			sOriginalAnimation = oRoot.getAttribute("data-sap-ui-animation");
+
+		try {
+			oRoot.setAttribute("data-sap-ui-animation", "on");
+			oItem.addCustomData(oBadgeData);
+
+			let oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeAppearMotion",
+				"Full animation animates the attention dot when added");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapFSPBadgeCounterAppear",
+				"Full animation separately animates the value when added");
+			assert.strictEqual(getComputedStyle(oBadge).animationName, "none",
+				"The shared container never animates");
+
+			oBadgeData.setValue("2");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeUpdate",
+				"Full animation animates only the value update");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeAppearMotion",
+				"Updating the value does not change the dot's animation");
+
+			oItem._setBadgeDotHidden(true);
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeDisappear",
+				"Hiding the dot animates its disappearance");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeUpdate",
+				"Hiding the dot does not change the value's animation");
+
+			oBadgeData.setValue("3");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeUpdate",
+				"Value updates animate while the dot is hidden");
+
+			oItem._showBadgeDot();
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeAppearMotion",
+				"Showing the dot animates its appearance");
+
+			oBadgeData.setVisible(false);
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeDisappear",
+				"Setting visible to false animates only the dot's disappearance");
+			assert.strictEqual(oItem.getDomRef().querySelector(".sapMBadgeIndicator").getAttribute("data-badge"), "3",
+				"The value remains displayed without the dot");
+			oBadgeData.setValue("");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeDisappear",
+				"Clearing the value of a badge without a dot animates count disappearance");
+			oBadgeData.setValue("4");
+			oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapFSPBadgeCounterAppear",
+				"Restoring a badge animates count appearance, not a value update");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "none",
+				"A badge restored without a dot does not animate the dot");
+			oBadgeData.setVisible(true);
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "sapMBadgeAppearMotion",
+				"Setting visible to true animates the dot's appearance");
+			oBadgeData.setValue("5");
+
+			oBadgeData.setAnimation(mLibrary.BadgeAnimationType.Update);
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeUpdate",
+				"Update animation animates value updates");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "none",
+				"Update mode does not animate dot visibility changes");
+
+			oBadgeData.setAnimation(mLibrary.BadgeAnimationType.None);
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "none", "None disables dot animation");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "none", "None disables value animation");
+
+			oBadgeData.setAnimation(mLibrary.BadgeAnimationType.Full);
+			oRoot.setAttribute("data-sap-ui-animation", "off");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "none", "Global setting disables dot animation");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "none", "Global setting disables value animation");
+		} finally {
+			if (sOriginalAnimation === null) {
+				oRoot.removeAttribute("data-sap-ui-animation");
+			} else {
+				oRoot.setAttribute("data-sap-ui-animation", sOriginalAnimation);
+			}
+		}
+	});
+
+	QUnit.test("Badges with a value and visible set to false render without the dot", async function(assert) {
+		const oItem = new SidePanelItem({ icon: "sap-icon://home", text: "Count only" }),
+			oRoot = document.documentElement,
+			sOriginalAnimation = oRoot.getAttribute("data-sap-ui-animation");
+
+		try {
+			oRoot.setAttribute("data-sap-ui-animation", "on");
+			oItem.addCustomData(new BadgeCustomData({ value: "5", visible: false }));
+			this.oSP.addItem(oItem);
+			await nextUIUpdate();
+
+			const oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").animationName, "none",
+				"A count-only badge does not animate a hidden dot");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapFSPBadgeCounterAppear",
+				"The count animates when first rendered");
+			assert.strictEqual(getComputedStyle(oBadge, "::before").transform, "matrix(0, 0, 0, 0, 0, 0)",
+				"The dot stays hidden");
+
+			oItem.getBadgeCustomData().setValue("6");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeUpdate",
+				"A count-only badge animates value changes");
+
+			this.oSP.invalidate();
+			await nextUIUpdate();
+			const oRenderedBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.strictEqual(oRenderedBadge?.getAttribute("data-badge"), "6", "A count-only badge is kept on re-rendering");
+			assert.ok(oRenderedBadge.classList.contains("sapFSPBadgeDotHidden"), "The dot stays hidden on re-rendering");
+			assert.strictEqual(getComputedStyle(oRenderedBadge, "::after").animationName, "none",
+				"Re-rendering doesn't replay the count animation");
+		} finally {
+			if (sOriginalAnimation === null) {
+				oRoot.removeAttribute("data-sap-ui-animation");
+			} else {
+				oRoot.setAttribute("data-sap-ui-animation", sOriginalAnimation);
+			}
+		}
+	});
+
+	QUnit.test("Value appearance, repeated updates and removal leave the dot unchanged", async function(assert) {
+		const oItem = this.oSP.getItems()[0],
+			oBadgeData = new BadgeCustomData({ value: "" }),
+			oRoot = document.documentElement,
+			sOriginalAnimation = oRoot.getAttribute("data-sap-ui-animation");
+
+		try {
+			oRoot.setAttribute("data-sap-ui-animation", "on");
+			oItem.addCustomData(oBadgeData);
+			await nextUIUpdate();
+			const oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+
+			oBadgeData.setValue("1");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapFSPBadgeCounterAppear",
+				"Adding a count to a dot-only badge animates the count");
+			oBadgeData.setValue("2");
+			const oFirstUpdate = oBadge.getAnimations({ subtree: true }).find((oAnimation) => oAnimation.animationName === "sapMBadgeUpdate");
+			oBadgeData.setValue("3");
+			const oSecondUpdate = oBadge.getAnimations({ subtree: true }).find((oAnimation) => oAnimation.animationName === "sapMBadgeUpdate");
+			assert.ok(oFirstUpdate && oSecondUpdate && oFirstUpdate !== oSecondUpdate,
+				"Consecutive count updates restart the animation");
+
+			oBadgeData.setValue("");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapMBadgeDisappear",
+				"Clearing the count animates its disappearance");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").content, '"3"',
+				"The previous count remains available during disappearance");
+			assert.notOk(oBadge.classList.contains("sapFSPBadgeDotRemove"), "Clearing the count does not hide the dot");
+
+			oBadgeData.setValue("4");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").animationName, "sapFSPBadgeCounterAppear",
+				"A count can reappear while its disappearance was in progress");
+			assert.strictEqual(getComputedStyle(oBadge, "::after").content, '"4"', "The new count is rendered");
+
+			await nextUIUpdate();
+			assert.strictEqual(getComputedStyle(oItem.getDomRef().querySelector(".sapMBadgeIndicator"), "::after").animationName,
+				"sapFSPBadgeCounterAppear", "The value change animation survives its own rendering update");
+
+			this.oSP.invalidate();
+			await nextUIUpdate();
+			const oRenderedBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.strictEqual(getComputedStyle(oRenderedBadge, "::before").animationName, "none",
+				"Unrelated re-rendering does not replay dot animation");
+			assert.strictEqual(getComputedStyle(oRenderedBadge, "::after").animationName, "none",
+				"Unrelated re-rendering does not replay count animation");
+		} finally {
+			if (sOriginalAnimation === null) {
+				oRoot.removeAttribute("data-sap-ui-animation");
+			} else {
+				oRoot.setAttribute("data-sap-ui-animation", sOriginalAnimation);
+			}
+		}
+	});
+
+	QUnit.test("Badge value is rendered as '9+' when greater than 99", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0],
+			oBadgeCustomData = new BadgeCustomData({ value: "99" });
+
+		// Act
+		oItem.addCustomData(oBadgeCustomData);
+		const oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+
+		// Assert
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "99", "Value '99' is rendered as is");
+
+		// Act
+		oBadgeCustomData.setValue("100");
+
+		// Assert
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "9+", "Value '100' is rendered as '9+'");
+		assert.strictEqual(oBadgeCustomData.getValue(), "100", "Badge value is not modified");
+
+		// Act
+		oBadgeCustomData.setValue("1234");
+
+		// Assert
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "9+", "Value '1234' is rendered as '9+'");
+		assert.strictEqual(oBadgeCustomData.getValue(), "1234", "Badge value is not modified");
+
+		// Act
+		oBadgeCustomData.setValue("7");
+
+		// Assert
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "7", "Value '7' is rendered as is");
+	});
+
+	QUnit.test("Badge with empty value is rendered as dot-only", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0];
+
+		// Act
+		oItem.addCustomData(new BadgeCustomData({ value: "" }));
+
+		// Assert
+		const oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+		assert.ok(oBadge, "Badge indicator is rendered");
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "", "Badge value is empty for dot-only visualization");
+	});
+
+	QUnit.test("A badge set before rendering is rendered after rendering", async function(assert) {
+		// Arrange
+		this.oSP.destroy();
+		this.oSP = new SidePanel();
+		addItems(this.oSP, 3);
+
+		const oItem = this.oSP.getItems()[0];
+		oItem.addCustomData(new BadgeCustomData({ value: "5" }));
+
+		// Act
+		this.oSP.placeAt("test-parent");
+		await nextUIUpdate();
+
+		// Assert
+		const oBadge = oItem.getDomRef().querySelector(".sapFSPItemBadgeHolder .sapMBadgeIndicator");
+		assert.ok(oBadge, "Badge is rendered after rendering when set beforehand");
+		assert.strictEqual(oBadge.getAttribute("data-badge"), "5", "Badge value is '5'");
+	});
+
+	QUnit.test("Hiding a badge detaches it", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0];
+		oItem.addCustomData(new BadgeCustomData({ value: "3" }));
+		assert.ok(oItem._isBadgeAttached, "Badge is attached initially");
+
+		// Act
+		oItem.getBadgeCustomData().setVisible(false);
+
+		// Assert
+		assert.ok(oItem._isBadgeAttached, "Badge with a value stays attached when only its dot is hidden");
+
+		// Act
+		oItem.getBadgeCustomData().setValue("");
+
+		// Assert
+		assert.notOk(oItem._isBadgeAttached, "Badge is detached when it has neither a dot nor a value");
+	});
+
+	QUnit.test("Overflow item shows an aggregated badge for hidden badged items", async function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[0],
+			oOverflowItem = oSP.getAggregation("_overflowItem");
+
+		oItem.addCustomData(new BadgeCustomData({ value: "2" }));
+		// simulate that the badged item resides in the overflow menu
+		oSP._mOverflowItemsMap = { "menuItemId": oItem };
+
+		// Act
+		oSP._updateOverflowItemBadge();
+		await nextUIUpdate();
+
+		// Assert
+		const oOverflowBadge = oOverflowItem.getBadgeCustomData();
+		assert.ok(oOverflowBadge && oOverflowBadge.getVisible(), "Overflow item shows an aggregated badge when a hidden item has a badge");
+
+		// Act - hide the hidden item's badge
+		oItem.getBadgeCustomData().setVisible(false);
+		oSP._updateOverflowItemBadge();
+
+		// Assert
+		assert.notOk(oOverflowItem.getBadgeCustomData().getVisible(), "Overflow item badge is cleared when no hidden item has a badge");
+	});
+
+	QUnit.test("Overflow item badge is cleared when all overflow badge dots are hidden", async function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[0],
+			oOverflowItem = oSP.getAggregation("_overflowItem");
+
+		oItem.addCustomData(new BadgeCustomData({ value: "5" }));
+		oSP._mOverflowItemsMap = { "menuItemId": oItem };
+
+		// Act - initial sync with visible dot
+		oSP._updateOverflowItemBadge();
+		await nextUIUpdate();
+
+		// Assert
+		assert.ok(oOverflowItem.getBadgeCustomData().getVisible(),
+			"Overflow item badge is visible when an overflow item has a visible dot");
+
+		// Act - hide only the source dot (badge value remains)
+		oItem._setBadgeDotHidden(true);
+		oSP._updateOverflowItemBadge();
+		await nextUIUpdate();
+
+		// Assert
+		assert.notOk(oOverflowItem.getBadgeCustomData().getVisible(),
+			"Overflow item badge is hidden when no overflow item has a visible dot");
+	});
+
+	QUnit.test("Adding a value-only badge to an overflow item does not show the overflow attention dot", async function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[2],
+			oOverflowItem = oSP.getAggregation("_overflowItem"),
+			oOverflowBadgeUpdateSpy = this.spy(oOverflowItem, "onBadgeUpdate");
+
+		oSP._iVisibleItems = 2;
+		oSP._initItemNavigation();
+
+		// Act
+		oItem.addCustomData(new BadgeCustomData({ value: "3", visible: false }));
+		await nextUIUpdate();
+
+		// Assert
+		assert.ok(oOverflowBadgeUpdateSpy.notCalled, "The overflow attention dot doesn't appear and disappear");
+		assert.notOk(oOverflowItem.getBadgeCustomData()?.getVisible(), "The overflow item shows no attention dot");
+	});
+
+	QUnit.test("Overflow item badge follows badge dot changes of overflow items", async function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[2],
+			oOverflowItem = oSP.getAggregation("_overflowItem");
+
+		oItem.addCustomData(new BadgeCustomData({ value: "5" }));
+		// place the last two items in the overflow menu
+		oSP._iVisibleItems = 2;
+		oSP._initItemNavigation();
+		oSP._updateOverflowItemBadge();
+		await nextUIUpdate();
+
+		// Act - hide the only overflow source dot
+		oItem._setBadgeDotHidden(true);
+		await nextUIUpdate();
+
+		// Assert
+		assert.notOk(oOverflowItem.getBadgeCustomData().getVisible(),
+			"Overflow item badge is hidden when the source dot is hidden");
+
+		// Act - show source dot again
+		oItem._showBadgeDot();
+		await nextUIUpdate();
+
+		// Assert
+		assert.ok(oOverflowItem.getBadgeCustomData().getVisible(),
+			"Overflow item badge is restored when the source dot is shown again");
+
+		// Act - the item no longer resides in the overflow menu
+		oSP._resetOverflowItemsMap();
+		oSP._updateOverflowItemBadge();
+		oItem._setBadgeDotHidden(true);
+		oItem._showBadgeDot();
+
+		// Assert
+		assert.notOk(oOverflowItem.getBadgeCustomData().getVisible(),
+			"Badge changes of items outside the overflow menu do not update the overflow item badge");
+	});
+
+	QUnit.test("Overflow menu item end content mirrors side panel badge value and dot state", function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[0],
+			oOverflowMenu = oSP.getAggregation("_overflowMenu"),
+			oMenuItem = new MenuItem({ text: "Overflow 1" });
+		let oEndContent;
+
+		oOverflowMenu.addItem(oMenuItem);
+		oSP._mOverflowItemsMap = {};
+		oSP._mOverflowItemsMap[oMenuItem.getId()] = oItem;
+
+		oItem.addCustomData(new BadgeCustomData({ value: "3" }));
+		oSP._updateOverflowItemBadge();
+
+		// Assert - value + dot
+		oEndContent = oMenuItem.getEndContent()[0];
+		assert.ok(oEndContent && oEndContent.isA("sap.m.Text"), "Menu item end content text badge is created");
+		assert.strictEqual(oEndContent.getText(), "(3)", "Menu item text badge value is synced");
+		assert.notOk(oEndContent.hasStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot"),
+			"Menu item text badge dot is shown");
+
+		// Act - dot auto-hidden on source item
+		oItem._setBadgeDotHidden(true);
+		oSP._updateOverflowItemBadge();
+
+		// Assert - value kept, dot hidden
+		oEndContent = oMenuItem.getEndContent()[0];
+		assert.strictEqual(oEndContent.getText(), "(3)", "Menu item text badge value remains after dot hide");
+		assert.ok(oEndContent.hasStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot"),
+			"Menu item text badge dot is hidden when source dot is hidden");
+
+		// Act - switch to dot-only source badge
+		oItem._setBadgeDotHidden(false);
+		oItem.getBadgeCustomData().setValue("");
+		oSP._updateOverflowItemBadge();
+
+		// Assert - dot only
+		oEndContent = oMenuItem.getEndContent()[0];
+		assert.strictEqual(oEndContent.getText(), "", "Menu item text badge has empty value for dot-only source badge");
+		assert.notOk(oEndContent.hasStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot"),
+			"Menu item text badge dot is shown for dot-only source badge");
+	});
+
+	QUnit.test("All overflow menu items use sap.m.Text badges", function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oOverflowMenu = oSP.getAggregation("_overflowMenu"),
+			oItems = oSP.getItems().slice(),
+			oExtraItem = new SidePanelItem({ text: "Extra", icon: "sap-icon://add" }),
+			aMenuItems = [];
+		let i;
+
+		oSP.addItem(oExtraItem);
+		oItems.push(oExtraItem);
+		oSP._mOverflowItemsMap = {};
+
+		for (i = 0; i < 4; i++) {
+			aMenuItems.push(new MenuItem({ text: "Overflow " + i }));
+			oOverflowMenu.addItem(aMenuItems[i]);
+			oSP._mOverflowItemsMap[aMenuItems[i].getId()] = oItems[i];
+			oItems[i].addCustomData(new BadgeCustomData({ value: String(i + 1) }));
+		}
+
+		// Act
+		oSP._updateOverflowItemBadge();
+
+		// Assert
+		aMenuItems.forEach(function(oMenuItem, iIndex) {
+			var oEndContent = oMenuItem.getEndContent()[0];
+
+			assert.ok(oEndContent.isA("sap.m.Text"), "Overflow item " + iIndex + " uses a sap.m.Text badge");
+			assert.strictEqual(oEndContent.getText(), "(" + (iIndex + 1) + ")", "Overflow item " + iIndex + " shows the badge value");
+		});
+	});
+
+	QUnit.test("Overflow menu item end content is removed when source badge is hidden", function(assert) {
+		// Arrange
+		const oSP = this.oSP,
+			oItem = oSP.getItems()[0],
+			oOverflowMenu = oSP.getAggregation("_overflowMenu"),
+			oMenuItem = new MenuItem({ text: "Overflow 2" });
+
+		oOverflowMenu.addItem(oMenuItem);
+		oSP._mOverflowItemsMap = {};
+		oSP._mOverflowItemsMap[oMenuItem.getId()] = oItem;
+
+		oItem.addCustomData(new BadgeCustomData({ value: "4" }));
+		oSP._updateOverflowItemBadge();
+		assert.strictEqual(oMenuItem.getEndContent().length, 1, "Menu item badge end content is created");
+
+		// Act
+		oItem.getBadgeCustomData().setVisible(false);
+		oSP._updateOverflowItemBadge();
+
+		// Assert
+		assert.strictEqual(oMenuItem.getEndContent()[0].getText(), "(4)", "Menu item keeps the value when only the dot is hidden");
+		assert.ok(oMenuItem.getEndContent()[0].hasStyleClass("sapFSPSidePanelMenuItemBadgeTextControlNoDot"),
+			"Menu item hides the dot when the source badge isn't visible");
+
+		// Act
+		oItem.getBadgeCustomData().setValue("");
+		oSP._updateOverflowItemBadge();
+
+		// Assert
+		assert.strictEqual(oMenuItem.getEndContent().length, 0, "Menu item badge end content is removed when source badge is hidden");
+	});
+
+	QUnit.test("Auto-hide hides only the badge dot and keeps the badge value", async function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0];
+		let oBadge,
+			oClock;
+
+		oItem.addCustomData(new BadgeCustomData({ value: "1" }));
+		await nextUIUpdate();
+		oClock = sinon.useFakeTimers();
+
+		try {
+			assert.ok(oItem.getBadgeCustomData().getVisible(), "Badge is visible before selection");
+
+			// Act - select the badged item (triggers _startBadgeHiding internally)
+			this.oSP.setSelectedItem(oItem);
+			oClock.tick(3001);
+			oClock.restore();
+			oClock = null;
+			await nextUIUpdate();
+
+			// Assert
+			oBadge = oItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.notOk(oItem._iHideBadgeTimeout, "Auto-hide timeout is cleared once it finishes");
+			assert.ok(oItem.getBadgeCustomData().getVisible(), "Badge custom data remains visible after auto-hide");
+			assert.ok(oBadge.classList.contains("sapFSPBadgeDotHidden"), "Only the badge dot is hidden");
+			assert.strictEqual(oBadge.getAttribute("data-badge"), "1", "Badge value remains available");
+		} finally {
+			if (oClock) {
+				oClock.restore();
+			}
+		}
+	});
+
+	QUnit.test("Auto-hidden badge dot remains hidden after selecting another item", async function(assert) {
+		// Arrange
+		const oFirstItem = this.oSP.getItems()[0],
+			oSecondItem = this.oSP.getItems()[1];
+		let oClock = sinon.useFakeTimers(),
+			oBadge;
+
+		oFirstItem.addCustomData(new BadgeCustomData({ value: "2" }));
+		oSecondItem.addCustomData(new BadgeCustomData({ value: "3" }));
+		await nextUIUpdate();
+
+		try {
+			// Act - hide first dot via auto-hide
+			this.oSP.setSelectedItem(oFirstItem);
+			oClock.tick(3001);
+			oClock.restore();
+			oClock = null;
+			await nextUIUpdate();
+
+			// Act - switch selection to another item
+			this.oSP.setSelectedItem(oSecondItem);
+			await nextUIUpdate();
+
+			// Assert
+			oBadge = oFirstItem.getDomRef().querySelector(".sapMBadgeIndicator");
+			assert.ok(oBadge.classList.contains("sapFSPBadgeDotHidden"),
+				"First item's badge dot stays hidden after switching selection");
+		} finally {
+			if (oClock) {
+				oClock.restore();
+			}
+		}
+	});
+
+	QUnit.test("Badge accessibility", function(assert) {
+		// Arrange
+		const oItem = this.oSP.getItems()[0],
+			oRB = Library.getResourceBundleFor("sap.f"),
+			sBadgeId = oItem.getId() + "-sapMBadge";
+
+		// Assert
+		assert.strictEqual(oItem.getAriaLabelBadgeText(), oRB.getText("SIDEPANELITEM_BADGE"), "Badge accessibility text is provided");
+
+		// Act
+		oItem.addCustomData(new BadgeCustomData({ value: "4" }));
+
+		// Assert
+		assert.ok((oItem.getDomRef().getAttribute("aria-labelledby") || "").indexOf(sBadgeId) > -1,
+			"Badge ID is referenced via aria-labelledby when the badge appears");
+
+		// Act
+		oItem.getBadgeCustomData().setValue("");
+		oItem.getBadgeCustomData().setVisible(false);
+
+		// Assert
+		assert.strictEqual((oItem.getDomRef().getAttribute("aria-labelledby") || "").indexOf(sBadgeId), -1,
+			"Badge ID is removed from aria-labelledby when the badge disappears");
+	});
+
+	QUnit.test("Badge is rendered in the holder on phone (horizontal layout)", async function(assert) {
+		// Arrange
+		this.oSP.destroy();
+		this.stub(Device, "system").value({
+			desktop: false,
+			phone: true,
+			tablet: false
+		});
+
+		this.oSP = new SidePanel();
+		addItems(this.oSP, 3);
+		this.oSP.placeAt("test-parent");
+		await nextUIUpdate();
+
+		const oItem = this.oSP.getItems()[0];
+
+		// Act
+		oItem.addCustomData(new BadgeCustomData({ value: "7" }));
+
+		// Assert
+		const oHolder = oItem.getDomRef() && oItem.getDomRef().querySelector(".sapFSPItemBadgeHolder");
+		assert.ok(oHolder, "Badge holder is rendered on phone");
+		assert.ok(oHolder.querySelector(".sapMBadgeIndicator"), "Badge indicator is rendered inside the holder on phone");
 	});
 
 });

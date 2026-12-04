@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+	<head lang="en">
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>SidePanel - Badges</title>
+
+		<script type="text/javascript"
+				src="../../../resources/sap-ui-core.js"
+				id="sap-ui-bootstrap"
+				data-sap-ui-libs="sap.f, sap.m"
+				data-sap-ui-theme="sap_horizon">
+		</script>
+
+		<script>
+			sap.ui.getCore().attachInit(function () {
+				sap.ui.require([
+					"sap/m/Page",
+					"sap/m/App",
+					"sap/m/Text",
+					"sap/m/Button",
+					"sap/m/Input",
+					"sap/m/Label",
+					"sap/m/Switch",
+					"sap/m/Select",
+					"sap/m/VBox",
+					"sap/m/MessageToast",
+					"sap/m/BadgeCustomData",
+					"sap/m/library",
+					"sap/ui/core/Item",
+					"sap/f/SidePanel",
+					"sap/f/SidePanelItem"
+				], function (
+					Page,
+					App,
+					Text,
+					Button,
+					Input,
+					Label,
+					Switch,
+					Select,
+					VBox,
+					MessageToast,
+					BadgeCustomData,
+					mobileLibrary,
+					Item,
+					SidePanel,
+					SidePanelItem
+				) {
+					const BadgeAnimationType = mobileLibrary.BadgeAnimationType,
+						aItemsData = [
+							{ icon: "sap-icon://physical-activity", text: "Run" },
+							{ icon: "sap-icon://addresses", text: "Go home", enabled: false },
+							{ icon: "sap-icon://building", text: "Go to the office" },
+							{ icon: "sap-icon://bed", text: "Go to sleep" },
+							{ icon: "sap-icon://flight", text: "Fly abroad" },
+							{ icon: "sap-icon://cargo-train", text: "Travel" },
+							{ icon: "sap-icon://cart", text: "Go to the mall" },
+							{ icon: "sap-icon://car-rental", text: "Drive your car" },
+							{ icon: "sap-icon://create-leave-request", text: "Go on vacation", enabled: false },
+							{ icon: "sap-icon://family-protection", text: "Meet your family" },
+							{ icon: "sap-icon://lab", text: "Research", enabled: false },
+							{ icon: "sap-icon://theater", text: "Go to the theater" },
+							{ icon: "sap-icon://taxi", text: "Take a taxi" },
+							{ icon: "sap-icon://vehicle-repair", text: "Repair your car" },
+							{ icon: "sap-icon://wounds-doc", text: "Visit a doctor" },
+							{ icon: "sap-icon://umbrella", text: "Take an umbrella" },
+							{ icon: "sap-icon://puzzle", text: "Solve a puzzle" },
+							{ icon: "sap-icon://picture", text: "Draw a picture" }
+						],
+						aSidePanelItems = aItemsData.map(function (oData) {
+							return new SidePanelItem({
+								icon: oData.icon,
+								text: oData.text,
+								enabled: oData.enabled !== false,
+								content: [
+									new Text({ text: "Content for '" + oData.text + "' action item" })
+								]
+							});
+						}),
+						oItemSelect = new Select({
+							width: "100%",
+							items: aSidePanelItems.map(function (oSidePanelItem) {
+								return new Item({
+									key: oSidePanelItem.getId(),
+									text: oSidePanelItem.getText()
+								});
+							}),
+							selectedKey: aSidePanelItems[0].getId(),
+							change: updateEditor
+						}),
+						oValueInput = new Input({
+							width: "100%",
+							placeholder: "Badge value (empty for no count)"
+						}),
+						oDotSwitch = new Switch({ state: true }),
+						oAnimationSelect = new Select({
+							width: "100%",
+							selectedKey: BadgeAnimationType.Full,
+							items: [
+								new Item({ key: BadgeAnimationType.Full, text: "Full" }),
+								new Item({ key: BadgeAnimationType.Update, text: "Update" }),
+								new Item({ key: BadgeAnimationType.None, text: "None" })
+							]
+						}),
+						oTooltipInput = new Input({
+							width: "100%",
+							placeholder: "Tooltip text (leave empty to clear)"
+						});
+
+					function getSelectedSidePanelItem() {
+						const sId = oItemSelect.getSelectedKey();
+
+						return aSidePanelItems.find(function (oSidePanelItem) {
+							return oSidePanelItem.getId() === sId;
+						});
+					}
+
+					function updateEditor() {
+						const oSidePanelItem = getSelectedSidePanelItem(),
+							oBadge = oSidePanelItem.getBadgeCustomData();
+
+						oValueInput.setValue(oBadge ? oBadge.getValue() : "");
+						oDotSwitch.setState(!!oBadge && oBadge.getVisible());
+						oAnimationSelect.setSelectedKey(oBadge ? oBadge.getAnimation() : BadgeAnimationType.Full);
+						oTooltipInput.setValue(oSidePanelItem.getTooltip_AsString() || "");
+					}
+
+					function applyBadge() {
+						const oSidePanelItem = getSelectedSidePanelItem(),
+							oBadge = oSidePanelItem.getBadgeCustomData(),
+							sValue = oValueInput.getValue().trim(),
+							bDot = oDotSwitch.getState(),
+							sAnimation = oAnimationSelect.getSelectedKey();
+
+						// "visible" controls the attention dot; a badge with a value stays displayed without it.
+						// Show the dot before and hide it after changing the value, so the badge isn't removed in between.
+						if (!oBadge) {
+							oSidePanelItem.addCustomData(new BadgeCustomData({ value: sValue, visible: bDot, animation: sAnimation }));
+						} else if (bDot) {
+							oBadge.setAnimation(sAnimation);
+							oBadge.setVisible(true);
+							oBadge.setValue(sValue);
+						} else {
+							oBadge.setAnimation(sAnimation);
+							oBadge.setValue(sValue);
+							oBadge.setVisible(false);
+						}
+
+						oSidePanelItem.setTooltip(oTooltipInput.getValue().trim() || null);
+
+						MessageToast.show("Badge applied to '" + oSidePanelItem.getText() + "'");
+					}
+
+					const oSidePanel = new SidePanel("mySidePanel", {
+						mainContent: [
+							new VBox({
+								width: "20rem",
+								items: [
+									new Label({ text: "Compact mode", labelFor: "compactSwitch" }),
+									new Switch("compactSwitch", {
+										state: false,
+										change: function (oEvent) {
+											document.body.classList.toggle("sapUiSizeCompact", oEvent.getParameter("state"));
+										}
+									}),
+									new Label({ text: "Side panel item", labelFor: oItemSelect }).addStyleClass("sapUiSmallMarginTop"),
+									oItemSelect,
+									new Label({ text: "Badge value", labelFor: oValueInput }).addStyleClass("sapUiSmallMarginTop"),
+									oValueInput,
+									new Label({ text: "Attention dot", labelFor: oDotSwitch }).addStyleClass("sapUiSmallMarginTop"),
+									oDotSwitch,
+									new Label({ text: "Animation", labelFor: oAnimationSelect }).addStyleClass("sapUiSmallMarginTop"),
+									oAnimationSelect,
+									new Label({ text: "Item tooltip", labelFor: oTooltipInput }).addStyleClass("sapUiSmallMarginTop"),
+									oTooltipInput,
+									new Button({
+										text: "Apply",
+										type: "Emphasized",
+										press: applyBadge
+									}).addStyleClass("sapUiSmallMarginTop")
+								]
+							}).addStyleClass("sapUiSmallMargin")
+						],
+						sidePanelWidth: "400px",
+						sidePanelResizable: true,
+						items: aSidePanelItems
+					});
+
+					updateEditor();
+
+					new App({
+						pages: [
+							new Page("page", {
+								title: "SidePanel - Badges",
+								content: [ oSidePanel ]
+							})
+						]
+					}).placeAt("body");
+				});
+			});
+		</script>
+	</head>
+	<body id="body" class="sapUiBody">
+	</body>
+</html>
