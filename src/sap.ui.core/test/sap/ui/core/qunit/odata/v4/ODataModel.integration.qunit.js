@@ -30123,6 +30123,10 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// area on top while the created persisted entries are moved into their server positions.
 	// JIRA: CPOUI5ODATAV4-3683
 	//
+	// The expansion request excludes the persisted created entities while they remain in the
+	// creation area, so that they are not shown again among the group's children.
+	// SNOW: DINC1116207
+	//
 	// The $count is maintained on the client side: it is increased when a (non-inactive) entity is
 	// created, and decreased again if that creation is canceled. An inactive entity is not counted
 	// until it is activated; removing an inactive entity leaves the count unchanged. Deleting a
@@ -30308,20 +30312,20 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		const oGroupA = oListBinding.getCurrentContexts()[2];
 
 		this.expectRequest("BusinessPartners?$count=true"
-				+ "&$filter=Country eq 'A'" + (bWithFilter ? " and (SalesNumber ge 0)" : "")
+				+ "&$filter=(Country eq 'A'" + (bWithFilter ? " and (SalesNumber ge 0)" : "")
+					+ ") and not (Id eq 3 or Id eq 4)" // exclusive filter
 				+ "&$select=Country,Id,SalesNumber&$skip=0&$top=5", {
 				"@odata.count" : "1",
 				value : [
 					// for simplification, provide a dummy SalesNumber allowing to easily
 					// distinguish the items in checkTable
 					{Country : "A", Id : 1, SalesNumber : 8}
-					//TODO: return created entities - or use exclusive $filter?
 				]
 			})
 			.expectChange("id", [,,, "1"]);
 
 		await Promise.all([
-			// code under test
+			// code under test (SNOW: DINC1116207)
 			oGroupA.expand(),
 			this.waitForChanges(assert, "expand 'A'")
 		]);

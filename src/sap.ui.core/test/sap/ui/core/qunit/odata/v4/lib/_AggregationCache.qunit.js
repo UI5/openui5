@@ -689,6 +689,13 @@ sap.ui.define([
 		this.mock(_AggregationCache).expects("fixDuplicatePredicate").on(oCache)
 			.withExactArgs("~oElement~", "~sPredicate~").returns("~fixedPredicate~");
 
+		const bChildLeaf = oPICT.oParentGroupNode && (oPICT.bLeaf || bExpandTo);
+		this.mock(oAggregationCache.oFirstLevel).expects("getExclusiveFilter")
+			.exactly(bChildLeaf ? 1 : 0)
+			.on(oAggregationCache.oFirstLevel)
+			.withExactArgs()
+			.returns("~exclusiveFilters~");
+
 		assert.strictEqual(
 			// code under test
 			oAggregationCache.createGroupLevelCache(oPICT.oParentGroupNode, oPICT.bHasGrandTotal),
@@ -709,6 +716,13 @@ sap.ui.define([
 			assert.strictEqual(oCache.$parentFilter, "~filter~");
 		} else {
 			assert.notOk("$parentFilter" in oCache);
+		}
+
+		if (bChildLeaf) {
+			// code under test
+			assert.strictEqual(oCache.getExclusiveFilter(), "~exclusiveFilters~");
+		} else {
+			assert.strictEqual(oCache.getExclusiveFilter, undefined, "unchanged");
 		}
 	});
 	});
@@ -786,6 +800,7 @@ sap.ui.define([
 			"~sPredicate~");
 
 		assert.notOk("fixDuplicatePredicate" in oCache); // no override for hierarchy
+		assert.notOk("getExclusiveFilter" in oCache); // no override for hierarchy
 		if (oParentGroupNode) {
 			assert.strictEqual(oCache.$parentFilter, "~filter~");
 		} else {
