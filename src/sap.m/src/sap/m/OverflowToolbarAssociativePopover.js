@@ -188,18 +188,6 @@ sap.ui.define(['sap/ui/core/Element', './Popover', './OverflowToolbarAssociative
 		return this.getContent().concat(aAssociatedContent);
 	};
 
-	/**
-	 * Friendly function to be used externally to get the calculated popover position, if the position is not
-	 * calculated yet, calling _calcPlacment() will force the popover to calculate it
-	 * @returns {Popover._oCalcedPos|*}
-	 */
-	OverflowToolbarAssociativePopover.prototype.getCurrentPosition = function() {
-		if (!this._oCalcedPos) {
-			this._calcPlacement();
-		}
-		return this._oCalcedPos;
-	};
-
 	function fnCapitalize(sName) {
 		return sName.substring(0, 1).toUpperCase() + sName.substring(1);
 	}
