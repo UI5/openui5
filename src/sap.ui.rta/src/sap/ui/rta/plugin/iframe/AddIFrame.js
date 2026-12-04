@@ -314,6 +314,7 @@ sap.ui.define([
 	/**
 	 * Collects the context that a programmatic consumer needs to build the parameters for this plugin,
 	 * i.e. the list of parameters that are available for expression bindings in the iframe URL.
+	 * Only names, binding keys and available type metadata are returned. Sample values remain local to the dialog.
 	 * The parameters are derived from the sibling parent's element; child insertion resolves to the
 	 * same parent, so the available binding parameters are identical for both cases.
 	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Overlay for which the context is collected
@@ -321,15 +322,26 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	AddIFrame.prototype.getContext = async function(oOverlay) {
-		const oParentOverlay = this._getParentOverlay(true, oOverlay);
-		const oParent = oParentOverlay.getElement();
-		const mParameters = await AddIFrameDialog.buildUrlBuilderParametersFor(oParent);
-		return {
-			parameters: {
-				description: "Available parameters for bindings in the url (including name, label and a sample value)",
-				value: mParameters
-			}
-		};
+		try {
+			const oParentOverlay = this._getParentOverlay(true, oOverlay);
+			const oParent = oParentOverlay.getElement();
+			const aParameters = await AddIFrameDialog.buildUrlBuilderParametersFor(oParent);
+			return {
+				parameters: {
+					description: "Available field names, binding keys and types for the URL; values are resolved locally",
+					// Return metadata only; sample values remain local to the interactive URL builder.
+					value: aParameters.map((oParameter) => ({
+						label: oParameter.label,
+						key: oParameter.key,
+						...(typeof oParameter.type === "string" && { type: oParameter.type })
+					}))
+				}
+			};
+		} catch (oError) {
+			// Original error messages and stacks may contain resolved binding values or other sensitive data.
+			// Replace the error to avoid propagating that data to programmatic consumers.
+			throw new Error("Could not collect iframe binding parameters");
+		}
 	};
 
 	/**
