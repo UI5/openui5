@@ -5,6 +5,8 @@ sap.ui.define([
 	"sap/ui/fl/apply/_internal/changes/descriptor/Applier",
 	"sap/ui/fl/apply/_internal/changes/descriptor/ui5/AddLibrary",
 	"sap/ui/fl/apply/_internal/flexState/FlexState",
+	"sap/ui/fl/apply/_internal/flexObjects/FlexObjectFactory",
+	"sap/ui/fl/initial/_internal/FlexInfoSession",
 	"sap/ui/fl/initial/_internal/Storage",
 	"sap/ui/fl/initial/_internal/StorageUtils",
 	"sap/ui/fl/initial/_internal/connectors/LrepConnector",
@@ -16,6 +18,8 @@ sap.ui.define([
 	Applier,
 	AddLibrary,
 	FlexState,
+	FlexObjectFactory,
+	FlexInfoSession,
 	Storage,
 	StorageUtils,
 	LrepConnector,
@@ -283,6 +287,7 @@ sap.ui.define([
 
 			this.fnFlexStateStub = sandbox.stub(FlexState, "initialize").resolves();
 			this.fnGetAppDescriptorChangesSpy = sandbox.stub(FlexState, "getAppDescriptorChanges").returns([]);
+			this.fnFlexInfoSessionStub = sandbox.stub(FlexInfoSession, "getByReference").returns({});
 		},
 		afterEach() {
 			FlexState.clearState();
@@ -322,6 +327,46 @@ sap.ui.define([
 				assert.equal(this.fnFlexStateStub.callCount, 1, "FlexState was initialized once");
 				assert.equal(this.fnGetAppDescriptorChangesSpy.callCount, 0, "FlexState.getAppDescriptorChanges is called once");
 			}.bind(this));
+		});
+
+		["0", "selectedVersion"].forEach(function(sVersion) {
+			QUnit.test(
+				`preprocessManifest applies selected version ${sVersion} without a cachebusterToken`,
+				async function(assert) {
+					const sReference = "sap.app.descriptor.test";
+					this.fnFlexInfoSessionStub.withArgs(sReference).returns({version: sVersion});
+					this.oConfig.asyncHints.requests = [{name: "sap.ui.fl.changes", reference: sReference}];
+					const oChange = FlexObjectFactory.createAppDescriptorChange({
+						fileName: "selectedVersion_addLibrary",
+						fileType: "change",
+						changeType: "appdescr_ui5_addLibraries",
+						reference: sReference,
+						layer: Layer.CUSTOMER,
+						content: {libraries: {"selected.version.library": {minVersion: "1.136.0"}}}
+					});
+					this.fnGetAppDescriptorChangesSpy.returns([oChange]);
+					let fnResolveInitialization;
+					this.fnFlexStateStub.returns(new Promise(function(resolve) {
+						fnResolveInitialization = resolve;
+					}));
+
+					const pManifest = Preprocessor.preprocessManifest(this.oManifest, this.oConfig);
+					assert.ok(this.fnFlexStateStub.calledOnce, "FlexState initialization was started");
+					assert.notOk(this.fnGetAppDescriptorChangesSpy.called, "Changes are not read before initialization finishes");
+					fnResolveInitialization();
+					const oManifest = await pManifest;
+
+					assert.ok(
+						this.fnGetAppDescriptorChangesSpy.calledOnceWithExactly(sReference),
+						"Changes are read for the selected application"
+					);
+					assert.deepEqual(
+						oManifest["sap.ui5"].dependencies.libs["selected.version.library"],
+						{minVersion: "1.136.0"},
+						"The selected version's descriptor change is applied to the manifest"
+					);
+				}
+			);
 		});
 
 		QUnit.test("when calling 'preprocessManifest' without a fl-asyncHint", function(assert) {
