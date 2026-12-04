@@ -8,6 +8,13 @@
 
 	<m:App id="MyApp" defaultTransitionName="show">
 		<m:Page id="MyPage" title="Table Sample" titleLevel="H1">
+			<m:landmarkInfo>
+				<m:PageAccessibleLandmarkInfo
+					rootRole="None"
+					contentRole="Main"
+					headerRole="Region"
+					headerLabel="Table Sample Header"/>
+			</m:landmarkInfo>
 			<m:headerContent>
 				<m:Label text="Table Type" labelFor="selectType" showColon="true"/>
 				<m:Select id="selectType" change=".onTableTypeChange" selectedKey="GridTableType">
