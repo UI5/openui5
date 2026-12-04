@@ -64437,8 +64437,16 @@ make root = ${bMakeRoot}`;
 	// property is affected. There is a child binding with own cache for the collection affected
 	// by the side effect; instead of refreshing the whole collection, an efficient request is sent.
 	// JIRA: CPOUI5UISERVICESV3-1690
-	QUnit.test("requestSideEffects for a single property of a collection", function (assert) {
-		var oModel,
+	//
+	// An effectively kept alive row is not destroyed prematurely (JIRA: CPOUI5ODATAV4-3772)
+[false, true].forEach((bSelect) => {
+	const sTitle = "requestSideEffects for a single property of a collection; select=" + bSelect;
+
+	QUnit.test(sTitle, function (assert) {
+		var oContext42_1,
+			oListBinding,
+			oModel,
+			fnOnBeforeDestroy42_1 = sinon.spy(),
 			oTable,
 			sView = '\
 <Text id="count" text="{$count}"/>\
@@ -64505,11 +64513,11 @@ make root = ${bMakeRoot}`;
 
 		return this.createView(assert, sView, oModel).then(function () {
 			oTable = that.oView.byId("table");
+			oListBinding = oTable.getBinding("rows");
 
 			that.expectChange("count", "10"); // must not be affected by side effects below!
 
-			that.oView.byId("count").setBindingContext(
-				oTable.getBinding("rows").getHeaderContext());
+			that.oView.byId("count").setBindingContext(oListBinding.getHeaderContext());
 
 			return that.waitForChanges(assert);
 		}).then(function () {
@@ -64564,6 +64572,14 @@ make root = ${bMakeRoot}`;
 			return that.checkValueState(assert, oTable.getRows()[1].getCells()[0], "Information",
 				"This looks pretty cheap now");
 		}).then(function () {
+			oContext42_1 = oListBinding.getCurrentContexts()[0];
+			assert.strictEqual(oContext42_1.getProperty("PublicationID"), "42-1");
+			if (bSelect) {
+				oContext42_1.setSelected(true);
+			} else {
+				oContext42_1.setKeepAlive(true, fnOnBeforeDestroy42_1);
+			}
+
 			that.expectRequest("Artists(ArtistID='42',IsActiveEntity=true)/BestFriend/_Publication"
 					+ "?sap-client=123&$count=true&$filter=CurrencyCode eq 'EUR'"
 					+ "&$orderby=PublicationID&$select=CurrencyCode,Price,PublicationID"
@@ -64592,11 +64608,15 @@ make root = ${bMakeRoot}`;
 		}).then(function () {
 			that.expectRequest("Artists(ArtistID='42',IsActiveEntity=true)/BestFriend/_Publication"
 					+ "?sap-client=123"
-					+ "&$filter=PublicationID eq '42-7' or PublicationID eq '42-8'"
-					+ "&$select=Price,PublicationID&$top=2", {
+					+ "&$filter=PublicationID eq '42-1' or PublicationID eq '42-7'"
+						+ " or PublicationID eq '42-8'"
+					+ "&$select=Price,PublicationID&$top=3", {
 					value : [{ // Note: different order than before!
 						Price : "5.88", // side effect
 						PublicationID : "42-8"
+					}, {
+						Price : "5.11", // side effect
+						PublicationID : "42-1"
 					}, {
 						Price : "5.77", // side effect
 						PublicationID : "42-7"
@@ -64612,21 +64632,16 @@ make root = ${bMakeRoot}`;
 				that.waitForChanges(assert)
 			]);
 		}).then(function () {
+			sinon.assert.notCalled(fnOnBeforeDestroy42_1);
+			assert.ok(oListBinding.getAllCurrentContexts().includes(oContext42_1), "still alive");
+
 			that.expectRequest("Artists(ArtistID='42',IsActiveEntity=true)/BestFriend/_Publication"
 					+ "?sap-client=123&$count=true&$filter=CurrencyCode eq 'EUR'"
 					+ "&$orderby=PublicationID&$select=CurrencyCode,Price,PublicationID"
 					+ "&$expand=DraftAdministrativeData($select=DraftID,InProcessByUser)"
-					+ "&$skip=1&$top=2", {
+					+ "&$skip=2&$top=1", {
 					"@odata.count" : "10",
 					value : [{
-						CurrencyCode : "EUR",
-						DraftAdministrativeData : {
-							DraftID : "42-1-A",
-							InProcessByUser : "Charlie Brown"
-						},
-						Price : "5.11",
-						PublicationID : "42-1"
-					}, {
 						CurrencyCode : "EUR",
 						DraftAdministrativeData : {
 							DraftID : "42-2-A",
@@ -64637,15 +64652,21 @@ make root = ${bMakeRoot}`;
 					}]
 				})
 				.expectChange("price", [, "5.11", "5.22"])
-				.expectChange("currency", [, "EUR", "EUR"])
-				.expectChange("inProcessByUser", [, "Charlie Brown", "Schroeder"]);
+				.expectChange("currency", [,, "EUR"])
+				.expectChange("inProcessByUser", [, "Jane Doe", "Schroeder"]);
 
 			// Note: invisible, cached data was not updated and thus must be read again
 			oTable.setFirstVisibleRow(1);
 
 			return that.waitForChanges(assert);
+		}).then(function () {
+			sinon.assert.notCalled(fnOnBeforeDestroy42_1);
+			assert.strictEqual(oListBinding.getCurrentContexts()[0], oContext42_1, "still alive");
+			assert.strictEqual(oContext42_1.isKeepAlive(), !bSelect, "still kept-alive");
+			assert.strictEqual(oContext42_1.isSelected(), bSelect, "still selected");
 		});
 	});
+});
 
 	//*********************************************************************************************
 	// Scenario: Read side effects for a collection-valued navigation property where only a single
