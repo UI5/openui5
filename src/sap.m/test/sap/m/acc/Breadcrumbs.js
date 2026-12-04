@@ -11,7 +11,8 @@ sap.ui.define([
 	"sap/m/Slider",
 	"sap/ui/core/InvisibleText",
 	"sap/ui/layout/VerticalLayout",
-	"sap/ui/model/json/JSONModel"
+	"sap/ui/model/json/JSONModel",
+	"sap/m/PageAccessibleLandmarkInfo"
 ], function(
 	App,
 	Breadcrumbs,
@@ -25,7 +26,8 @@ sap.ui.define([
 	Slider,
 	InvisibleText,
 	VerticalLayout,
-	JSONModel
+	JSONModel,
+	PageAccessibleLandmarkInfo
 ) {
 	"use strict";
 
@@ -78,7 +80,12 @@ sap.ui.define([
 	oApp.addPage(new Page({
 		title: "Breadcrumbs",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "Breadcrumbs Accessibility Test Page Header"
+		}),
 		content: [new Panel({
+			headerText: "Breadcrumbs",
 			content: [oBreadcrumbs, oBreadcrumbsWithSelect]
 		})]
 	})).placeAt("content");

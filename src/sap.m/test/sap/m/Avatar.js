@@ -8,8 +8,9 @@ sap.ui.define([
 	"sap/ui/layout/Grid",
 	"sap/m/LightBox",
 	"sap/m/LightBoxItem",
-	"sap/m/App"
-], function(InvisibleText, MessageToast, Page, Avatar, Text, VBox, Grid, LightBox, LightBoxItem, App) {
+	"sap/m/App",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(InvisibleText, MessageToast, Page, Avatar, Text, VBox, Grid, LightBox, LightBoxItem, App, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	new InvisibleText("avatar_label", {text: "My label"}).toStatic();
@@ -33,6 +34,10 @@ sap.ui.define([
 	var oPage = new Page("avatar-page", {
 		title: "sap.m.Avatar",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "Avatar Test Page Header"
+		}),
 		content: [
 			new Grid({
 				defaultSpan: "XL2 L3 M6 S6",

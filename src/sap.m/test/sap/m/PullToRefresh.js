@@ -13,7 +13,8 @@ sap.ui.define([
 	"sap/m/ToolbarSpacer",
 	"sap/m/Bar",
 	"sap/m/BusyDialog",
-	"sap/m/MessageToast"
+	"sap/m/MessageToast",
+	"sap/m/PageAccessibleLandmarkInfo"
 ], function(
 	App,
 	Select,
@@ -29,7 +30,8 @@ sap.ui.define([
 	ToolbarSpacer,
 	Bar,
 	BusyDialog,
-	MessageToast
+	MessageToast,
+	PageAccessibleLandmarkInfo
 ) {
 	"use strict";
 
@@ -99,7 +101,11 @@ sap.ui.define([
 	 */
 	var overviewPage = new Page("overviewPage", {
 		title : "Pull to Refresh",
-		titleLevel: "H1"
+		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "PullToRefresh Overview Page Header"
+		})
 	});
 
 	overviewPage.addContent(new List({
@@ -137,6 +143,10 @@ sap.ui.define([
 	var detailPage = new Page("detailPage", {
 		title : "Detail Page",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "PullToRefresh Detail Page Header"
+		}),
 		showNavButton : true,
 		navButtonPress : function() {
 			app.back();
@@ -177,6 +187,11 @@ sap.ui.define([
 	var standardPull2Refresh = new Page("standardP2R", {
 		title : "Standard Pull to Refresh",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "PullToRefresh Standard Page Header",
+			footerRole: "Region", footerLabel: "PullToRefresh Standard Page Footer"
+		}),
 		enableScrolling: true,
 		showNavButton : true,
 		navButtonPress : function() {
@@ -225,6 +240,11 @@ sap.ui.define([
 	var simplePage = new Page("simplePage", {
 		title : "Hide pull-down immediately",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "PullToRefresh Simple Page Header",
+			footerRole: "Region", footerLabel: "PullToRefresh Simple Page Footer"
+		}),
 		enableScrolling: true,
 		showNavButton : true,
 		navButtonPress : function(){ app.back(); },
@@ -288,6 +308,11 @@ sap.ui.define([
 	var busyPage = new Page("busyPage", {
 		title : "Show busy dialog",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "PullToRefresh Busy Page Header",
+			footerRole: "Region", footerLabel: "PullToRefresh Busy Page Footer"
+		}),
 		enableScrolling: true,
 		showNavButton : true,
 		navButtonPress : function(){ app.back(); },

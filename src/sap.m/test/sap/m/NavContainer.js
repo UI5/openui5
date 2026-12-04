@@ -11,8 +11,9 @@ sap.ui.define([
 	"sap/m/MessageToast",
 	"sap/ui/core/Element",
 	"sap/ui/core/HTML",
-	"sap/base/Log"
-], function(App, Page, Button, HBox, mobileLibrary, Label, Input, FlexItemData, MText, MessageToast, Element, HTML, Log) {
+	"sap/base/Log",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(App, Page, Button, HBox, mobileLibrary, Label, Input, FlexItemData, MText, MessageToast, Element, HTML, Log, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	// shortcut for sap.m.FlexAlignItems
@@ -32,6 +33,10 @@ sap.ui.define([
 	var page1 = new Page("page1", {
 		title: "Page 1",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "NavContainer Test Page 1 Header"
+		}),
 		content : [ new Button({
 			text : "[default] to Page 2",
 			press : function() {
@@ -110,6 +115,10 @@ sap.ui.define([
 	var page2 = new Page("page2", {
 		title:"Page 2",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "NavContainer Test Page 2 Header"
+		}),
 		showNavButton: true,
 		navButtonPress: function() {
 			app.back();
@@ -176,6 +185,10 @@ sap.ui.define([
 	var page3 = new Page("page3", {
 		title:"Page 3",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "NavContainer Test Page 3 Header"
+		}),
 		showNavButton: true,
 		navButtonPress: function() {
 			app.backToTop();

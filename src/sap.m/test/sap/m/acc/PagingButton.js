@@ -4,8 +4,9 @@ sap.ui.define([
 	"sap/m/Label",
 	"sap/m/MessageToast",
 	"sap/m/Page",
-	"sap/m/PagingButton"
-], function(App, Input, Label, MessageToast, Page, PagingButton) {
+	"sap/m/PagingButton",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(App, Input, Label, MessageToast, Page, PagingButton, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	var app = new App("myApp", {initialPage: "page1"}),
@@ -38,6 +39,10 @@ sap.ui.define([
 		page1 = new Page("page1", {
 			title: "PagingButton",
 			titleLevel: "H1",
+			landmarkInfo: new PageAccessibleLandmarkInfo({
+				rootRole: "None", contentRole: "Main",
+				headerRole: "Region", headerLabel: "PagingButton Accessibility Test Page Header"
+			}),
 			headerContent: [
 				oPagingButton
 			],

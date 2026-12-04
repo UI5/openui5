@@ -7,8 +7,9 @@ sap.ui.define([
 	"sap/m/Input",
 	"sap/ui/core/library",
 	"sap/m/Button",
-	"sap/m/Page"
-], function (Element, InvisibleText, App, Label, ProgressIndicator, Input, coreLibrary, Button, Page) {
+	"sap/m/Page",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function (Element, InvisibleText, App, Label, ProgressIndicator, Input, coreLibrary, Button, Page, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	// shortcut for sap.ui.core.ValueState
@@ -225,6 +226,10 @@ sap.ui.define([
 	var page1 = new Page("page1", {
 		title: "Progress Indicator",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "ProgressIndicator Test Page Header"
+		}),
 		content: [
 			label2,
 			oProgInd2,

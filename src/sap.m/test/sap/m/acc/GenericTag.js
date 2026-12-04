@@ -8,9 +8,10 @@ sap.ui.define([
 	"sap/m/Page",
 	"sap/ui/core/HTML",
 	"sap/ui/core/InvisibleText",
-	"sap/ui/layout/VerticalLayout"
+	"sap/ui/layout/VerticalLayout",
+	"sap/m/PageAccessibleLandmarkInfo"
 ], function (App, GenericTag, HBox, mobileLibrary, MessageToast, ObjectNumber,
-			 Page, HTML, InvisibleText, VerticalLayout) {
+			 Page, HTML, InvisibleText, VerticalLayout, PageAccessibleLandmarkInfo) {
 	"use strict";
 
     // shortcut for sap.m.GenericTagValueState
@@ -274,6 +275,10 @@ sap.ui.define([
 	var oPage = new Page("myPage", {
 		title: "sap.m.GenericTag Test Page",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "GenericTag Accessibility Test Page Header"
+		}),
 		content: [
 			new VerticalLayout({
 				width: "100%",

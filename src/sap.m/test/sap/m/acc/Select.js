@@ -10,8 +10,9 @@ sap.ui.define([
 	"sap/m/App",
 	"sap/m/Page",
 	"sap/ui/core/HTML",
-	"sap/base/Log"
-], function(JSONModel, InvisibleText, ListItem, Select, Label, IconPool, mobileLibrary, coreLibrary, App, Page, HTML, Log) {
+	"sap/base/Log",
+	"sap/m/PageAccessibleLandmarkInfo"
+], function(JSONModel, InvisibleText, ListItem, Select, Label, IconPool, mobileLibrary, coreLibrary, App, Page, HTML, Log, PageAccessibleLandmarkInfo) {
 	"use strict";
 
 	// shortcut for sap.ui.core.ValueState
@@ -531,6 +532,10 @@ sap.ui.define([
 	new App().addPage(new Page({
 		title: "sap.m.Select",
 		titleLevel: "H1",
+		landmarkInfo: new PageAccessibleLandmarkInfo({
+			rootRole: "None", contentRole: "Main",
+			headerRole: "Region", headerLabel: "Select Accessibility Test Page Header"
+		}),
 		content: [
 			new HTML({ content: "<h2 class='sapMTitleStyleH3'>Default</h2>" }),
 			oSelect,
