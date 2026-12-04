@@ -29,29 +29,23 @@ sap.ui.define([
 		content: [
 			getTitle("Default type"),
 
-			new Label({text: "Enable notifications", wrapping: true, labelFor: "notificationSwitch"}),
-			new Switch("notificationSwitch", {}),
+			new Label({text: "Performance Cookies", wrapping: true, labelFor: "cookiesSwitch1"}),
+			new Switch("cookiesSwitch1", { customTextOn: " ", customTextOff: " "}),
 
-			new Label({text: "Dark mode", wrapping: true, labelFor: "darkModeSwitch"}),
-			new Switch("darkModeSwitch", { state: true }),
-
-			new Label({text: "Enable WiFi (system setting unavailable)", wrapping: true, labelFor: "wifiSwitch"}),
-			new Switch("wifiSwitch", { enabled: false }),
-
-			new Label("doNotDisturbLabel", {text: "Do not disturb", wrapping: true}),
-			new Switch({ ariaLabelledBy: "doNotDisturbLabel" })
+			new Label({text: "Strictly Necessary cookies", wrapping: true, labelFor: "cookiesSwitch2"}),
+			new Switch("cookiesSwitch2", { customTextOn: " ", customTextOff: " ", enabled: false, state: true })
 		]
 	}).addStyleClass("sapUiContentPadding");
 
-	var oDefaultCustomTextLayout = new VerticalLayout({
+	var oReadOnlyLayout = new VerticalLayout({
 		content: [
-			getTitle("Default type with custom text"),
+			getTitle("Read-only state"),
 
-			new Label({ text: "Location services", wrapping: true, labelFor: "locationToggle" }),
-			new Switch("locationToggle", { customTextOn: "On", customTextOff: "Off" }),
+			new Label({ text: "Auto-save (managed by admin)", wrapping: true, labelFor: "autoSaveSwitch" }),
+			new Switch("autoSaveSwitch", { type: SwitchType.AcceptReject, editable: false, state: true }),
 
-			new Label({ text: "Bluetooth (unavailable in offline mode)", wrapping: true, labelFor: "bluetoothToggle" }),
-			new Switch("bluetoothToggle", { customTextOn: "On", customTextOff: "Off", enabled: false })
+			new Label({ text: "Personalized ads (not available in your region)", wrapping: true, labelFor: "adsSwitch" }),
+			new Switch("adsSwitch", { type: SwitchType.AcceptReject, editable: false, state: false })
 		]
 	}).addStyleClass("sapUiContentPadding");
 
@@ -73,7 +67,7 @@ sap.ui.define([
 			titleLevel: TitleLevel.H1,
 			content: [
 				oDefaultType,
-				oDefaultCustomTextLayout,
+				oReadOnlyLayout,
 				oAcceptRejectLayout
 			]
 		});
