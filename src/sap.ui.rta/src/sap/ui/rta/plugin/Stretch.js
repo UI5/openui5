@@ -50,6 +50,11 @@ sap.ui.define([
 
 	Stretch.STRETCHSTYLECLASS = "sapUiRtaStretchPaddingTop";
 
+	function shouldSkipStretch(oOverlay) {
+		const oElement = oOverlay.getElement();
+		return oElement && oOverlay.getDesignTimeMetadata()?.shouldSkipStretch(oElement);
+	}
+
 	function startAtSamePosition(oParentOverlay, oOverlay) {
 		return (
 			oParentOverlay?.getGeometry() && oOverlay?.getGeometry()
@@ -383,8 +388,8 @@ sap.ui.define([
 				: oOverlay.getAssociatedDomRef();
 			if (oElementDomRef) {
 				const bIsStretched = oElementDomRef.classList.contains(Stretch.STRETCHSTYLECLASS);
-				const bShouldBeStretched = childrenAreSameSize(oOverlay, undefined, bIsStretched);
-				if (bIsStretched && !bShouldBeStretched) {
+				const bShouldBeStretched = childrenAreSameSize(oOverlay, undefined, bIsStretched) && !shouldSkipStretch(oOverlay);
+				if (!bShouldBeStretched) {
 					this.removeStretchCandidate(oOverlay);
 				} else if (!bIsStretched && bShouldBeStretched) {
 					this.addStretchCandidate(oOverlay);
@@ -406,7 +411,7 @@ sap.ui.define([
 			const bSameDOM = !Array.isArray(oParentElementDOM) && !Array.isArray(oChildElementDOM)
 				&& oParentElementDOM === oChildElementDOM;
 			if (!bSameDOM && startAtSamePosition(oParentOverlay, oOverlay)) {
-				if (childrenAreSameSize(oParentOverlay)) {
+				if (childrenAreSameSize(oParentOverlay) && !shouldSkipStretch(oParentOverlay)) {
 					this.addStretchCandidate(oParentOverlay);
 				}
 			}
@@ -429,6 +434,11 @@ sap.ui.define([
 			// The overlay might already be destroyed by the time this runs, e.g. when a candidate id
 			// stems from a sibling overlay that is torn down in the same synchronous destroy cascade.
 			if (!oOverlay) {
+				return;
+			}
+			// A dynamic opt-out may have changed since the control was registered as a candidate.
+			if (shouldSkipStretch(oOverlay)) {
+				this.removeStretchCandidate(oOverlay);
 				return;
 			}
 			const aChildOverlays = OverlayUtil.getAllChildOverlays(oOverlay);

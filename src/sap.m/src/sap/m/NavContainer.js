@@ -309,7 +309,8 @@ sap.ui.define([
 						direction: {type: "string"}
 					}
 				}
-			}
+			},
+			designtime: "sap/m/designtime/NavContainer.designtime"
 		},
 
 		renderer: NavContainerRenderer
