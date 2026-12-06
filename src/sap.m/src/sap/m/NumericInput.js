@@ -278,6 +278,7 @@ function(
 			this._attachChange();
 			this._bPaste = false; //needed to indicate when a paste is made
 			this._bNeedsVerification = false; // the control needs verification of the value state
+			this._bExternalValueStateSet = false; // set when valueState is changed externally (not by internal validation)
 			this._bValueStatePreset = true; //If there is a pre-defined value it will be set
 			this._onmousewheel = this._onmousewheel.bind(this);
 			this._oncontextmenu = function(e) {
@@ -292,16 +293,22 @@ function(
 		 * Called before the control is rendered.
 		 */
 		NumericInput.prototype.onBeforeRendering = function () {
-			const fMin = this._getMin(),
-				fMax = this._getMax(),
-				vValue = this._sOriginalValue || this.getValue(),
-				bEditable = this.getEditable(),
-				bShowStepButtons = this.getProperty("_showStepButtons"),
-				oInput = this._getInput();
+			const fMin = this._getMin();
+			const fMax = this._getMax();
+			const vValue = this._sOriginalValue || this.getValue();
+			const bEditable = this.getEditable();
+			const bShowStepButtons = this.getProperty("_showStepButtons");
+			const oInput = this._getInput();
+			const bKeepUnformattedPrecisionInput = this._hasPrecisionError() && !this._bExternalValueStateSet;
 
 			this._iRealPrecision = this._getRealValuePrecision();
 
-			!this.bLiveChange && !this._bDelayedEventFire && oInput.setValue(this._getFormattedValue(vValue));
+			if (!this.bLiveChange && !this._bDelayedEventFire) {
+				// Keep the raw user input when precision validation fails (for example "1" with
+				// displayValuePrecision=2). This prevents binding re-sync from reformatting it
+				// to "1.00" while the control is still in ValueState.Error.
+				oInput.setValue(bKeepUnformattedPrecisionInput ? this._sTempValue : this._getFormattedValue(vValue));
+			}
 			oInput.setValueState(this.getValueState());
 			if (bShowStepButtons) {
 				this._getOrCreateDecrementButton().setVisible(bEditable);
@@ -837,6 +844,7 @@ function(
 
 		NumericInput.prototype.setValueState = function(sValueState) {
 			this._bValueStatePreset = true;
+			this._bExternalValueStateSet = true;
 			this.setProperty("valueState", sValueState);
 			this._getInput().setValueState(sValueState);
 
@@ -1204,13 +1212,29 @@ function(
 		 * @param {jQuery.Event} oEvent Event object
 		 */
 		NumericInput.prototype.onsapescape = function (oEvent) {
-			if (this._fOldValue !== this._fTempValue) {
+			this._sTempValue = undefined;
+			this._bValueStatePreset = false;
+
+			if (this._fOldValue !== this._fTempValue || this._hasPrecisionError()) {
 				this._applyValue(this._fOldValue);
-				this._bNeedsVerification = true;
+				if (this._hasPrecisionError()) {
+					// A precision error from user input may not trigger a re-render (no invalidation),
+					// so verify the restored value immediately to clear the stale error state.
+					this._verifyValue();
+				} else {
+					this._bNeedsVerification = true;
+				}
 			}
 			if (oEvent) {
 				oEvent.setMarked();
 			}
+		};
+
+		NumericInput.prototype._hasPrecisionError = function () {
+			const bIsValueWithCorrectPrecision = typeof this._sTempValue === "string" && this._isValueWithCorrectPrecision(this._sTempValue);
+			const bIsValueStateError = this.getValueState() === ValueState.Error;
+			const bHasPrecisionError = bIsValueStateError && !bIsValueWithCorrectPrecision;
+			return bHasPrecisionError;
 		};
 
 		/**
@@ -1245,6 +1269,7 @@ function(
 			this._disableButtons(this._parseNumber(this._getInput().getValue()), this._getMax(), this._getMin());
 			this._verifyValue();
 			this._bValueStatePreset = false;
+			this._bExternalValueStateSet = false;
 		};
 
 		/**
@@ -1257,6 +1282,8 @@ function(
 			const oInput = this._getInput();
 			const oNewValue = oInput.getValue();
 			const bIsNotInValidRange = this._isLessThanMin(oNewValue) || this._isMoreThanMax(oNewValue);
+
+			this._bExternalValueStateSet = false;
 
 			if (!this._isButtonFocused() ) {
 

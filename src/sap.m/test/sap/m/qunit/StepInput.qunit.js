@@ -2656,6 +2656,57 @@ sap.ui.define([
 		assert.strictEqual(this.stepInput._getNumericInput()._getInput()._getInputValue(), "6.000", "The input is set and formatted correctly");
 	});
 
+	QUnit.test("binding re-sync keeps unformatted value when precision validation fails", function (assert) {
+		this.oModel.setData({
+			vValue: 1.23,
+			vPrecision: 2
+		});
+		this.stepInput.setModel(this.oModel);
+		oCore.applyChanges();
+
+		var oInput = this.stepInput._getNumericInput()._getInput();
+
+		oInput.onfocusin();
+		oInput._$input.trigger("focus").val("1").trigger("input");
+		oInput.fireChange({ value: "1" });
+		oCore.applyChanges();
+
+		assert.strictEqual(this.oModel.getProperty("/vValue"), 1,
+			"Model is updated to 1 via two-way binding");
+		assert.strictEqual(this.stepInput.getValueState(), ValueState.Error,
+			"ValueState remains Error because entered value does not match displayValuePrecision");
+		assert.strictEqual(oInput.getValue(), "1",
+			"Input keeps raw user value and is not reformatted to fixed precision during binding re-sync");
+	});
+
+	QUnit.test("external setValueState(Error) does not cause stale _sTempValue to override formatted value on binding re-sync", function (assert) {
+		this.oModel.setData({
+			vValue: 1.23,
+			vPrecision: 2
+		});
+		this.stepInput.setModel(this.oModel);
+		oCore.applyChanges();
+
+		var oInput = this.stepInput._getNumericInput()._getInput();
+
+		// Simulate user typing "1" → precision error
+		oInput.onfocusin();
+		oInput._$input.trigger("focus").val("1").trigger("input");
+		oInput.fireChange({ value: "1" });
+		oCore.applyChanges();
+
+		assert.strictEqual(this.stepInput.getValueState(), ValueState.Error, "ValueState is Error after typing '1'");
+		assert.strictEqual(oInput.getValue(), "1", "Input shows raw '1' after typing");
+
+		// External server-side validation sets Error explicitly and updates the model value
+		this.stepInput._getNumericInput().setValueState(ValueState.Error);
+		this.oModel.setProperty("/vValue", 2.50);
+		oCore.applyChanges();
+
+		assert.strictEqual(oInput.getValue(), "2.50",
+			"Input shows the new formatted model value and is not overridden by stale _sTempValue");
+	});
+
 	QUnit.test("_getDisplayValuePrecision uses scale from OData Decimal type constraint", function (assert) {
 		// Decimal(29,10): precision=29, scale=10 — only scale (digits after decimal) is relevant for display
 		this.oModel.setData({ vValue: 10.5 });
@@ -2802,6 +2853,42 @@ sap.ui.define([
 		this.stepInput.onsapescape();
 		// Assert
 		assert.equal(oSpy.callCount, 1, "onsapescape() of the input is called once");
+	});
+
+	QUnit.test("onsapescape after precision error clears error state and shows formatted current value", function (assert) {
+		// Use NumericInput directly (no StepInput binding) so _fOldValue stays stable
+		var oNumericInput = new NumericInput({
+			value: 2,
+			displayValuePrecision: 2
+		});
+		oNumericInput.placeAt("qunit-fixture");
+		oCore.applyChanges();
+
+		var oInput = oNumericInput._getInput();
+
+		// Directly set up precision error state without triggering _change/_changeValue,
+		// to keep _fOldValue = 2 (unchanged from initial setValue).
+		oNumericInput._sTempValue = "1";
+		oNumericInput._fTempValue = 1;
+		oInput.setValue("1");
+		oNumericInput._bValueStatePreset = false;
+		oNumericInput.setProperty("valueState", "Error");
+		oInput.setValueState("Error");
+
+		assert.strictEqual(oNumericInput.getValueState(), "Error",
+			"ValueState is Error (precision mismatch)");
+		assert.strictEqual(oInput.getValue(), "1",
+			"Input shows raw '1' while in error state");
+
+		// Press Esc
+		oNumericInput.onsapescape();
+
+		assert.strictEqual(oNumericInput.getValueState(), ValueState.None,
+			"ValueState is cleared after Esc");
+		assert.strictEqual(oInput.getValue(), "2.00",
+			"Input shows the formatted previous value after Esc");
+
+		oNumericInput.destroy();
 	});
 
 	QUnit.module("Private API", {
