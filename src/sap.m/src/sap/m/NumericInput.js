@@ -619,10 +619,9 @@ function(
 		 * @private
 		 */
 		NumericInput.prototype._handleButtonPress = function (fMultiplier)	{
-			// Focus the input on mobile devices when button is pressed
-			if (Device.system.phone || Device.system.tablet) {
-				this.focus();
-			}
+			// Explicitly focus the input after button click on all devices.
+			// On desktop, the mousedown preventDefault (needed to prevent aria-hidden focus conflict)
+			this.focus();
 
 			if (!this._bSpinStarted) {
 				// short click, just a single inc/dec button
@@ -1602,6 +1601,10 @@ function(
 			// Desktop events
 			const oEvents = {
 					onmousedown: function (oEvent) {
+					if (oEvent.cancelable !== false) {
+						oEvent.preventDefault?.();
+					}
+
 						// check if the left mouse button is down
 						if (oEvent.button === 0 && !this._btndown) {
 							this._btndown = true;
