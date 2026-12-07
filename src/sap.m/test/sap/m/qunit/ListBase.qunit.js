@@ -3266,7 +3266,7 @@ sap.ui.define([
 			oItem._oMultiSelectControl.focus();
 			qutils.triggerKeydown(document.activeElement, KeyCodes.SPACE);
 			await nextUIUpdate();
-			assert.ok(fnInvisibleMessageAnnounce.notCalled, "InvisibleMessage#announce method not called, since focused element is the selection control");
+			assert.ok(fnInvisibleMessageAnnounce.neverCalledWith(oRb.getText("LIST_ITEM_SELECTED"), "Assertive"), "Selection change not announced, since focused element is the selection control");
 
 			fnInvisibleMessageAnnounce.restore();
 			oList.destroy();

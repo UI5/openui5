@@ -3,8 +3,9 @@
  */
 
 // Provides control sap.m.List.
-sap.ui.define(["./library", "./ListBase", "./ListRenderer", "sap/ui/core/Lib", "sap/ui/core/InvisibleText"],
-	function(library, ListBase, ListRenderer, Library, InvisibleText) {
+sap.ui.define(["./library", "./ListBase", "./ListRenderer", "sap/ui/core/Lib", "sap/ui/core/InvisibleText",
+	"sap/ui/core/ControlBehavior", "sap/ui/core/InvisibleMessage"],
+	function(library, ListBase, ListRenderer, Library, InvisibleText, ControlBehavior, InvisibleMessage) {
 	"use strict";
 
 
@@ -133,6 +134,50 @@ sap.ui.define(["./library", "./ListBase", "./ListRenderer", "sap/ui/core/Lib", "
 
 	List.prototype._hasNestedGrouping = function() {
 		return this.getAriaRole() === "list";
+	};
+
+	List.prototype.onItemFocusIn = function(oItem, oFocusedControl, oEvent) {
+		ListBase.prototype.onItemFocusIn.call(this, oItem, oFocusedControl, oEvent);
+		this._announceNavigationHint(oItem, oFocusedControl);
+	};
+
+	// Default resource bundle keys for the keyboard navigation hints
+	List.prototype._sMoveToContentHintKey = "LIST_ITEM_F2_MOVE_TO_CONTENT";
+	List.prototype._sMoveToItemHintKey = "LIST_ITEM_F2_MOVE_TO_ITEM";
+
+	/**
+	 * Overrides the resource bundle keys for the keyboard navigation hints
+	 *
+	 * <b>Note:</b> Can be used by controls that utilize the List, but implement a different key for in-item navigation.
+	 *
+	 * @param {string} sMoveToContentHintKey Resource bundle key for the hint announced when the focus is on the item
+	 * @param {string} sMoveToItemHintKey Resource bundle key for the hint announced when the focus is on an interactive element inside the item
+	 * @private
+	 * @ui5-restricted sap.m.upload.UploadSet
+	 * @since 1.156
+	 */
+	List.prototype.applyNavigationHintKeys = function(sMoveToContentHintKey, sMoveToItemHintKey) {
+		this._sMoveToContentHintKey = sMoveToContentHintKey;
+		this._sMoveToItemHintKey = sMoveToItemHintKey;
+	};
+
+	// Announces each in-item navigation hint once per List instance.
+	List.prototype._announceNavigationHint = function(oItem, oFocusedControl) {
+		if (!ControlBehavior.isAccessibilityEnabled()) {
+			return;
+		}
+
+		const oBundle = Library.getResourceBundleFor("sap.m");
+
+		if (oFocusedControl === oItem) {
+			if (!this._bMoveToContentHintAnnounced && oItem.getTabbables().length > 0) {
+				InvisibleMessage.getInstance().announce(oBundle.getText(this._sMoveToContentHintKey), "Polite");
+				this._bMoveToContentHintAnnounced = true;
+			}
+		} else if (!this._bMoveToItemHintAnnounced) {
+			InvisibleMessage.getInstance().announce(oBundle.getText(this._sMoveToItemHintKey), "Polite");
+			this._bMoveToItemHintAnnounced = true;
+		}
 	};
 
 	List.prototype._updateInvisibleGroupText = function() {

@@ -2467,6 +2467,24 @@ sap.ui.define([
 		);
 	});
 
+	QUnit.test("Inner list announces F7 in-item navigation hints instead of F2", function (assert) {
+		// Arrange
+		var oList = this.oUploadSet.getList();
+		var oRb = this.oUploadSet._oRb;
+
+		// Assert - UploadSet uses F7 key for in-item navigation
+		assert.strictEqual(
+			oRb.getText(oList._sMoveToContentHintKey),
+			oRb.getText("UPLOAD_SET_ITEM_F7_MOVE_TO_CONTENT"),
+			"Inner list announces the F7 'move to content' hint"
+		);
+		assert.strictEqual(
+			oRb.getText(oList._sMoveToItemHintKey),
+			oRb.getText("UPLOAD_SET_ITEM_F7_MOVE_TO_ITEM"),
+			"Inner list announces the F7 'move to item' hint"
+		);
+	});
+
 	return oCore.loadLibrary("sap.suite.ui.commons", { async: true })
 	.then(function() {
 		QUnit.module("Cloud File Picker", {
