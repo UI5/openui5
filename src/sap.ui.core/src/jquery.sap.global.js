@@ -21,7 +21,7 @@
  */
 sap.ui.define([
 	// new sap/base/* modules
-	"sap/base/util/now", "sap/base/util/Version", "sap/base/assert", "sap/base/Log",
+	"sap/base/util/now", "sap/base/util/Version", "sap/base/util/JSTokenizer", "sap/base/assert", "sap/base/Log",
 
 	// new sap/ui/* modules
 	"sap/ui/dom/getComputedStyleFix", "sap/ui/dom/activeElementFix", "sap/ui/dom/includeScript",
@@ -37,7 +37,7 @@ sap.ui.define([
 	"sap/ui/thirdparty/jqueryui/jquery-ui-position",
 	"ui5loader-autoconfig",
 	"jquery.sap.stubs"
-], function(now, Version, assert, Log,
+], function(now, Version, JSTokenizer, assert, Log,
 
 	getComputedStyleFix, activeElementFix, includeScript,
 	includeStylesheet, SupportHotkeys,
@@ -358,11 +358,9 @@ sap.ui.define([
 						// first try to parse the config as a plain JSON
 						oParsedConfig = JSON.parse("{" + sConfig + "}");
 					} catch (e) {
-						// if the JSON.parse fails, we fall back to the more lenient "new Function" eval for compatibility reasons
+						// if the JSON.parse fails, we fall back to the more lenient JSTokenizer for compatibility reasons
 						Log.error("JSON.parse on the data-sap-ui-config attribute failed. Please check the config for JSON syntax violations.");
-						/*eslint-disable no-new-func */
-						oParsedConfig = (new Function("return {" + sConfig + "};"))();
-						/*eslint-enable no-new-func */
+						oParsedConfig = JSTokenizer.parseJS("{" + sConfig + "}");
 					}
 					Object.assign(oCfg, normalize(oParsedConfig));
 				} catch (e) {
