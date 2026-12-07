@@ -51,7 +51,7 @@ sap.ui.define([
 	 * @private
 	 * @ui5-restricted sap.ui.fl
 	 */
-	var CompVariantManager = {};
+	const CompVariantManager = {};
 
 	function isVersionIndependentOrInDraft(oChange, mPropertyBag) {
 		const aDraftFilenames = getPropertyFromVersionsModel("/draftFilenames", mPropertyBag);
@@ -89,9 +89,9 @@ sap.ui.define([
 	function getTexts(mPropertyBag) {
 		var mInternalTexts = {};
 		if (typeof (mPropertyBag.texts) === "object") {
-			Object.keys(mPropertyBag.texts).forEach(function(key) {
-				mInternalTexts[key] = {
-					value: mPropertyBag.texts[key],
+			Object.keys(mPropertyBag.texts).forEach(function(sKey) {
+				mInternalTexts[sKey] = {
+					value: mPropertyBag.texts[sKey],
 					type: "XFLD"
 				};
 			});
@@ -337,7 +337,13 @@ sap.ui.define([
 			// in case changes were already done within the layer, no update of the variant can be done to safeguard the execution order
 
 			const bIsChangedOnLayer = CompVariantManagementState.getVariantChanges(oVariant).some((oChange) => oChange.getLayer() === sLayer);
-			return oVariant.getPersisted() && bSameLayer && bNotTransported && !bIsChangedOnLayer && isVersionIndependentOrInDraft(oVariant, mPropertyBag);
+			// Renaming an unloaded variant in place would persist {} and erase its content.
+			return oVariant.getPersisted()
+				&& !oVariant.getContentRemoved()
+				&& bSameLayer
+				&& bNotTransported
+				&& !bIsChangedOnLayer
+				&& isVersionIndependentOrInDraft(oVariant, mPropertyBag);
 		}
 
 		function getLatestUpdatableChange(oVariant) {
@@ -549,7 +555,7 @@ sap.ui.define([
 
 	/**
 	 * Defines the different types of operations done on a variant.
-	 * - StateUpdate only changes the variants persistence status. I.e. a removeVariant call only sets the variant to <code>DELETED</code>
+	 * - StateUpdate marks a variant and its permitted targeting changes as <code>DELETED</code>
 	 * - ContentUpdate may contain all content related updates including name, favorite, executeOnSelection or values and data
 	 *
 	 * @enum {string}
@@ -578,12 +584,27 @@ sap.ui.define([
 	CompVariantManager.removeVariant = function(mPropertyBag) {
 		const oVariant = CompVariantManagementState.getVariant(mPropertyBag);
 		const sCurrentState = oVariant.getState();
+		const sLayer = mPropertyBag.layer || oVariant.getLayer();
+		const oSettings = Settings.getInstanceOrUndef();
+		const aUserIds = [oSettings?.getUser(), oSettings?.getUserId()].filter(Boolean).map((sUserId) => sUserId.toUpperCase());
+		const aChanges = CompVariantManagementState.getVariantChanges(oVariant).filter((oChange) => {
+			const { userId: sAuthorId, user: sAuthorName } = oChange.getSupportInformation();
+			const sAuthor = sAuthorId || sAuthorName;
+			const sChangeLayer = oChange.getLayer();
+			const bInDeletionLayer = sChangeLayer === sLayer;
+			const bPersonalChange = sChangeLayer === Layer.USER;
+			return oChange.getState() !== States.LifecycleState.DELETED
+				&& (bInDeletionLayer || bPersonalChange)
+				&& !oChange.isChangeFromOtherSystem()
+				&& (!bPersonalChange || (bInDeletionLayer && !aUserIds.length) || aUserIds.includes(sAuthor?.toUpperCase()));
+		});
 
 		if (!mPropertyBag.revert) {
 			const oRevertData = new CompVariantRevertData({
 				type: CompVariantManager.operationType.StateUpdate,
 				content: {
-					previousState: sCurrentState
+					previousState: sCurrentState,
+					...(aChanges.length ? { deletedChanges: aChanges, componentId: mPropertyBag.componentId } : {})
 				}
 			});
 			oVariant.addRevertData(oRevertData);
@@ -591,7 +612,7 @@ sap.ui.define([
 		FlexObjectManager.deleteFlexObjects({
 			reference: mPropertyBag.reference,
 			componentId: mPropertyBag.componentId,
-			flexObjects: [oVariant]
+			flexObjects: [oVariant, ...aChanges]
 		});
 		return oVariant;
 	};
@@ -606,7 +627,7 @@ sap.ui.define([
 	 * @returns {sap.ui.fl.apply._internal.flexObjects.CompVariant} The reverted variant
 	 */
 	CompVariantManager.revert = function(mPropertyBag) {
-		const oVariant = CompVariantManagementState.getVariant(Object.assign({ includeDeleted: true }, mPropertyBag));
+		const oVariant = CompVariantManagementState.getVariant({ includeDeleted: true, ...mPropertyBag });
 
 		const oVariantRevertData = oVariant.getRevertData().pop();
 		oVariant.removeRevertData(oVariantRevertData);
@@ -653,6 +674,14 @@ sap.ui.define([
 				oChange.setState(oChangeRevertData.previousState);
 				break;
 			case CompVariantManager.operationType.StateUpdate:
+				if (oRevertDataContent.deletedChanges?.length) {
+					FlexObjectManager.restoreDeletedFlexObjects({
+						reference: mPropertyBag.reference,
+						componentId: mPropertyBag.componentId || oRevertDataContent.componentId,
+						flexObjects: oRevertDataContent.deletedChanges
+					});
+				}
+				break;
 			default:
 				break;
 		}
