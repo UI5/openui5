@@ -408,13 +408,16 @@ html.sap-desktop .sapUiExploredWarningIcon.sapMBtn:focus > .sapMFocusable:not(.s
 
 .sapUiExploredNoMarginInfo:before,
 .sapUiExploredInfo:before {
+	content: '';
 	display: inline-block;
-	font-family: "SAP-icons";
 	vertical-align: middle;
-	font-size: 1rem;
-	content:"\e047";
-	color: #666666;
 	width: 1.5rem;
+	height: 1rem;
+	background-color: #666666;
+	mask-image: var(--sapIcons_hint);
+	mask-size: 1rem;
+	mask-repeat: no-repeat;
+	mask-position: center;
 }
 
 /* explored entity view */

@@ -33,10 +33,18 @@
 
 		.sapUiDemoKitResourcesCardLink {
 			&:before {
-				content: "\e05a";
-				font-family: "SAP-icons";
+				content: '';
+				display: inline-block;
+				width: 1em;
+				height: 1em;
 				vertical-align: bottom;
+				margin-bottom: .125rem;
 				margin-right: .25rem;
+				background-color: currentColor;
+				mask-image: var(--sapIcons_action);
+				mask-size: contain;
+				mask-repeat: no-repeat;
+				mask-position: center;
 			}
 		}
 

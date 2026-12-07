@@ -118,7 +118,8 @@ html.sap-tablet:not(.sap-desktop) {
 
     .collapsible.expanded {
         > .collapsible-icon:before {
-            content: '\E1EF';
+            content: '';
+            mask-image: var(--sapIcons_slim-arrow-down);
         }
     }
 
@@ -128,7 +129,8 @@ html.sap-tablet:not(.sap-desktop) {
         }
 
         > .collapsible-icon:before {
-           content: '\e0e3';
+            content: '';
+            mask-image: var(--sapIcons_feeder-arrow);
         }
     }
 
@@ -137,10 +139,16 @@ html.sap-tablet:not(.sap-desktop) {
             cursor: pointer;
 
             &:before {
+                display: inline-block;
+                width: 1rem;
+                height: 1rem;
                 margin-right: 1rem;
-                font-family: sap-icons;
-                font-size: 1rem;
-				float: left;
+                margin-top: ~"calc((1lh - 1em) / 2)";
+                float: left;
+                background-color: currentColor;
+                mask-size: contain;
+                mask-repeat: no-repeat;
+                mask-position: center;
             }
 
             &:hover {
@@ -382,7 +390,13 @@ html.sap-tablet:not(.sap-desktop) {
     .outputcodeblock .title:before,
     .sourcecodeblock .title:before,
     .example .title:before {
-        font-family: sap-icons;
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        background-color: currentColor;
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
     }
 
     .note .title:before,
@@ -392,31 +406,37 @@ html.sap-tablet:not(.sap-desktop) {
     .example .title:before,
     .restriction .title:before,
     .caution .title:before {
+        margin-top: ~"calc((1lh - 1em) / 2)";
         margin-right: .5em;
-		float: left;
+        float: left;
     }
 
     .note .title:before {
-        content: '\e05c';
+        content: '';
+        mask-image: var(--sapIcons_hint);
     }
 
     .tip .title:before,
     .remember .title:before,
     .recommendation .title:before {
-        content: '\e04c';
+        content: '';
+        mask-image: var(--sapIcons_arrow-right);
     }
 
     .limitations .title:before,
     .restriction .title:before {
-        content: '\e094';
+        content: '';
+        mask-image: var(--sapIcons_warning);
     }
 
     .caution .title:before {
-        content: '\e201';
+        content: '';
+        mask-image: var(--sapIcons_message-warning);
     }
 
     .example .title:before {
-        content: '\e16d';
+        content: '';
+        mask-image: var(--sapIcons_example);
     }
 
     .videoWrapper {
@@ -501,7 +521,8 @@ html.sap-tablet:not(.sap-desktop) {
     .outputcodeblock .title:before,
     .syntax .title:before,
     .sourcecodeblock .title:before {
-        content: '\e139';
+        content: '';
+        mask-image: var(--sapIcons_syntax);
     }
 
     a,
@@ -730,11 +751,17 @@ html.sap-tablet:not(.sap-desktop) {
     }
 
     span.menucascade .uicontrol:after {
-        content: '\e066';
-        font-family: "SAP-icons";
-        font-size: .75em;
-        color: @sapBrandColor;
-        padding-left: .15em;
+        content: '';
+        display: inline-block;
+        width: .75em;
+        height: .75em;
+        vertical-align: middle;
+        background-color: @sapBrandColor;
+        mask-image: var(--sapIcons_navigation-right-arrow);
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        mask-position: center;
+        margin-left: .15em;
     }
 
     .keyword,
