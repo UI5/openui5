@@ -155,6 +155,12 @@
 			</description>
 		</interaction>
 		<interaction>
+			<kbd>Alt + Enter</kbd>
+			<description>
+				<p>If the focus is on a cell, and the row is navigable, the navigation is triggered.</p>
+			</description>
+		</interaction>
+		<interaction>
 			<kbd>Shift + ArrowDown</kbd>
 			<description>
 				<p>If the focus is on a cell or the row selector and the relevant row is selected, the focus moves to the row below, and the selection is enhanced up to this row.</p>
