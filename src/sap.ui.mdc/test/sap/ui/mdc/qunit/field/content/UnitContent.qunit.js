@@ -58,7 +58,6 @@ sap.ui.define([
 				enabled: {path: "$field>/editMode"},
 				valueState: {path: "$field>/valueState"},
 				valueStateText: {path: "$field>/valueStateText"},
-				fieldGroupIds: {path: "$field>/fieldGroupIds"},
 				tooltip: {path: "$field>/tooltip"}
 			},
 			{
@@ -73,7 +72,6 @@ sap.ui.define([
 				valueStateText: {path: "$field>/valueStateText"},
 				showValueHelp: {path: "$field>/_valueHelpEnabled"},
 				ariaAttributes: {path: "$field>/_ariaAttributes"},
-				fieldGroupIds: {path: "$field>/fieldGroupIds"},
 				tooltip: {path: "$field>/tooltip"}
 			}
 		],
@@ -136,7 +134,6 @@ sap.ui.define([
 				enabled: {path: "$field>/editMode"},
 				valueState: {path: "$field>/valueState"},
 				valueStateText: {path: "$field>/valueStateText"},
-				fieldGroupIds: {path: "$field>/fieldGroupIds"},
 				tooltip: {path: "$field>/tooltip"}
 			}
 		],
@@ -190,7 +187,6 @@ sap.ui.define([
 				enabled: {path: "$field>/editMode"},
 				valueState: {path: "$field>/valueState"},
 				valueStateText: {path: "$field>/valueStateText"},
-				fieldGroupIds: {path: "$field>/fieldGroupIds"},
 				tooltip: {path: "$field>/tooltip"},
 				tokens: {path: "$field>/conditions"}
 			},
@@ -206,7 +202,6 @@ sap.ui.define([
 				valueStateText: {path: "$field>/valueStateText"},
 				showValueHelp: {path: "$field>/_valueHelpEnabled"},
 				ariaAttributes: {path: "$field>/_ariaAttributes"},
-				fieldGroupIds: {path: "$field>/fieldGroupIds"},
 				tooltip: {path: "$field>/tooltip"}
 			}
 		],
@@ -344,14 +339,10 @@ sap.ui.define([
 				assert.deepEqual(oUnitOriginalFormatOptions, {decimals: 3, preserveDecimals: true, emptyString: 0, parseAsString: true, unitOptional: true}, "UnitOriginalType: FormatOptions");
 
 				assert.ok(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, "InvisibleText set on ariaDescribedBy for Number");
-				assert.ok(aControls[0].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Number");
-				assert.ok(aControls[0].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Number");
 				oBindingInfo = aControls[0].getBindingInfo("value");
 				assert.equal(oBindingInfo.type, this.oContentFactory.getConditionsType(), "Control bound to ConditionsType");
 				if (!oValue.key) {// for EditDisplay only one control created
 					assert.ok(aControls[1].getAriaDescribedBy().indexOf(sInvisibleTextIdUnit) >= 0, "InvisibleText set on ariaDescribedBy for Unit");
-					assert.ok(aControls[1].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Unit");
-					assert.ok(aControls[1].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Unit");
 					oBindingInfo = aControls[1].getBindingInfo("value");
 					assert.equal(oBindingInfo.type, this.oContentFactory.getUnitConditionsType(), "Control bound to UnitConditionsType");
 
@@ -366,11 +357,7 @@ sap.ui.define([
 				assert.deepEqual(oUnitOriginalFormatOptions, {decimals: 3, preserveDecimals: true, emptyString: 0, parseAsString: true, unitOptional: true}, "UnitOriginalType: FormatOptions");
 
 				assert.ok(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, "InvisibleText set on ariaDescribedBy for Number");
-				assert.ok(aControls[0].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Number");
-				assert.ok(aControls[0].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Number");
 				assert.ok(aControls[1].getAriaDescribedBy().indexOf(sInvisibleTextIdUnit) >= 0, "InvisibleText set on ariaDescribedBy for Unit");
-				assert.ok(aControls[1].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Unit");
-				assert.ok(aControls[1].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Unit");
 
 				oBindingInfo = aControls[0].getBindingInfo("value");
 				assert.equal(oBindingInfo.type, this.oContentFactory.getConditionsType(), "Control bound to ConditionsType");
@@ -441,10 +428,6 @@ sap.ui.define([
 		aControls[0].setModel(ContentBasicTest.model, "$field"); // to create bindings
 		aControls[1].setModel(ContentBasicTest.model, "$field"); // to create bindings
 		assert.ok(aControls[1].getAriaDescribedBy().indexOf(sInvisibleTextIdCurrency) >= 0, "InvisibleText set on ariaDescribedBy for Currency");
-		assert.ok(aControls[0].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Number"); // to test without faked parent
-		assert.ok(aControls[0].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Number");
-		assert.ok(aControls[1].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Unit");
-		assert.ok(aControls[1].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Unit");
 		oAdjustDataTypeForUnitSpy.restore();
 		oGetDataTypeInstanceSpy.restore();
 
