@@ -2337,16 +2337,21 @@
 		bottom: -0.125rem;
 		right: -0.125rem;
 		border-radius: 0.5rem;
-		font-size: 0.75rem;
 		pointer-events: none;
 		border: @sapUiLightBoxMagnifyingGlassBorder;
 		&:before {
 			position: absolute;
 			top: 1px;
-			left: 3px;
-			font-family: SAP-icons;
-			content: "\e1d5";
-			color: @sapUiContentContrastIconColor;
+			left: 2px;
+			content: '';
+			display: inline-block;
+			width: 0.75rem;
+			height: 0.75rem;
+			mask-image: var(--sapIcons_zoom-in);
+			mask-size: contain;
+			mask-repeat: no-repeat;
+			mask-position: center;
+			background-color: @sapUiContentContrastIconColor;
 		}
 	}
 }
