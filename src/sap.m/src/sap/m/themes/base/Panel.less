@@ -30,6 +30,18 @@
 	color: var(--sapGroup_TitleTextColor);
 }
 
+/* Shrink-wrap the header title to its inner text span, so it does not stretch across the
+   full-width header. This keeps truncation detection and the keyboard focus outline bound
+   to the text itself, while max-width still lets it clip within the available header space. */
+.sapMPanelHdrTitle {
+	display: inline-block;
+	max-width: 100%;
+	vertical-align: middle;
+	/* reset the 3rem line-height inherited from .sapMPanelHdr so the title collapses
+	   to its inner text (span) height instead of the full header height */
+	line-height: normal;
+}
+
 .sapMPanel {
 
 	.sapMPanelHdr,
@@ -37,6 +49,11 @@
 		padding-left: 1rem;
 		padding-right: 0.5rem;
 		background-color: var(--sapGroup_TitleBackground);
+	}
+
+	.sapMPanelHeaderTB.sapMTBActive.sapMTBFocused {
+		border-top-left-radius: var(--sapGroup_BorderCornerRadius);
+		border-top-right-radius: var(--sapGroup_BorderCornerRadius);
 	}
 
 	&.sapMPanelExpandable {

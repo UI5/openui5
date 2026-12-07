@@ -8,14 +8,15 @@ sap.ui.define([
 	'sap/ui/core/Control',
 	"sap/ui/core/ControlBehavior",
 	'sap/ui/core/IconPool',
-	'sap/ui/Device',
 	'./PanelRenderer',
 	"sap/ui/core/Lib",
 	'sap/m/Button',
+	'sap/m/Title',
 	"sap/ui/events/KeyCodes",
+	"sap/ui/core/ResizeHandler",
 	"sap/ui/core/tooltip/TooltipEnablement"
 ],
-	function(library, Control, ControlBehavior, IconPool, Device, PanelRenderer, Library, Button, KeyCodes, TooltipEnablement) {
+	function(library, Control, ControlBehavior, IconPool, PanelRenderer, Library, Button, Title, KeyCodes, ResizeHandler, TooltipEnablement) {
 	"use strict";
 
 	// shortcut for sap.m.PanelAccessibleRole
@@ -308,6 +309,8 @@ sap.ui.define([
 				$this.children(".sapMPanelExpandablePart").css("display", "none");
 			}
 		}
+
+		this._registerResizeHandler();
 	};
 
 	/**
@@ -398,9 +401,16 @@ sap.ui.define([
 	};
 
 	Panel.prototype.exit = function () {
+		this._deregisterResizeHandler();
+
 		if (this._oExpandButton) {
 			this._oExpandButton.destroy();
 			this._oExpandButton = null;
+		}
+
+		if (this._oHeaderTitle) {
+			this._oHeaderTitle.destroy();
+			this._oHeaderTitle = null;
 		}
 
 		if (this._oHeaderTooltipEnablement) {
@@ -505,6 +515,29 @@ sap.ui.define([
 		this.$().children(".sapMPanelExpandablePart").slideToggle(oOptions);
 	};
 
+	/**
+	 * Lazily creates (on first access) and returns the <code>sap.m.Title</code> control used to
+	 * render the <code>headerText</code>. The Title carries the Panel's ID suffixed with
+	 * <code>-header</code> so it can still be referenced for labelling and accessibility.
+	 * Its text is kept in sync with the <code>headerText</code> property on every access.
+	 *
+	 * @returns {sap.m.Title} The header title control.
+	 * @private
+	 */
+	Panel.prototype._getHeaderTitle = function () {
+		if (!this._oHeaderTitle) {
+			this._oHeaderTitle = new Title(this.getId() + "-header", {
+				level: "H2"
+			});
+			this._oHeaderTitle.addStyleClass("sapMPanelHdrTitle");
+			this.addDependent(this._oHeaderTitle);
+		}
+
+		this._oHeaderTitle.setText(this.getHeaderText());
+
+		return this._oHeaderTitle;
+	};
+
 	Panel.prototype._getLabellingElementId = function () {
 		var oHeaderToolbar = this.getHeaderToolbar(),
 			sHeaderText = this.getHeaderText(),
@@ -517,6 +550,62 @@ sap.ui.define([
 		}
 
 		return id;
+	};
+
+	/**
+	 * Returns the header title control whose truncation controls its Extended Keyboard
+	 * Navigation tab stop: the <code>headerToolbar</code> title control when a toolbar is
+	 * set, otherwise the {@link sap.m.Title} rendering the <code>headerText</code>.
+	 *
+	 * @returns {sap.m.Title|null} The header title control, or <code>null</code> when there is none.
+	 * @private
+	 */
+	Panel.prototype._getHeaderTitleControl = function () {
+		var oHeaderToolbar = this.getHeaderToolbar();
+
+		return oHeaderToolbar ? oHeaderToolbar.getTitleControl() : this._oHeaderTitle;
+	};
+
+	/**
+	 * Registers a {@link module:sap/ui/core/ResizeHandler ResizeHandler} so the header title's
+	 * Extended Keyboard Navigation tab stop is re-evaluated when the Panel resizes.
+	 *
+	 * The header title ({@link sap.m.Title}) decides on its own whether it joins the tab chain,
+	 * but it only re-measures truncation when it re-renders. A Panel can change width without
+	 * re-rendering the title, so this handler invalidates the title on resize to trigger that
+	 * re-measurement. It is only needed when enhanced tooltips are enabled, since otherwise the
+	 * title never exposes a tooltip to reach.
+	 *
+	 * @private
+	 */
+	Panel.prototype._registerResizeHandler = function () {
+		this._deregisterResizeHandler();
+
+		if (!TooltipEnablement.isEnhancedTooltipEnabled()) {
+			return;
+		}
+
+		var oDomRef = this.getDomRef();
+
+		if (oDomRef && this._getHeaderTitleControl()) {
+			this._sResizeHandlerId = ResizeHandler.register(oDomRef, function () {
+				var oTitle = this._getHeaderTitleControl();
+				// re-render the title so its own onAfterRendering re-measures truncation
+				oTitle && oTitle.invalidate();
+			}.bind(this));
+		}
+	};
+
+	/**
+	 * Deregisters the header-title {@link module:sap/ui/core/ResizeHandler ResizeHandler}, if any.
+	 *
+	 * @private
+	 */
+	Panel.prototype._deregisterResizeHandler = function () {
+		if (this._sResizeHandlerId) {
+			ResizeHandler.deregister(this._sResizeHandlerId);
+			this._sResizeHandlerId = null;
+		}
 	};
 
 	return Panel;
