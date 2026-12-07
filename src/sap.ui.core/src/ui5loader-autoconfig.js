@@ -139,9 +139,6 @@
 					oParsedConfig = JSON.parse("{" + sConfig + "}");
 				} catch (exc) {
 					ui5loader._.logger.error("JSON.parse on the data-sap-ui-config attribute failed. Please check the config for JSON syntax violations.");
-					/*eslint-disable no-new-func */
-					oParsedConfig = (new Function("return {" + sConfig + "};"))();
-					/*eslint-enable no-new-func */
 				}
 
 				if (oParsedConfig) {
