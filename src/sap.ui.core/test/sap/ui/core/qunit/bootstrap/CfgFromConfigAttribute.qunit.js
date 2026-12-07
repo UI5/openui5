@@ -24,8 +24,7 @@ sap.ui.define([
 		// libs must have been converted and prepended to modules
 		assert.deepEqual(Configuration.getValue("modules"), [ "sap.m.library", "sap.m.Button" ], "modules and libraries");
 
-		// init function must have been called
-		assert.strictEqual(window["I was here"], "u.g.a.d.m.k.", "onInit hook has not been called");
+		assert.strictEqual(window["I was here"], "u.g.a.d.m.k.", "onInit code has been executed");
 
 		assert.ok(sap.ui.require("sap/m/Button"), "configured module has been loaded");
 	});
