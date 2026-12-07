@@ -313,6 +313,7 @@ sap.ui.define([
 
 		QUnit.test("when a child overlay has createContainer action designTime metadata and handler() is called, ", async function(assert) {
 			const fnDone = assert.async();
+			const fnValidator = sandbox.stub().returns(true);
 
 			this.oFormOverlay.setDesignTimeMetadata({
 				aggregations: {
@@ -324,7 +325,8 @@ sap.ui.define([
 						actions: {
 							createContainer: {
 								changeType: "addGroup",
-								isEnabled: true
+								isEnabled: true,
+								validators: [{ validatorFunction: fnValidator }]
 							}
 						}
 					}
@@ -337,6 +339,7 @@ sap.ui.define([
 
 			this.oCreateContainer.attachEventOnce("elementModified", function(oEvent) {
 				const oCommand = oEvent.getParameter("command");
+				assert.strictEqual(fnValidator.callCount, 2, "then only live change and dialog save run the validator");
 				assert.strictEqual(oCommand.getLabel(), "My New Group", "then the container is correctly labeled");
 				assert.ok(oCommand, "then command is available");
 				assert.strictEqual(oCommand.getMetadata().getName(), "sap.ui.rta.command.CreateContainer", "and command is of the correct type");
@@ -559,6 +562,108 @@ sap.ui.define([
 			assert.strictEqual(oEventArgs.getParameter("command"), oCommand, "then the fired command matches the returned command");
 			assert.strictEqual(oEventArgs.getParameter("action"), oAction, "then the pre-resolved action is passed to the event");
 			assert.ok(oEventArgs.getParameter("newControlId"), "then a newControlId is passed to the event");
+		});
+	});
+
+	QUnit.module("Programmatic container label validation", {
+		beforeEach() {
+			this.oCommandFactory = new CommandFactory();
+			this.oPlugin = new CreateContainerPlugin({ commandFactory: this.oCommandFactory });
+			this.oElement = new Form();
+			this.oOverlay = {
+				getElement: () => this.oElement,
+				getDesignTimeMetadata: () => ({ getAggregation: () => ({}) })
+			};
+			this.oAction = { aggregation: "formContainers", validators: [] };
+			sandbox.stub(this.oPlugin, "getCreateActions").returns([this.oAction]);
+			sandbox.stub(this.oPlugin, "_getParentOverlay").returns(this.oOverlay);
+			sandbox.stub(this.oPlugin, "_getContainerTitle").returns("New Group");
+			sandbox.stub(this.oPlugin, "_determineIndex").returns(0);
+			sandbox.stub(this.oPlugin, "getVariantManagementReference");
+			sandbox.stub(Utils, "getViewForControl").returns({ createId: () => "newGroup" });
+			this.oCreateStub = sandbox.stub(this.oCommandFactory, "getCommandFor").resolves({});
+			this.oDialogStub = sandbox.stub(this.oPlugin._oDialog, "openDialogAndHandleRename");
+			this.oModifiedSpy = sandbox.spy();
+			this.oPlugin.attachElementModified(this.oModifiedSpy);
+		},
+		afterEach() {
+			this.oPlugin.destroy();
+			this.oElement.destroy();
+			this.oCommandFactory.destroy();
+			sandbox.restore();
+		}
+	}, function() {
+		[
+			undefined,
+			null,
+			{ path: "Property" },
+			"{Property}",
+			"{= ${Property} }",
+			"{parts: [{value: 'data'}], formatter: 'encodeURIComponent'}",
+			"}{"
+		].forEach((vLabel, iIndex) => {
+			QUnit.test(`rejects an invalid or binding label ${iIndex + 1} without interaction`, async function(assert) {
+				let oError;
+				try {
+					await this.oPlugin.createCommands(this.oOverlay, { isSibling: false, label: vLabel });
+				} catch (oCaughtError) {
+					oError = oCaughtError;
+				}
+				assert.ok(oError, "then the label is rejected before binding evaluation");
+				assert.strictEqual(this.oCreateStub.callCount, 0, "then no command is constructed");
+				assert.strictEqual(this.oModifiedSpy.callCount, 0, "then no command is dispatched");
+				assert.strictEqual(this.oDialogStub.callCount, 0, "then validation requires no dialog");
+			});
+		});
+
+		QUnit.test("configured empty-text validation runs without interaction", async function(assert) {
+			this.oAction.validators = ["noEmptyText"];
+			let oError;
+			try {
+				await this.oPlugin.createCommands(this.oOverlay, { isSibling: false, label: "   " });
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(oError?.message, oResourceBundle.getText("RENAME_EMPTY_ERROR_TEXT"), "then the configured rule is applied");
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("custom label validation runs without interaction", async function(assert) {
+			this.oAction.validators = [{ validatorFunction: (sText) => sText !== "Forbidden", errorMessage: "Invalid label" }];
+			let oError;
+			try {
+				await this.oPlugin.createCommands(this.oOverlay, { isSibling: false, label: "Forbidden" });
+			} catch (oCaughtError) {
+				oError = oCaughtError;
+			}
+			assert.strictEqual(oError?.message, "Invalid label", "then the metadata-supplied validator is used");
+			assert.strictEqual(this.oCreateStub.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("the default title remains valid for a new container", async function(assert) {
+			await this.oPlugin.createCommands(this.oOverlay, { isSibling: false, label: "New Group" });
+			assert.strictEqual(this.oCreateStub.callCount, 1, "then using the default title still creates a container");
+			assert.strictEqual(this.oCreateStub.firstCall.args[2].label, "New Group", "then the title is retained");
+		});
+
+		QUnit.test("valid labels are normalized as in the dialog", async function(assert) {
+			const fnValidator = sandbox.stub().returns(true);
+			this.oAction.validators = [{ validatorFunction: fnValidator }];
+			await this.oPlugin.createCommands(this.oOverlay, { isSibling: false, label: "  My Group  " });
+			assert.strictEqual(fnValidator.callCount, 1, "then the programmatic entry point validates once");
+			assert.strictEqual(this.oCreateStub.firstCall.args[2].label, "My Group", "then surrounding whitespace is removed");
+			assert.strictEqual(this.oModifiedSpy.callCount, 1, "then the valid command is dispatched");
+		});
+
+		QUnit.test("the dialog default title creates a container without repeating validation", async function(assert) {
+			const fnValidator = sandbox.stub().returns(true);
+			this.oAction.validators = [{ validatorFunction: fnValidator }];
+			this.oDialogStub.resolves("New Group");
+			sandbox.stub(this.oPlugin, "getCreateContainerText").returns("Create Group");
+			await this.oPlugin.handler([this.oOverlay], { menuItem: { bAsSibling: false, action: this.oAction } });
+			assert.strictEqual(fnValidator.callCount, 0, "then the already-validated dialog result is not validated again");
+			assert.strictEqual(this.oCreateStub.firstCall.args[2].label, "New Group", "then the default title is retained");
+			assert.strictEqual(this.oModifiedSpy.callCount, 1, "then the new container command is dispatched");
 		});
 	});
 

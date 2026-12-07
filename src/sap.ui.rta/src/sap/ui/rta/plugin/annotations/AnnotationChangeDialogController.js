@@ -14,6 +14,7 @@ sap.ui.define([
 	"sap/ui/model/Filter",
 	"sap/ui/model/FilterOperator",
 	"sap/ui/rta/plugin/annotations/AnnotationTypes",
+	"sap/ui/rta/util/AnnotationChangeUtils",
 	"sap/ui/rta/util/validateText"
 ], function(
 	Input,
@@ -27,6 +28,7 @@ sap.ui.define([
 	Filter,
 	FilterOperator,
 	AnnotationTypes,
+	AnnotationChangeUtils,
 	validateText
 ) {
 	"use strict";
@@ -88,7 +90,7 @@ sap.ui.define([
 		if (bShowChangedPropertiesOnly) {
 			const bStringType = oModel.getProperty("/valueType") === AnnotationTypes.StringType;
 			const aOriginallyChangedProperties = oModel.getProperty("/changedProperties");
-			const aAllChangedProperties = oModel.getProperty("/properties").filter((oProperty) => {
+			const aAllChangedProperties = oModel.getProperty("/editableProperties").filter((oProperty) => {
 				const bIsOriginallyChanged = aOriginallyChangedProperties.some((oOriginallyChangedProperty) => (
 					oOriginallyChangedProperty.annotationPath === oProperty.annotationPath
 				));
@@ -96,41 +98,39 @@ sap.ui.define([
 			});
 			oModel.setProperty("/propertiesToDisplay", aAllChangedProperties);
 		} else {
-			oModel.setProperty("/propertiesToDisplay", oModel.getProperty("/properties"));
+			oModel.setProperty("/propertiesToDisplay", oModel.getProperty("/editableProperties"));
 		}
 	};
 
 	function onSave(oEvent) {
 		const oModelData = oEvent.getSource().getModel().getData();
+		// Enter can bypass the disabled Save button. Use the error state recorded during live change.
+		if (oModelData.errorCount > 0) {
+			return;
+		}
 		const bStringType = oModelData.valueType === AnnotationTypes.StringType;
-		const aChanges = oModelData.properties
+		const aEdits = oModelData.editableProperties
 		.map((oProperty) => {
 			const { bValueEqual, vCurrentValue } = isValueEqual(bStringType, oProperty);
 			if (bValueEqual) {
 				return null;
 			}
-			const oChangeSpecificData = {
-				serviceUrl: oModelData.serviceUrl,
-				content: {
-					annotationPath: oProperty.annotationPath
-				}
+			return {
+				annotationPath: oProperty.annotationPath,
+				value: oModelData.objectAsKey ? JSON.parse(vCurrentValue) : vCurrentValue
 			};
-			oChangeSpecificData.content[bStringType ? "text" : "value"] =
-			oModelData.objectAsKey ? JSON.parse(vCurrentValue) : vCurrentValue;
-			return oChangeSpecificData;
 		})
 		.filter(Boolean);
 
-		this._fnResolveAfterClose(aChanges);
-	}
+		const aChanges = aEdits.map((oEdit) => ({
+			serviceUrl: oModelData.serviceUrl,
+			content: {
+				annotationPath: oEdit.annotationPath,
+				[bStringType ? "text" : "value"]: oEdit.value
+			}
+		}));
 
-	function onSubmit(oEvent) {
-		// The Enter key bypasses the Save button, so ignore it while the input is invalid.
-		// An unchanged value is allowed through (onSave resolves with no changes and closes the dialog).
-		if (oEvent.getSource().getModel().getProperty("/errorCount") > 0) {
-			return;
-		}
-		onSave.call(this, oEvent);
+		this._fnResolveAfterClose(aChanges);
 	}
 
 	AnnotationChangeDialogController.prototype.onSave = function(oEvent) {
@@ -149,7 +149,11 @@ sap.ui.define([
 		const aValidators = oModel.getProperty("/validators");
 		const bSingleFieldRename = oModel.getProperty("/singleFieldRename");
 		try {
-			validateText(sNewValue, sOldValue, { validators: aValidators, skipSameTextValidator: !bSingleFieldRename });
+			AnnotationChangeUtils.validateValue(sNewValue, sOldValue, {
+				type: AnnotationTypes.StringType,
+				validators: aValidators,
+				skipSameTextValidator: !bSingleFieldRename
+			});
 		} catch (oError) {
 			if (oError.message !== "sameTextError") {
 				oInput.setValueState("Error");
@@ -246,7 +250,7 @@ sap.ui.define([
 					mPropertyBag.hasError = oSource.getValueState() === "Error";
 					this._updateSaveEnabled(oModel, mPropertyBag);
 				},
-				submit: bSingleFieldRename ? onSubmit.bind(this) : () => {}
+				submit: bSingleFieldRename ? onSave.bind(this) : () => {}
 			});
 		}
 

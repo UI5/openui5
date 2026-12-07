@@ -695,7 +695,9 @@ sap.ui.define([
 							title: () => "My Action Title",
 							type: AnnotationTypes.BooleanType,
 							annotation: "myAnnotation",
-							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({ serviceUrl: "testServiceUrl" }) }
+							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({
+								serviceUrl: "testServiceUrl", properties: [{ annotationPath: "Path1", currentValue: false }]
+							}) }
 						}
 					}
 				}
@@ -730,7 +732,9 @@ sap.ui.define([
 							title: () => "My Action Title",
 							type: AnnotationTypes.StringType,
 							annotation: "myAnnotation",
-							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({ serviceUrl: "testServiceUrl" }) }
+							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({
+								serviceUrl: "testServiceUrl", properties: [{ annotationPath: "Path1", currentValue: "Old Label" }]
+							}) }
 						}
 					}
 				}
@@ -846,7 +850,10 @@ sap.ui.define([
 							annotation: "myAnnotation",
 							singleRename: true,
 							controlBasedRenameChangeType: "myRename",
-							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({ serviceUrl: "testServiceUrl" }) }
+							delegate: { getAnnotationsChangeInfo: sandbox.stub().resolves({
+								serviceUrl: "testServiceUrl", preSelectedProperty: "Path1",
+								properties: [{ annotationPath: "Path1", currentValue: "Old Label" }]
+							}) }
 						}
 					}
 				}
@@ -882,6 +889,143 @@ sap.ui.define([
 			await this.oAnnotationPlugin.createCommands(this.oButtonOverlay, {
 				featureKey: "annotationChange1",
 				changes: [{ annotationPath: "Path1", value: "New Label" }]
+			});
+		});
+	});
+
+	function annotationPayload(vValue, sPath = "Path1") {
+		return { featureKey: "testAction", changes: [{ annotationPath: sPath, value: vValue }] };
+	}
+
+	QUnit.module("Programmatic annotation input validation", {
+		beforeEach() {
+			this.oCommandFactory = new CommandFactory();
+			this.oPlugin = new AnnotationPlugin({ commandFactory: this.oCommandFactory });
+			this.oElement = new Button({ text: "Old Label" });
+			this.oOverlay = { getElement: () => this.oElement };
+			this.oInfo = {
+				serviceUrl: "testServiceUrl",
+				properties: [
+					{ annotationPath: "Path1", currentValue: "Old Label" },
+					{ annotationPath: "Path2", currentValue: "Other Label" }
+				],
+				possibleValues: [{ key: "A", text: "Option A" }, { key: "B", text: "Option B" }]
+			};
+			this.oDelegateStub = sandbox.stub().resolves(this.oInfo);
+			this.oAction = {
+				type: AnnotationTypes.StringType,
+				changeType: "myChangeType",
+				delegate: { getAnnotationsChangeInfo: this.oDelegateStub }
+			};
+			sandbox.stub(this.oPlugin, "getResponsibleElementOverlay").returns(this.oOverlay);
+			sandbox.stub(this.oPlugin, "getAction").returns({ testAction: this.oAction });
+			this.oCreateStub = sandbox.stub(this.oCommandFactory, "getCommandFor");
+			this.oDialogStub = sandbox.stub(this.oPlugin._oDialog, "openDialogAndHandleChanges");
+			this.oLegacyChangesStub = sandbox.stub(PersistenceWriteAPI, "_getUIChanges").resolves([]);
+			this.oModifiedSpy = sandbox.spy();
+			this.oPlugin.attachElementModified(this.oModifiedSpy);
+		},
+		afterEach() {
+			this.oPlugin.destroy();
+			this.oElement.destroy();
+			this.oCommandFactory.destroy();
+			sandbox.restore();
+		}
+	}, function() {
+		[
+			{ name: "missing parameters", payload: undefined },
+			{ name: "non-object parameters", payload: [] },
+			{ name: "non-string feature key", payload: { featureKey: 0, changes: [] } },
+			{ name: "missing changes", payload: { featureKey: "testAction" } },
+			{ name: "non-array changes", payload: { featureKey: "testAction", changes: {} } },
+			{ name: "inherited feature key", payload: { featureKey: "constructor", changes: [{ annotationPath: "Path1", value: "New" }] } },
+			{ name: "non-object edit", payload: { featureKey: "testAction", changes: [null] } },
+			{ name: "missing value", payload: { featureKey: "testAction", changes: [{ annotationPath: "Path1" }] } },
+			{ name: "non-string target", payload: annotationPayload("New Label", 0) },
+			{ name: "unoffered target", payload: annotationPayload("New Label", "OtherPath") },
+			{ name: "other single-rename target", payload: annotationPayload("New Label", "Path2"), configure() {
+				this.oAction.singleRename = true;
+				this.oAction.controlBasedRenameChangeType = "myRename";
+				this.oInfo.preSelectedProperty = "Path1";
+			} },
+			{ name: "extra edit fields", payload: {
+				featureKey: "testAction", changes: [{ annotationPath: "Path1", value: "New", serviceUrl: "other" }]
+			} },
+			{ name: "invalid later edit", payload: { featureKey: "testAction", changes: [
+				{ annotationPath: "Path1", value: "New" }, { annotationPath: "OtherPath", value: "Other" }
+			] } },
+			{ name: "invalid later value", payload: { featureKey: "testAction", changes: [
+				{ annotationPath: "Path1", value: "New" }, { annotationPath: "Path2", value: "{Property}" }
+			] } },
+			{ name: "duplicate target", payload: { featureKey: "testAction", changes: [
+				{ annotationPath: "Path1", value: "New" }, { annotationPath: "Path1", value: "Other" }
+			] } },
+			{ name: "non-string label", payload: annotationPayload(false) },
+			{ name: "binding as label", payload: annotationPayload("{Property}") },
+			{ name: "expression as label", payload: annotationPayload("{= ${Property} }") },
+			{ name: "configured empty label", payload: annotationPayload(" "), configure() { this.oAction.validators = ["noEmptyText"]; } },
+			{ name: "custom label length", payload: annotationPayload("Too long"), configure() {
+				this.oAction.validators = [{ validatorFunction: (sText) => sText.length <= 5, errorMessage: "Text is too long" }];
+			} },
+			{ name: "string instead of boolean", payload: annotationPayload("false"), configure() {
+				this.oAction.type = AnnotationTypes.BooleanType;
+			} },
+			{ name: "number instead of boolean", payload: annotationPayload(0), configure() {
+				this.oAction.type = AnnotationTypes.BooleanType;
+			} },
+			{ name: "unoffered value", payload: annotationPayload("C"), configure() {
+				this.oAction.type = AnnotationTypes.ValueListType;
+			} },
+			{ name: "wrong value-list type", payload: annotationPayload(0), configure() {
+				this.oAction.type = AnnotationTypes.ValueListType;
+			} },
+			{ name: "unsupported annotation type", payload: annotationPayload(0), configure() { this.oAction.type = "Integer"; } }
+		].forEach((oCase) => {
+			QUnit.test(`rejects ${oCase.name} without interaction`, async function(assert) {
+				oCase.configure?.call(this);
+				let oError;
+				try {
+					await this.oPlugin.createCommands(this.oOverlay, oCase.payload);
+				} catch (oCaughtError) {
+					oError = oCaughtError;
+				}
+				assert.ok(oError, "then invalid input is rejected");
+				assert.strictEqual(this.oCreateStub.callCount, 0, "then no composite or annotation command is created");
+				assert.strictEqual(this.oModifiedSpy.callCount, 0, "then no command is dispatched");
+				assert.strictEqual(this.oLegacyChangesStub.callCount, 0, "then legacy changes are not selected for deletion");
+				assert.strictEqual(this.oDialogStub.callCount, 0, "then no dialog is used");
+			});
+		});
+
+		[
+			{ name: "normalized label", type: AnnotationTypes.StringType, value: "  New Label  ", expected: "New Label" },
+			{ name: "false boolean", type: AnnotationTypes.BooleanType, value: false, expected: false },
+			{ name: "allowed string key", type: AnnotationTypes.ValueListType, value: "A", expected: "A" },
+			{ name: "allowed zero key", type: AnnotationTypes.ValueListType, value: 0, expected: 0, possibleValues: [{ key: 0 }] },
+			{ name: "allowed object key", type: AnnotationTypes.ValueListType,
+				value: { EnumMember: "UI.TextArrangement/TextOnly" }, expected: { EnumMember: "UI.TextArrangement/TextOnly" },
+				possibleValues: [{ key: { EnumMember: "UI.TextArrangement/TextOnly" } }] }
+		].forEach((oCase) => {
+			QUnit.test(`accepts ${oCase.name} without interaction`, async function(assert) {
+				this.oAction.type = oCase.type;
+				const fnValidator = sandbox.stub().returns(true);
+				this.oAction.validators = [{ validatorFunction: fnValidator }];
+				if (oCase.possibleValues) {
+					this.oInfo.possibleValues = oCase.possibleValues;
+				}
+				const aCommands = [];
+				const oComposite = { addCommand: (oCommand) => aCommands.push(oCommand), getCommands: () => aCommands };
+				this.oCreateStub.callsFake((oElement, sCommand) => Promise.resolve(sCommand === "composite" ? oComposite : {}));
+				await this.oPlugin.createCommands(this.oOverlay, annotationPayload(oCase.value));
+				if (oCase.type === AnnotationTypes.StringType) {
+					assert.strictEqual(fnValidator.callCount, 1, "then the programmatic string value is validated once");
+					assert.strictEqual(fnValidator.firstCall.args[0], oCase.expected, "then validation uses the normalized value");
+				}
+				const oContent = this.oCreateStub.secondCall.args[2].content;
+				assert.deepEqual(oContent[oCase.type === AnnotationTypes.StringType ? "text" : "value"], oCase.expected,
+					"then the validated value reaches command creation without unintended coercion");
+				assert.strictEqual(this.oModifiedSpy.callCount, 1, "then the valid composite is dispatched");
+				assert.strictEqual(this.oDialogStub.callCount, 0, "then no dialog is used");
 			});
 		});
 	});

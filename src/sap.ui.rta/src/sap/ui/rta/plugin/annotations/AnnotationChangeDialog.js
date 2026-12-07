@@ -12,6 +12,7 @@ sap.ui.define([
 	"sap/ui/model/resource/ResourceModel",
 	"sap/ui/rta/plugin/annotations/AnnotationChangeDialogController",
 	"sap/ui/rta/plugin/annotations/DocumentedAnnotationChanges",
+	"sap/ui/rta/util/AnnotationChangeUtils",
 	"sap/ui/rta/Utils"
 ], function(
 	Log,
@@ -24,6 +25,7 @@ sap.ui.define([
 	ResourceModel,
 	AnnotationChangeDialogController,
 	DocumentedAnnotationChanges,
+	AnnotationChangeUtils,
 	RtaUtils
 ) {
 	"use strict";
@@ -241,34 +243,25 @@ sap.ui.define([
 			aExistingChanges.filter((oChange) => !oChange._appliedOnModel), aProperties, bObjectAsKey
 		);
 
-		// In single-rename mode, resolve the target property in JS and put exactly that
-		// object into propertiesToDisplay.
-		let aPropertiesToDisplay = aProperties;
-		if (bSingleRename && sPreSelectedPropertyKey) {
-			const oSingleRenameTarget = aProperties.find((oProperty) => oProperty.annotationPath === sPreSelectedPropertyKey);
-			if (oSingleRenameTarget) {
-				aPropertiesToDisplay = [oSingleRenameTarget];
-			} else {
-				// Delegate did not provide (or provided an invalid) preSelectedProperty.
-				// Fall back to matching the control's current label against oProperty.label.
-				Log.warning("AnnotationChangeDialog: singleRename without a matching preSelectedProperty; falling back to label heuristic");
-				aPropertiesToDisplay = aProperties.filter((oProperty) => oProperty.label === sControlLabel);
-			}
-		}
+		// Keep the editable targets as the canonical set, independent of display filters.
+		const aEditableProperties = AnnotationChangeUtils.getEditableProperties(aProperties, {
+			singleRename: bSingleRename,
+			preSelectedProperty: sPreSelectedPropertyKey
+		}, sControlLabel);
 
 		// A true single-field rename shows exactly one editable field. This drives the auto-focus
 		// and the Enter-to-save behavior (see AnnotationChangeDialogController), which must not apply
 		// when the label heuristic above yields more than one field.
-		const bSingleFieldRename = !!bSingleRename && aPropertiesToDisplay.length === 1;
+		const bSingleFieldRename = !!bSingleRename && aEditableProperties.length === 1;
 
 		this.oChangeAnnotationModel.setData({
 			objectAsKey: bObjectAsKey,
 			control: oControl,
 			title: sAnnotationTitle,
 			description: sAnnotationDescription || "",
-			properties: aProperties, // all properties
-			changedProperties: aProperties.filter(({ annotationPath }) => aChangedAnnotations.includes(annotationPath)),
-			propertiesToDisplay: aPropertiesToDisplay, // switches dynamically between all/single-rename target
+			editableProperties: aEditableProperties,
+			changedProperties: aEditableProperties.filter(({ annotationPath }) => aChangedAnnotations.includes(annotationPath)),
+			propertiesToDisplay: aEditableProperties, // display subset of the editable properties
 			showChangedPropertiesOnly: false,
 			filterText: sFilterText,
 			singleFieldRename: bSingleFieldRename,
