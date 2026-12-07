@@ -17,6 +17,7 @@ sap.ui.define([
 ) {
 	"use strict";
 
+	Opa5.extendConfig({timeout:60}); // as Chart takes a long time with slow network
 
 	const oModuleSettings = {
 		beforeEach: function() {},
@@ -26,34 +27,34 @@ sap.ui.define([
 	QUnit.module("TwFb - FilterBar", oModuleSettings);
 
 	opaTest("twfb - start app and test filterbar", function(Given, When, Then) {
-		Given.iStartMyAppInAFrame("test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html");
+		Given.iStartMyAppInAFrame("test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html#/authors"); // use page without Chart to make test faster
 
-		const sFilterBarID = "container-v4demo---books--booksFilterBar";
+		const sFilterBarID = "container-v4demo---authors--authorsFilterBar";
 		// for the Filterbar the sFilterBarID can be Object instance or id string.
-		When.onTheMDCFilterBar.iPersonalizeFilter(sFilterBarID, { Books: ["Author ID"] });
+		When.onTheMDCFilterBar.iPersonalizeFilter(sFilterBarID, { Authors: ["Country of origin"] });
 		//    When.onTheMDCChart.iPersonalizeFilter(sFilterBarID, [{key : "language_code", operator: "EQ", values: ["DE"], inputControl: "__component0---books--booksTable--filter--language_code"}]);
 		//TODO no assertions available
 		When.onTheMDCFilterBar.iResetThePersonalization(sFilterBarID);
 
 		When.onTheMDCFilterBar.iEnterFilterValue(sFilterBarID, { // Why does this action always change FilterValues on the Adapt Filters dialog and not directly on the FB?
 			Books: {
-				label: "Author ID",
-				values: ["101"] //, "102" ]
+				label: "Country of origin",
+				values: ["DE"] //, "102" ]
 			}
 		});
 		When.onTheMDCFilterBar.iEnterFilterValue(sFilterBarID, { // Why does this action always change FilterValues on the Adapt Filters dialog and not directly on the FB?
 			Books: {
-				label: "Title",
-				values: ["Pride and Prejudice"]
+				label: "Name",
+				values: ["Austen, Jane"]
 			}
 		});
 		Then.onTheMDCFilterBar.iShouldSeeFilters(sFilterBarID, {
 			// Why do I not need the Books group in the iShouldSeeFilters?
 			// Why can I not test the expected values in the format values: [ "101", "102" ]?
-			"Author ID": [
+			"Country of origin": [
 				{
 					operator: "EQ",
-					values: [ 101, "Austen, Jane" ]
+					values: [ "DE", "Germany" ]
 				} //,
 				// {
 				// 	operator: "EQ",
@@ -65,9 +66,9 @@ sap.ui.define([
 		When.onTheMDCFilterBar.iExpectSearch(sFilterBarID);
 
 		//ERROR Clear does not work. It waits for tokens which are not visible on the field
-		When.onTheMDCFilterBar.iClearFilterValue(sFilterBarID, "Author ID");
+		When.onTheMDCFilterBar.iClearFilterValue(sFilterBarID, "Country of origin");
 		Then.onTheMDCFilterBar.iShouldSeeFilters(sFilterBarID, {
-			"Author ID": []
+			"Country of origin": []
 		});
 		When.onTheMDCFilterBar.iExpectSearch(sFilterBarID);
 
@@ -186,19 +187,19 @@ sap.ui.define([
 	});
 
 	opaTest("twfb - Setting focus on first erroneous field on FilterBar is successful", function(Given, When, Then) {
-		Given.iStartMyAppInAFrame("test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html");
+		Given.iStartMyAppInAFrame("test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html#/authors"); // use page without Chart to make test faster
 
 		// Enter invalid value to cause an error in FilterField
-		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Language" }, "1234");
+		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Country of origin" }, "1234");
 
 		// Enter valid value to another FilterField to switch focus away from the erroneous field
-		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Title" }, "Pride and Prejudice");
+		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Name" }, "A");
 
 		// Find the FilterField
 		When.waitFor({
 			matchers: new PropertyStrictEquals({
 				name: "label",
-				value: "Language"
+				value: "Country of origin"
 			}),
 			controlType: "sap.ui.mdc.FilterField",
 			success: function ([oFilterField]) {
@@ -212,7 +213,7 @@ sap.ui.define([
 				When.waitFor({
 					matchers: new PropertyStrictEquals({
 						name: "label",
-						value: "Language"
+						value: "Country of origin"
 					}),
 					controlType: "sap.ui.mdc.FilterField",
 					success: function ([oFilterField]) {
@@ -226,15 +227,15 @@ sap.ui.define([
 	});
 
 	opaTest("twfb - when resetting invalid field with variant management, no error should occur", function(Given, When, Then) {
-		Given.iStartMyAppInAFrame({source: "test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html"});
+		Given.iStartMyAppInAFrame("test-resources/sap/ui/mdc/internal/TableWithFilterBar/index.html#/authors"); // use page without Chart to make test faster
 
-		const sAppBaseId = "container-v4demo---books";
-		const sFilterBarId = sAppBaseId + "--booksFilterBar";
+		const sAppBaseId = "container-v4demo---authors";
+		const sFilterBarId = sAppBaseId + "--authorsFilterBar";
 		const sSearchButtonId = sFilterBarId + "-btnSearch";
 		const sVariantManagementId = sAppBaseId + "--IDVariantManagementOfTable-vm-trigger";
 
 		// Enter invalid value into Language filter field
-		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Language" }, "1234");
+		When.onTheMDCFilterField.iEnterTextOnTheFilterField({ label: "Country of origin" }, "1234");
 
 		// Open variant management and reset to standard variant
 		When.waitFor({
@@ -250,7 +251,7 @@ sap.ui.define([
 						new Press().executeOn(aItems[0]);
 
 						// Verify filter field has been reset
-						Then.onTheMDCFilterField.iShouldSeeTheFilterFieldWithValues({ label: "Language" }, "");
+						Then.onTheMDCFilterField.iShouldSeeTheFilterFieldWithValues({ label: "Country of origin" }, "");
 
 						When.waitFor({
 							id: sFilterBarId,
