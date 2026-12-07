@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Generative UI — Json-render</title>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<script src="../../../scripts/boot.js"></script>
+</head>
+
+<body class="sapUiBody topicBody">
+	<div class="topic">
+		<div class="content">
+			<h1 id="jsonRender">Json-render</h1>
+
+			<p>
+				<a href="https://json-render.dev/" target="_blank" rel="noopener noreferrer">json-render</a>
+				by Vercel is a React library that renders a declarative JSON spec: a model emits the spec and a renderer turns each
+				node into a registered component. A UI Integration Card is registered as one such component.
+			</p>
+
+			<h2 id="spec">The spec</h2>
+			<p>
+				A spec is a flat tree: a <code>root</code> ID and an <code>elements</code> map, where each element has a
+				<code>type</code> (a catalog component), its <code>props</code>, and optional <code>children</code>. A
+				card node carries the manifest as a property. The card below requests its data from a destination and
+				renders a list with an item template, so the card manifest works fully integrated into the protocol.
+			</p>
+			<pre class="lang-json">
+{
+	"root": "page",
+	"elements": {
+		"page": { "type": "Stack", "props": { "gap": "lg" }, "children": ["card1"] },
+		"card1": {
+			"type": "UiIntegrationCard",
+			"props": {
+				"manifest": {
+					"sap.app": { "id": "my.card", "type": "card" },
+					"sap.card": {
+						"type": "List",
+						"configuration": {
+							"destinations": { "northwind": { "name": "Northwind_V4" } }
+						},
+						"data": {
+							"request": { "url": "{{destinations.northwind}}/Products" },
+							"path": "/value"
+						},
+						"header": { "title": "Products" },
+						"content": {
+							"item": {
+								"title": "{ProductName}",
+								"description": "{UnitPrice} USD"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}</pre>
+
+			<h2 id="catalog">Defining the card in the catalog</h2>
+			<p>
+				<code>defineCatalog</code> declares the component and its property schema. The <code>manifest</code>
+				property can be defined as <code>z.any()</code> to pass through any manifest unchanged, or it can be
+				declared with a stricter schema based on the card's own
+				<a href="https://github.com/UI5/manifest/blob/9bebbefd3280e95ed69e652d507c6cae4d6b8994/schema.json#L2090" target="_blank" rel="noopener noreferrer">JSON schema</a>.
+			</p>
+			<pre class="lang-js">
+import { defineCatalog } from "@json-render/core";
+import { schema } from "@json-render/react/schema";
+import { z } from "zod";
+
+export const catalog = defineCatalog(schema, {
+	components: {
+		// ... native components (Stack, Heading, Note) ...
+		UiIntegrationCard: {
+			props: z.object({
+				manifest: z.any().optional(), // a sap.card manifest, passed through unchanged
+				url: z.string().optional()    // or a URL to load the manifest from
+			})
+		}
+	},
+	actions: {}
+});</pre>
+			<p>
+				<code>defineRegistry</code> maps the component to a React implementation that mounts the
+				<code>ui-integration-card</code> custom element with the manifest. The <code>Renderer</code> runs inside a
+				<code>JSONUIProvider</code>, which also holds the state model:
+			</p>
+			<pre class="lang-js">
+const { registry } = defineRegistry(catalog, {
+	components: {
+		// ... native components ...
+		UiIntegrationCard: ({ props }) =&gt; &lt;UiIntegrationCard manifest={props.manifest ?? props.url} /&gt;
+	}
+});
+
+function App() {
+	return (
+		&lt;JSONUIProvider registry={registry} initialState={{ artworks }}&gt;
+			&lt;Renderer spec={spec} registry={registry} /&gt;
+		&lt;/JSONUIProvider&gt;
+	);
+}</pre>
+			<h2 id="data">Data handling</h2>
+			<p>
+				There are three options for how the card gets its data:
+			</p>
+			<ul>
+				<li>The card uses its own data request mechanism, for example a request to a destination.</li>
+				<li>The data is inlined in the card definition as static JSON.</li>
+				<li>The json-render state is used inside the card.</li>
+			</ul>
+			<p>
+				The card can use its own data handling or the json-render state data handling, and it resolves automatically.
+				A manifest value <code>{ "$state": "/artworks" }</code> is replaced with the value from
+				<code>initialState</code> at that path before the card mounts.
+			</p>
+			<pre class="lang-json">
+"sap.card": {
+	"type": "List",
+	"data": { "json": { "$state": "/artworks" } }
+}</pre>
+
+			<h2 id="actions">User actions</h2>
+			<p>
+				There are two options for how card actions are handled:
+			</p>
+			<ul>
+				<li>The card handles its actions for cases where the default behavior is needed.</li>
+				<li>
+					The component that mounts the card listens for the <code>action</code> event and routes the actions as
+					needed. For example, a submit can be forwarded with its payload directly to the AI agent that produces
+					the UI.
+				</li>
+			</ul>
+			<pre class="lang-js">
+el.addEventListener("action", (oEvent) =&gt; {
+	const { type, parameters } = oEvent.detail;
+	if (type === "Submit") {
+		// forward parameters (the form values) to the model
+	}
+});</pre>
+
+			<h2 id="sample">Sample</h2>
+			<p>
+				A runnable sample with inline-data, state-data, destination-request, list-navigation, and submit cards is available in the
+				<a href="https://github.com/SAP-samples/ui-integration-cards-json-render" target="_blank" rel="noopener noreferrer">ui-integration-cards-json-render</a>
+				repository.
+			</p>
+		</div>
+	</div>
+</body>
+
+</html>

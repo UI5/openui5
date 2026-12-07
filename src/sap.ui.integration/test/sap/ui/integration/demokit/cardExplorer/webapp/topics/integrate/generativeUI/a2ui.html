@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<title>Generative UI — A2UI</title>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<script src="../../../scripts/boot.js"></script>
+</head>
+
+<body class="sapUiBody topicBody">
+	<div class="topic">
+		<div class="content">
+			<h1 id="a2ui">A2UI</h1>
+
+			<p>
+				<a href="https://a2ui.org/" target="_blank" rel="noopener noreferrer">A2UI</a>
+				by Google is an open, framework-agnostic protocol in which an agent sends declarative JSON messages that build and
+				update a surface. The host registers a catalog of components, and a UI Integration Card is registered as
+				one of them.
+			</p>
+
+			<h2 id="spec">The messages</h2>
+			<p>
+				An agent sends a list of messages: <code>createSurface</code> opens a surface and
+				<code>updateComponents</code> places components on it. A card component carries the manifest inline. The
+				card below requests its data from a destination and renders a list with an item template, so the card
+				manifest works fully integrated into the protocol.
+			</p>
+			<pre class="lang-json">
+[
+	{ "version": "v0.9", "createSurface": { "surfaceId": "page", "catalogId": "..." } },
+	{ "version": "v0.9", "updateComponents": {
+		"surfaceId": "page",
+		"components": [
+			{ "id": "root", "component": "UiIntegrationCard",
+				"manifest": {
+					"sap.app": { "id": "my.card", "type": "card" },
+					"sap.card": {
+						"type": "List",
+						"configuration": {
+							"destinations": { "northwind": { "name": "Northwind_V4" } }
+						},
+						"data": {
+							"request": { "url": "{{destinations.northwind}}/Products" },
+							"path": "/value"
+						},
+						"header": { "title": "Products" },
+						"content": {
+							"item": {
+								"title": "{ProductName}",
+								"description": "{UnitPrice} USD"
+							}
+						}
+					}
+				}
+			}
+		]
+	} }
+]</pre>
+
+			<h2 id="catalog">Defining the card in the catalog</h2>
+			<p>
+				A component is a name paired with a Zod schema. The <code>manifest</code> property uses
+				<code>z.record()</code> so the manifest object passes through unchanged. The implementation is created
+				with <code>createComponentImplementation</code> and added to a <code>Catalog</code>.
+			</p>
+			<pre class="lang-js">
+import { createComponentImplementation } from "@a2ui/react/v0_9";
+import { Catalog } from "@a2ui/web_core/v0_9";
+import z from "zod";
+
+const ui5CardApi = {
+	name: "UiIntegrationCard",
+	schema: z.object({ manifest: z.record(z.string(), z.unknown()).optional() })
+};
+
+const ui5Card = createComponentImplementation(ui5CardApi, ({ props }) =&gt; {
+	// mounts the ui-integration-card custom element with props.manifest
+});
+
+const catalog = new Catalog(baseCatalog.id, "0.9", [...baseComponents, ui5Card], functions, themeSchema);</pre>
+			<p>
+				A2UI's component API is built on Zod 3, so the schema is also authored with Zod 3. A2UI also offers a
+				<code>fromSchema</code> method to create a component from a JSON schema, for example the card's own
+				<a href="https://github.com/UI5/manifest/blob/9bebbefd3280e95ed69e652d507c6cae4d6b8994/schema.json#L2090" target="_blank" rel="noopener noreferrer">JSON schema</a>.
+				It has limitations, as it maps only the top level of the schema, so it is an additional option
+				rather than a full replacement for the loose <code>z.record()</code> above.
+			</p>
+
+			<h2 id="data">Data handling</h2>
+			<p>
+				There are three options for how the card gets its data:
+			</p>
+			<ul>
+				<li>The card uses its own data request mechanism, for example a request to a destination.</li>
+				<li>The data is inlined in the card definition as static JSON.</li>
+				<li>The A2UI data model is used inside the card.</li>
+			</ul>
+			<p>
+				State data is seeded with an <code>updateDataModel</code> message and placed into the manifest by the
+				host before the card mounts.
+			</p>
+
+			<h2 id="actions">User actions</h2>
+			<p>
+				There are two options for how card actions are handled:
+			</p>
+			<ul>
+				<li>The card handles its actions for cases where the default behavior is needed.</li>
+				<li>The component that mounts the card listens for the <code>action</code> event and routes the actions as
+					needed. Round-trips to the agent go through the processor's action handler, so a submit's form values
+					reach the agent that produces the UI.</li>
+			</ul>
+			<pre class="lang-js">
+const processor = new MessageProcessor([catalog], async (action) =&gt; {
+	// forward the action (e.g. submit form values) to the agent
+});
+
+el.addEventListener("action", (oEvent) =&gt; {
+	const { type, parameters } = oEvent.detail;
+	if (type === "Submit") {
+		// forward parameters to the agent
+	}
+});</pre>
+
+			<h2 id="sample">Sample</h2>
+			<p>
+				A runnable sample with inline-data, state-data, destination-request, list-navigation, and submit cards is available in the
+				<a href="https://github.com/SAP-samples/ui-integration-cards-a2ui" target="_blank" rel="noopener noreferrer">ui-integration-cards-a2ui</a>
+				repository.
+			</p>
+		</div>
+	</div>
+</body>
+
+</html>

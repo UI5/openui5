@@ -49,6 +49,29 @@ sap.ui.define([
 				key: 'handleActions'
 			},
 			{
+				title: 'Generative UI',
+				icon: 'sap-icon://puzzle',
+				target: 'integrate',
+				key: 'generativeUI',
+				items: [
+					{
+						title: 'json-render',
+						target: 'integrate',
+						key: 'jsonRender'
+					},
+					{
+						title: 'A2UI',
+						target: 'integrate',
+						key: 'a2ui'
+					},
+					{
+						title: 'OpenUI',
+						target: 'integrate',
+						key: 'openui'
+					}
+				]
+			},
+			{
 				title: 'Card Interactions',
 				icon: 'sap-icon://action',
 				target: 'integrate',
