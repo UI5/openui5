@@ -7,14 +7,13 @@ sap.ui.define([
 	"./ContactDetailsRenderer",
 	"sap/ui/core/Lib",
 	"sap/ui/core/Title",
-	"sap/ui/core/InvisibleText",
 	"sap/m/VBox",
 	"sap/m/Text",
 	"sap/m/Link",
 	"sap/m/Label",
 	"sap/m/Image",
 	"sap/ui/layout/form/SimpleForm"
-], function(Control, ContactDetailsRenderer, Library, Title, InvisibleText, VBox, Text, Link, Label, Image, SimpleForm) {
+], function(Control, ContactDetailsRenderer, Library, Title, VBox, Text, Link, Label, Image, SimpleForm) {
 	"use strict";
 
 	/**
@@ -43,11 +42,6 @@ sap.ui.define([
 				},
 				_content: {
 					type: "sap.m.VBox",
-					visibility: "hidden",
-					multiple: false
-				},
-				_ariaLabelText: {
-					type: "sap.ui.core.InvisibleText",
 					visibility: "hidden",
 					multiple: false
 				}
@@ -123,12 +117,8 @@ sap.ui.define([
 				layout: "ColumnLayout",
 				title: oTitle,
 				content: [
-					oTitle, oLabelImage, oImage, oLabelName, oTextName, oLabelRole, oTextRole, oLabelTitle, oTextTitle, oLabelOrg, oTextOrg
+					oLabelImage, oImage, oLabelName, oTextName, oLabelRole, oTextRole, oLabelTitle, oTextTitle, oLabelOrg, oTextOrg
 				]
-				// Note: do not set ariaLabelledBy to oTitle here. As the first content
-				// item, oTitle becomes the FormContainer title and is not rendered with
-				// its own id, so referencing it would produce an invalid aria-labelledby
-				// id. The FormContainer already labels its content by its rendered title.
 			});
 			this._addEmailsToSimpleForm(oContactDetailsItem, oSimpleForm, oRB);
 			this._addPhonesToSimpleForm(oContactDetailsItem, oSimpleForm, oRB);
@@ -141,25 +131,6 @@ sap.ui.define([
 			//ariaLabelledBy: aSimpleForms.length ? aSimpleForms[0].getContent()[0] : undefined,
 			items: aSimpleForms
 		}));
-
-		// Provide a stable, text-bearing element for aria-labelledby. The section Title
-		// inside the SimpleForm becomes the FormContainer title and is not rendered with
-		// its own id, so it cannot be referenced directly. This InvisibleText is rendered
-		// with the ContactDetails control's own (stable) id and carries the section title
-		// text, giving the popover dialog a valid, meaningful accessible name.
-		const aItems = this.getItems();
-		this.setAggregation("_ariaLabelText", new InvisibleText({
-			text: aItems.length ? aItems[0].getSectionTitle() : ""
-		}));
-	};
-	/**
-	 * Returns the control that should be referenced by <code>aria-labelledby</code> to name
-	 * the enclosing popover. It renders with a stable id and carries the section title text.
-	 * @returns {sap.ui.core.InvisibleText} The aria label control
-	 * @private
-	 */
-	ContactDetails.prototype.getAriaLabelControl = function() {
-		return this.getAggregation("_ariaLabelText");
 	};
 	ContactDetails.prototype._addEmailsToSimpleForm = function(oContactDetailsItem, oSimpleForm, oRB) {
 		// Show email(s) annotated with 'preferred' on top (independent on type e.g. 'work' or 'home' etc) and then non 'preferred' email(s) below.
