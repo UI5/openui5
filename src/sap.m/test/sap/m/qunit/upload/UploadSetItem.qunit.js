@@ -709,6 +709,23 @@ sap.ui.define([
 			"Input value should contain only the file name without extension.");
 	});
 
+	QUnit.test("File name edit input description is empty for items without an extension (e.g. URL links)", async function (assert) {
+		// Arrange
+		var oItem = new UploadSetItem({ fileName: "LINK" });
+		this.oUploadSet.insertItem(oItem);
+		await nextUIUpdate();
+
+		// Act
+		oItem._setInEditMode(true);
+		await nextUIUpdate();
+
+		// Assert
+		assert.strictEqual(oItem._getFileNameEdit().getDescription(), "",
+			"Input description should be empty when the file name has no extension.");
+		assert.strictEqual(oItem._getFileNameEdit().getValue(), "LINK",
+			"Input value should be the full file name when there is no extension.");
+	});
+
 	QUnit.module("UploadSetItems now accespts markersAsStatus aggregation", {
 		beforeEach: async function() {
 			this.oUploadSet = new UploadSet("upload-set",{

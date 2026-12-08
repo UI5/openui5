@@ -738,7 +738,7 @@ sap.ui.define([
 			});
 			this._oFileNameEdit.addStyleClass("sapMUCEditBox");
 			this._oFileNameEdit.setFieldWidth("73%");
-			this._oFileNameEdit.setDescription("." + oSplit.extension);
+			this._oFileNameEdit.setDescription(oSplit.extension ? "." + oSplit.extension : "");
 			this.addDependent(this._oFileNameEdit);
 		}
 
