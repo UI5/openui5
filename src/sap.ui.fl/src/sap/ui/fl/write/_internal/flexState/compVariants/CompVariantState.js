@@ -104,6 +104,11 @@ sap.ui.define([
 	}
 
 	function updateObjectAndStorage(oFlexObject, oStoredResponse, sParentVersion) {
+		// Personal favorite changes may have been reapplied after updating the variant.
+		// Keep the shared PUBLIC file non-favorite; the USER change stores the personal setting.
+		if (oFlexObject instanceof CompVariant && oFlexObject.getLayer() === Layer.PUBLIC) {
+			oFlexObject.setFavorite(false);
+		}
 		return Storage.update({
 			flexObject: oFlexObject.convertToFileContent ? oFlexObject.convertToFileContent() : oFlexObject.getDefinition(),
 			layer: oFlexObject.getLayer(),
