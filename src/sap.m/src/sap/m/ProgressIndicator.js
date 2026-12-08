@@ -54,6 +54,8 @@ sap.ui.define([
 	 * Shows the progress of a process in a graphical way. To indicate the progress, the inside of the ProgressIndicator is filled with a color.
 	 * Additionally, a user-defined string can be displayed on the ProgressIndicator.
 	 *
+	 * <b>Note:</b> When <code>displayValue</code> is set and its text is truncated, clicking or tapping the control opens a popover that shows the full text.
+	 *
 	 * @see {@link fiori:https://experience.sap.com/fiori-design-web/progress-indicator/ Progress Indicator}
 	 *
 	 * @extends sap.ui.core.Control
@@ -81,6 +83,8 @@ sap.ui.define([
 				/**
 				 * Specifies the state of the bar. Enumeration sap.ui.core.ValueState provides Error, Warning, Success, Information, None (default value).
 				 * The color for each state depends on the theme.
+				 *
+				 * <b>Note:</b> While the control is disabled (<code>enabled</code> is <code>false</code>), the bar is shown in the neutral color and the <code>state</code> color is not applied.
 				 */
 				state : {type : "sap.ui.core.ValueState", group : "Appearance", defaultValue : ValueState.None},
 
@@ -92,8 +96,8 @@ sap.ui.define([
 				/**
 				 * Specifies the numerical value in percent for the length of the progress bar.
 				 *
-				 * <b>Note:</b> If a value greater than 100 is provided, the <code>percentValue</code> is set to 100.
-				 * In other cases of invalid value, <code>percentValue</code> is set to its default of 0.
+				 * <b>Note:</b> A value greater than 100 is clamped to 100 and a value below 0 is clamped to 0 (both are logged as a warning).
+				 * A value that is not a valid number is ignored: the current <code>percentValue</code> is kept and a warning is logged.
 				 */
 				percentValue : {type : "float", group : "Data", defaultValue : 0},
 
