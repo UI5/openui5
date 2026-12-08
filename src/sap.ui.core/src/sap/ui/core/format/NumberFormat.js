@@ -61,7 +61,9 @@ sap.ui.define([
 	 *   The rounding behavior of the formatter can be defined in the following ways:
 	 *   <ul>
 	 *     <li>Setting this format option to a value from the
-	 *       {@link sap.ui.core.format.NumberFormat.RoundingMode RoundingMode} enum</li>
+	 *       {@link sap.ui.core.format.NumberFormat.RoundingMode RoundingMode} enum.
+	 *       Lowercase values are deprecated as of version 1.85.0.
+	 *     </li>
 	 *     <li>Setting this format option to a function used for rounding the number.
 	 *         The function must take two parameters: the number itself, and the number of decimal digits
 	 *         that should be preserved. String-based numbers are not rounded by this custom function.
@@ -192,7 +194,7 @@ sap.ui.define([
 	 * @property {Array<string>} [allowedUnits]
 	 *   Defines the allowed units for formatting and parsing, for example <code>["size-meter", "volume-liter", ...]</code>
 	 *   If this option is not specified, all units are allowed.
-	 * @property {Object<string,object>} [customUnits]
+	 * @property {Object<string,module:sap/base/i18n/Formatting.CustomUnit>} [customUnits]
 	 *   Defines a set of custom units, for example:
 	 *   <pre>
 	 * {"electric-inductance": {
@@ -3030,6 +3032,7 @@ sap.ui.define([
 			// Support custom function for rounding the number
 			vValue = vRoundingMode(vValue, iMaxFractionDigits);
 		} else {
+			/** @deprecated As of version 1.85.0 */
 			// The NumberFormat.RoundingMode had all values in lower case before and later changed all values to upper case
 			// to match the key according to the UI5 guideline for defining enum. Therefore it's needed to support both
 			// lower and upper cases. Here checks whether the value has only lower case letters and converts it all to upper
