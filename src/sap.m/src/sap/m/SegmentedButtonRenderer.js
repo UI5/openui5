@@ -31,7 +31,8 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/Lib", "sap/ui/core/InvisibleR
 			iVisibleButtonPos = 0,
 			sSelectedButton = oControl.getSelectedButton(),
 			oButton,
-			sTooltip,
+			sTooltip = oControl.getTooltip_AsString(),
+			sSelectionDescriptionId = InvisibleText.getStaticId("sap.m", "SEGMENTEDBUTTON_SELECTION"),
 			sButtonWidth,
 			sButtonTextDirection;
 
@@ -53,7 +54,6 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/Lib", "sap/ui/core/InvisibleR
 		oRM.class("sapMSegB");
 		oRM.style('width', oControl.getWidth());
 
-		sTooltip = oControl.getTooltip_AsString();
 		if (sTooltip) {
 			oRM.attr("title", sTooltip);
 		}
@@ -62,8 +62,7 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/Lib", "sap/ui/core/InvisibleR
 		oRM.accessibilityState(oControl, {
 			role : "listbox",
 			multiselectable: true,	// Still, only one item at a time can be selected. Set to 'true', as JAWS won't announce selection and root's descriptions otherwise.
-			roledescription: oResourceBundle.getText("SEGMENTEDBUTTON_NAME"),
-			describedby: { value: InvisibleText.getStaticId("sap.m", "SEGMENTEDBUTTON_SELECTION"), append: true }
+			roledescription: oResourceBundle.getText("SEGMENTEDBUTTON_NAME")
 		});
 
 		oRM.openEnd();
@@ -131,14 +130,20 @@ sap.ui.define(["sap/ui/core/library", "sap/ui/core/Lib", "sap/ui/core/InvisibleR
 				}
 
 				// Inner buttons' ARIA
-				oRM.accessibilityState(oButton, {
+				var mButtonAccessibilityState = {
 					role : "option",
 					roledescription: oResourceBundle.getText("SEGMENTEDBUTTON_BUTTONS_NAME"),
 					label: sButtonText ? "" : sButtonTooltip,
 					posinset: iVisibleButtonPos,
 					setsize: aVisibleButtons.length,
 					selected: sSelectedButton === oButton.getId()
-				});
+				};
+
+				if (oButton.getAriaDescribedBy().indexOf(sSelectionDescriptionId) === -1) {
+					mButtonAccessibilityState.describedby = { value: sSelectionDescriptionId, append: true };
+				}
+
+				oRM.accessibilityState(oButton, mButtonAccessibilityState);
 
 				oRM.openEnd();
 
