@@ -527,13 +527,16 @@ sap.ui.define([
 		return new QuickResize({
 			width: parseInt(getComputedStyle(oColumn.getDomRef()).width),
 			change: [function(oEvent) {
+				const iWidth = Math.max(oEvent.getParameter("width"), this._getColumnMinWidth(oColumn));
+				const sWidth = iWidth + "px";
+
 				const bExecuteDefault = this.fireColumnResize({
 					column: oColumn,
-					width: oEvent.getParameter("width") + "px"
+					width: sWidth
 				});
 
 				if (bExecuteDefault) {
-					oColumn.setWidth(oEvent.getParameter("width") + "px");
+					oColumn.setWidth(sWidth);
 				}
 			}, this]
 		});
