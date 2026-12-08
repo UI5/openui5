@@ -11,7 +11,7 @@ sap.ui.define([
 ], (DefaultContent, coreLibrary, Filter, isEmptyObject, merge, FieldEditMode) => {
 	"use strict";
 
-	const { ValueState } = coreLibrary;
+	const { ValueState, TextAlign } = coreLibrary;
 
 	const _getUnitTypeInstance = function(oTypeMap, oType, oFormatOptions, oConstraints, bShowNumber, bShowMeasure) {
 		return oTypeMap.getUnitTypeInstance ? oTypeMap.getUnitTypeInstance(oType, bShowNumber, bShowMeasure) : oTypeMap.getDataTypeInstance(oType.getMetadata().getName(), oFormatOptions, oConstraints, { showNumber: bShowNumber, showMeasure: bShowMeasure });
@@ -168,7 +168,7 @@ sap.ui.define([
 				const oInput = new Input(sId + "-unit", {
 					value: { path: "$field>/conditions", type: oUnitConditionsType },
 					placeholder: "{$field>/placeholder}",
-					textAlign: "{$field>/textAlign}",
+					textAlign: TextAlign.Begin, // alsways align text in unit/currency left
 					textDirection: "{$field>/textDirection}",
 					required: "{$field>/required}",
 					editable: { path: "$field>/editMode", formatter: oContentFactory.getMetadata()._oClass._getEditableUnit },

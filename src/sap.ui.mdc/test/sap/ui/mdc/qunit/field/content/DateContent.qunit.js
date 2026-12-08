@@ -52,7 +52,9 @@ sap.ui.define([
 				enabled: {path: "$field>/editMode"},
 				valueState: {path: "$field>/valueState"},
 				valueStateText: {path: "$field>/valueStateText"},
-				tooltip: {path: "$field>/tooltip"}
+				tooltip: {path: "$field>/tooltip"},
+				standardOptions: {path: "$field>/_operators"},
+				customOptions: {path: "$field>/_operators"}
 			}
 		],
 		properties: [

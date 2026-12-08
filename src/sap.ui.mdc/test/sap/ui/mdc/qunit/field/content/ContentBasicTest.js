@@ -81,20 +81,13 @@ sap.ui.define([
 			modules: [TokenizerDisplay, TokenDisplay],
 			instances: [TokenizerDisplay],
 			createFunction: "createDisplayMultiValue",
-			boundAggregations: ["tokens"],
-			aggregationInstances: [TokenDisplay],
 			noFormatting: false,
 			editMode: FieldEditMode.Display,
 			bindings: [
 				{
-					tokens: {path: "$field>/conditions"},
+					tokens: {path: "$field>/conditions", templateControl: TokenDisplay, templateBinding: {text: {path: "$field>", type: ConditionType}}},
 					//textAlign: {path: "$field>/textAlign",
 					tooltip: {path: "$field>/tooltip"}
-				}
-			],
-			aggregationBindings: [
-				{
-					text: {path: "$field>", type: ConditionType}
 				}
 			],
 			properties: [
@@ -191,8 +184,6 @@ sap.ui.define([
 			modules: [FieldMultiInput, Token],
 			instances: [FieldMultiInput],
 			createFunction: "createEditMultiValue",
-			boundAggregations: ["tokens"],
-			aggregationInstances: [Token],
 			noFormatting: true,
 			editMode: FieldEditMode.Edititable,
 			bindings: [
@@ -209,12 +200,7 @@ sap.ui.define([
 					showValueHelp: {path: "$field>/_valueHelpEnabled"},
 					ariaAttributes: {path: "$field>/_ariaAttributes"},
 					tooltip: {path: "$field>/tooltip"},
-					tokens: {path: "$field>/conditions", length: 10, startIndex: -10}
-				}
-			],
-			aggregationBindings: [
-				{
-					text: {path: "$field>", type: ConditionType}
+					tokens: {path: "$field>/conditions", length: 10, startIndex: -10, templateControl: Token, templateBinding: {text: {path: "$field>", type: ConditionType}}}
 				}
 			],
 			properties: [
@@ -575,26 +561,34 @@ sap.ui.define([
 								sinon.stub(aControls[iIndex], "getParent").returns(this.oContentFactory.getField()); // fake Field is parent
 								aControls[iIndex].setModel(oModel, "$field"); // to create bindings
 
-								for (const sName in oValue.bindings[iIndex]) {
+								for (const sName in Object.assign(oCreatedControl.getMetadata().getAllProperties(), oCreatedControl.getMetadata().getAllAggregations())) {
 									let oBindingInfo = oCreatedControl.getBindingInfo(sName);
-									const sPath = oBindingInfo?.parts ? oBindingInfo.parts[0].path : oBindingInfo?.path;
-									const sModel = oBindingInfo?.parts ? oBindingInfo.parts[0].model : oBindingInfo?.model;
-									assert.equal(sModel + ">" + sPath, oValue.bindings[iIndex][sName].path, "Binding path for " + sName);
-									if (oValue.bindings[iIndex][sName].hasOwnProperty("length")) {
-										assert.equal(oBindingInfo && oBindingInfo.length, oValue.bindings[iIndex][sName].length, "Binding length for " + sName);
-									}
-									if (oValue.bindings[iIndex][sName].hasOwnProperty("startIndex")) {
-										assert.equal(oBindingInfo && oBindingInfo.startIndex, oValue.bindings[iIndex][sName].startIndex, "Binding startIndex for " + sName);
-									}
-									if (oValue.bindings[iIndex][sName].type) {
-										assert.equal(oBindingInfo.type?.getMetadata().getName(), oValue.bindings[iIndex][sName].type.getMetadata().getName(), "Type of binding");
-									}
-									if (sName === oValue.boundAggregations?.[iIndex]) {
-										for (const sName in oValue.aggregationBindings?.[iIndex]) {
-											assert.ok(oBindingInfo.template instanceof oValue.aggregationInstances[iIndex], "Correct template control created in " + oValue.createFunction);
-											oBindingInfo = oBindingInfo.template.getBindingInfo(sName);
-											assert.equal(oBindingInfo.type.getMetadata().getName(), oValue.aggregationBindings?.[iIndex][sName].type.getMetadata().getName(), "Type of binding");
+									const oValueBinding = oValue.bindings[iIndex][sName];
+									if (oValueBinding) {
+										let sPath = oBindingInfo?.parts ? oBindingInfo.parts[0].path : oBindingInfo?.path;
+										let sModel = oBindingInfo?.parts ? oBindingInfo.parts[0].model : oBindingInfo?.model;
+										assert.equal(sModel + ">" + sPath, oValueBinding.path, "Binding path for " + sName);
+										if (oValueBinding.hasOwnProperty("length")) {
+											assert.equal(oBindingInfo && oBindingInfo.length, oValueBinding.length, "Binding length for " + sName);
 										}
+										if (oValueBinding.hasOwnProperty("startIndex")) {
+											assert.equal(oBindingInfo && oBindingInfo.startIndex, oValueBinding.startIndex, "Binding startIndex for " + sName);
+										}
+										if (oValueBinding.type) {
+											assert.equal(oBindingInfo.type?.getMetadata().getName(), oValueBinding.type.getMetadata().getName(), "Type of binding");
+										}
+										if (oValueBinding.templateControl) {
+												assert.ok(oBindingInfo.template instanceof oValueBinding.templateControl, "Correct template control created in " + oValue.createFunction);
+												for (const sName in oValueBinding.templateBinding) {
+													oBindingInfo = oBindingInfo.template.getBindingInfo(sName);
+													sPath = oBindingInfo?.parts ? oBindingInfo.parts[0].path : oBindingInfo?.path;
+													sModel = oBindingInfo?.parts ? oBindingInfo.parts[0].model : oBindingInfo?.model;
+													assert.equal(sModel + ">" + sPath, oValueBinding.templateBinding[sName].path, "Binding path for " + sName);
+													assert.equal(oBindingInfo.type.getMetadata().getName(), oValueBinding.templateBinding[sName].type.getMetadata().getName(), "Type of binding");
+												}
+										}
+									} else {
+										assert.notOk(!!oBindingInfo, "No binding for " + sName);
 									}
 								}
 								for (const sProperty in oValue.properties[iIndex]) {

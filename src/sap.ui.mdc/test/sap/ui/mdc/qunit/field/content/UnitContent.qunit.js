@@ -12,7 +12,8 @@ sap.ui.define([
 	"sap/ui/mdc/enums/OperatorName",
 	"sap/ui/mdc/odata/v4/TypeMap",
 	"sap/m/Token",
-	'sap/base/util/merge',
+	"sap/base/util/merge",
+	"sap/ui/core/library",
 	"sap/ui/core/InvisibleText",
 	"sap/ui/model/odata/type/Unit",
 	"sap/ui/model/odata/type/Currency",
@@ -31,12 +32,15 @@ sap.ui.define([
 	ODataV4TypeMap,
 	Token,
 	merge,
+	coreLibrary,
 	InvisibleText,
 	UnitType,
 	CurrencyType,
 	IntegerType
 ) => {
 	"use strict";
+
+	const { ValueState, TextAlign } = coreLibrary;
 
 	ContentBasicTest.controlMap.Display.detailTests = _checkUnitFields;
 	ContentBasicTest.controlMap.Edit = {
@@ -63,7 +67,6 @@ sap.ui.define([
 			{
 				value: {path: "$field>/conditions", type: ConditionsType},
 				placeholder: {path: "$field>/placeholder"},
-				textAlign: {path: "$field>/textAlign"},
 				textDirection: {path: "$field>/textDirection"},
 				required: {path: "$field>/required"},
 				editable: {path: "$field>/editMode"},
@@ -81,15 +84,16 @@ sap.ui.define([
 				showValueHelp: false,
 				autocomplete: false,
 				showSuggestion: false,
-				valueState: "Warning",
+				valueState: ValueState.Warning,
 				valueStateText: "My Warning"
 			},
 			{
 				width: "30%",
 				autocomplete: false,
 				showSuggestion: false,
-				valueState: "Warning",
-				valueStateText: "My Warning"
+				valueState: ValueState.Warning,
+				valueStateText: "My Warning",
+				textAlign: TextAlign.Begin
 			}
 		],
 		associations: [
@@ -144,7 +148,7 @@ sap.ui.define([
 				showValueHelp: false,
 				autocomplete: false,
 				showSuggestion: false,
-				valueState: "Warning",
+				valueState: ValueState.Warning,
 				valueStateText: "My Warning"
 			}
 		],
@@ -172,8 +176,6 @@ sap.ui.define([
 		modules: [FieldMultiInput, FieldInput, Token, InvisibleText],
 		instances: [FieldMultiInput, FieldInput],
 		createFunction: "createEditMultiValue",
-		boundAggregations: ["tokens"],
-		aggregationInstances: [Token],
 		noFormatting: true,
 		editMode: FieldEditMode.Editable,
 		bindings: [
@@ -188,12 +190,11 @@ sap.ui.define([
 				valueState: {path: "$field>/valueState"},
 				valueStateText: {path: "$field>/valueStateText"},
 				tooltip: {path: "$field>/tooltip"},
-				tokens: {path: "$field>/conditions"}
+				tokens: {path: "$field>/conditions", templateControl: Token, templateBinding: {text: {path: "$field>", type: ConditionType}}}
 			},
 			{
 				value: {path: "$field>/conditions", type: ConditionsType},
 				placeholder: {path: "$field>/placeholder"},
-				textAlign: {path: "$field>/textAlign"},
 				textDirection: {path: "$field>/textDirection"},
 				required: {path: "$field>/required"},
 				editable: {path: "$field>/editMode"},
@@ -205,26 +206,22 @@ sap.ui.define([
 				tooltip: {path: "$field>/tooltip"}
 			}
 		],
-		aggregationBindings: [
-			{
-				text: {path: "$field>", type: ConditionType}
-			}
-		],
 		properties: [
 			{
 				width: "70%",
 				showValueHelp: false,
 				autocomplete: false,
 				showSuggestion: false,
-				valueState: "Warning",
+				valueState: ValueState.Warning,
 				valueStateText: "My Warning"
 			},
 			{
 				width: "30%",
 				autocomplete: false,
 				showSuggestion: false,
-				valueState: "Warning",
-				valueStateText: "My Warning"
+				valueState: ValueState.Warning,
+				valueStateText: "My Warning",
+				textAlign: TextAlign.Begin
 			}
 		],
 		associations: [
@@ -290,27 +287,27 @@ sap.ui.define([
 		sinon.stub(oFakeField, "isInvalidInput").returns(true);
 		sinon.stub(oFakeField, "hasValueStateForContent").returns(true);
 		sinon.stub(oFakeField, "getValueStateForContent").withArgs(aControls[0].getId()).returns(null);
-		oFakeField.getValueStateForContent.withArgs(aControls[1].getId()).returns({valueState: "Error", valueStateText: "My Exception"});
+		oFakeField.getValueStateForContent.withArgs(aControls[1].getId()).returns({valueState: ValueState.Error, valueStateText: "My Exception"});
 		const oData = ContentBasicTest.model.getData();
 		const oBindingValueState0 = aControls[0].getBinding("valueState");
 		const oBindingValueState1 = aControls[1].getBinding("valueState");
 		const oBindingValueStateText0 = aControls[0].getBinding("valueStateText");
 		const oBindingValueStateText1 = aControls[1].getBinding("valueStateText");
-		oData.valueState = "Error";
+		oData.valueState = ValueState.Error;
 		oData.valueStateText = "My Error";
 		oBindingValueState0.checkUpdate(true);
 		oBindingValueState1.checkUpdate(true);
 		oBindingValueStateText0.checkUpdate(true);
 		oBindingValueStateText1.checkUpdate(true);
 
-		assert.equal(aControls[0].getValueState(), "None", "ValueState on first control");
-		assert.equal(aControls[1].getValueState(), "Error", "ValueState on second control");
+		assert.equal(aControls[0].getValueState(), ValueState.None, "ValueState on first control");
+		assert.equal(aControls[1].getValueState(), ValueState.Error, "ValueState on second control");
 		assert.equal(aControls[0].getValueStateText(), "", "ValueStateText on first control");
 		assert.equal(aControls[1].getValueStateText(), "My Exception", "ValueStateText on second control");
 		oFakeField.isInvalidInput.restore();
 		oFakeField.hasValueStateForContent.restore();
 		oFakeField.getValueStateForContent.restore();
-		oData.valueState = "Warning";
+		oData.valueState = ValueState.Warning;
 		oData.valueStateText = "My Warning";
 	};
 
