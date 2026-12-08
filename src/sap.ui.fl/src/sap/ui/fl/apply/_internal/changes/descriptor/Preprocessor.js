@@ -8,6 +8,7 @@ sap.ui.define([
 	"sap/ui/fl/apply/_internal/changes/descriptor/ApplyStrategyFactory",
 	"sap/ui/fl/apply/_internal/flexState/FlexState",
 	"sap/ui/fl/apply/_internal/flexState/ManifestUtils",
+	"sap/ui/fl/initial/_internal/FlexInfoSession",
 	"sap/ui/performance/Measurement",
 	"sap/ui/fl/Utils"
 ], function(
@@ -15,6 +16,7 @@ sap.ui.define([
 	ApplyStrategyFactory,
 	FlexState,
 	ManifestUtils,
+	FlexInfoSession,
 	Measurement,
 	Utils
 ) {
@@ -54,8 +56,11 @@ sap.ui.define([
 				componentData: oComponentData
 			});
 
+			// Async hints describe the active version and must not prevent applying changes from a selected version.
+			var oFlexInfoSession = FlexInfoSession.getByReference(sReference) || {};
+			var bVersionSelected = oFlexInfoSession.version !== undefined;
 			// in case the asyncHints already mention that there is no change for the manifest, just trigger the loading
-			if (!ManifestUtils.getChangeManifestFromAsyncHints(oConfig.asyncHints)) {
+			if (!bVersionSelected && !ManifestUtils.getChangeManifestFromAsyncHints(oConfig.asyncHints)) {
 				FlexState.initialize({
 					componentData: oComponentData,
 					asyncHints: oConfig.asyncHints,
