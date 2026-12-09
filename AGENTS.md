@@ -10,7 +10,7 @@ OpenUI5 is an enterprise-grade JavaScript UI framework implementing SAP Fiori de
 
 ## Running Tests
 
-- Single QUnit module: use the `/run-test <module>` skill. Do NOT use karma for individual modules.
+- Single QUnit module: use the `/run-test <module>` skill.
 - Visual/screenshot tests: use the `/run-visual-tests <lib> <SpecName>` skill.
 
 ## Linting

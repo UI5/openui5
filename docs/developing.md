@@ -249,50 +249,25 @@ instructions and the full property reference.
 
 ### Running Tests
 
-Test can be executed automatically with the Karma Test-Runner.
+Tests are executed in the browser against the local UI5 development server.
 
-To run tests of a library, the `--lib` needs to be passed.  
-The `<library-name>` corresponds to the folder within `./src/`, e.g. `sap.m`.
+1. Start the server:
+```sh
+npm start
 ```
-npm run karma -- --lib=<library-name>
-```
-
-This executes all tests of that library in watch mode, which will automatically re-run tests in case of file changes.
-
-**Example:** `npm run karma -- --lib=sap.m`
+2. Open the "Find a Test" page at [http://localhost:8080/test.html](http://localhost:8080/test.html), search for the test or test suite you want to run, and then click it to start execution.
 
 #### Run a specific test
 
-Instead of executing all tests of a library, it is also possible to run one test or testsuite only.  
-
-In order to find the URL, you can open [http://localhost:8080/test.html](http://localhost:8080/test.html) and search for the test.
-Copy the URL and remove the origin part (http://localhost:8080/), so that it begins with `resources` or `test-resources`.
+Tests and testsuites can also be opened directly by URL. For example, the QUnit testsuite of `sap.m`:
 
 ```
-npm run karma -- --lib=<library-name> --ui5.testpage="<testpage-url>"
+http://localhost:8080/test-resources/sap/m/qunit/testsuite.mobile.qunit.html
 ```
 
-**Note:** The corresponding `--lib` option needs to still be provided accordingly
-
-**Example:**
+Or an individual test via the test starter:
 
 ```
-npm run karma -- --lib=sap.m --ui5.testpage="resources/sap/ui/test/starter/Test.qunit.html?testsuite=test-resources/sap/m/qunit/testsuite.mobile.qunit&test=Button"
+http://localhost:8080/resources/sap/ui/test/starter/Test.qunit.html?testsuite=test-resources/sap/m/qunit/testsuite.mobile.qunit&test=Button
 ```
 
-#### Coverage
-
-Coverage reporting can be enabled by additionally passing the `--coverage` option
-```
-npm run karma -- --lib=<library-name> --coverage
-```
-
-#### Continuous integration (CI)
-
-The continuous integration mode can be enabled by additionally passing the `--ci` option.  
-This will enable Chrome headless and disable the watch mode, so the execution stops after all tests have been executed.
-```
-npm run karma -- --lib=<library-name> --ci
-```
-
-The options `--ci` and `--coverage` can be combined.
