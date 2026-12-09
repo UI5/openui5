@@ -1735,6 +1735,15 @@
 			]
 		},
 		{
+			"id": "sap.m.plugins.ColumnResizer",
+			"name": "Column Resizer Plugin",
+			"category": "Action",
+			"since": "1.91",
+			"samples": [
+				"sap.m.sample.TableStrictLayout"
+			]
+		},
+		{
 			"id": "sap.m.sample.UXCIntegration",
 			"name": "UXC Integration",
 			"category": "Showcase",
@@ -3256,7 +3265,7 @@
 		},
 		{
 			"id": "sap.m.sample.TableStrictLayout",
-			"name": "Table - Strict layout",
+			"name": "Table - Strict layout (with resizable columns)",
 			"description": "This example demonstrates the Strict layout and the column resizing of the table."
 		},
 		{
