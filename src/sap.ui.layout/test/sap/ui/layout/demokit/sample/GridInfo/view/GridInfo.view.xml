@@ -3,13 +3,31 @@
 	xmlns:l="sap.ui.layout"
 	xmlns:mvc="sap.ui.core.mvc"
 	xmlns="sap.m">
+
+	<!--
+		Grid used to build a responsive, table-free "person card" layout from bound model data.
+		Use this pattern when a set of items must reflow from side-by-side on desktop to stacked on phone
+		without a List/Table. The Grid's binding="{/PersonCollection}" sets a binding context on the array,
+		and each cell reads a fixed member by index ({0/..}, {1/..}, {2/..}); for a data-driven number of
+		cards you would instead bind the "content" aggregation to a template.
+		Each avatar cell forces a row start at L/M/S via linebreakL/M/S so the picture leads each card,
+		while defaultSpan="L6 M6 S10" sizes the cards (no XL given, so L is reused for XL).
+
+		Minimal usage:
+			<l:Grid defaultSpan="L6 M6 S10">
+				<Avatar initials="JD" />
+				<Text text="Jane Doe" />
+			</l:Grid>
+		This sample adds on top: model binding, per-cell span, hSpacing="2" gutters and linebreakL/M/S wraps.
+	-->
+
 	<l:Grid
 		binding="{/PersonCollection}"
 		class="sapUiSmallMarginTop"
 		hSpacing="2"
 		defaultSpan="L6 M6 S10">
 		<l:content>
-			<Image src="{0/ContactPicUrl}" width="100%">
+			<Avatar initials="{0/Initials}" displaySize="L" displayShape="Square" backgroundColor="Accent6">
 				<layoutData>
 					<l:GridData
 						span="L3 M3 S8"
@@ -17,12 +35,12 @@
 						linebreakM="true"
 						linebreakS="true" />
 				</layoutData>
-			</Image>
+			</Avatar>
 			<VBox>
 				<Text text="{0/FirstName} {0/LastName}" class="nameTitle" />
 				<Text text="{0/Description}" />
 			</VBox>
-			<Image src="{1/ContactPicUrl}" width="100%">
+			<Avatar initials="{1/Initials}" displaySize="L" displayShape="Square" backgroundColor="Accent8">
 				<layoutData>
 					<l:GridData
 						span="L3 M3 S8"
@@ -30,12 +48,12 @@
 						linebreakM="true"
 						linebreakS="true" />
 				</layoutData>
-			</Image>
+			</Avatar>
 			<VBox>
 				<Text text="{1/FirstName} {1/LastName}" class="nameTitle" />
 				<Text text="{1/Description}" />
 			</VBox>
-			<Image src="{2/ContactPicUrl}" width="100%">
+			<Avatar initials="{2/Initials}" displaySize="L" displayShape="Square" backgroundColor="Accent10">
 				<layoutData>
 					<l:GridData
 						span="L3 M3 S8"
@@ -43,7 +61,7 @@
 						linebreakM="true"
 						linebreakS="true" />
 				</layoutData>
-			</Image>
+			</Avatar>
 			<VBox>
 				<Text text="{2/FirstName} {2/LastName}" class="nameTitle" />
 				<Text text="{2/Description}" />

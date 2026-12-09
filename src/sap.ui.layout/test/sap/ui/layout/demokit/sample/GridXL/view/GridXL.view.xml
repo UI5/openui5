@@ -1,6 +1,28 @@
 <mvc:View controllerName="sap.ui.layout.sample.GridXL.controller.GridXL"
 	xmlns:l="sap.ui.layout" xmlns:mvc="sap.ui.core.mvc"
 	xmlns="sap.m">
+
+	<!--
+		Advanced "features demo": three stacked Grids showing the GridData features that go beyond plain spans.
+		Use this as a catalogue of what GridData can do in one responsive page.
+		moveForward / moveBackwards shift a cell by N columns at a breakpoint without changing source order -
+		here the two product images swap places on M ("M6"). GridData.indent reserves empty leading columns;
+		linebreakL="true" with linebreakXL="false" starts a new row only on L (and below), not on XL;
+		visibleS/M toggle a cell per breakpoint. Resize the window to see each effect; cells read fixed
+		model members by index ({0/..}, {1/..}, {3/..}) from the bound InformationCollection.
+
+		Minimal usage:
+			<l:Grid defaultSpan="XL6 L6 M6 S12">
+				<Image src="a.png">
+					<layoutData>
+						<l:GridData moveForward="M6" />
+					</layoutData>
+				</Image>
+			</l:Grid>
+		This sample adds on top: XL spans, moveForward/moveBackwards reordering, indent, linebreakXL/L and
+		visibleS/M. For the per-property basics see samples GridProperties and GridData.
+	-->
+
 	<l:Grid binding="{/InformationCollection}" hSpacing="0"
 		defaultSpan="XL6 L6 M6 S12" class="sapUiSmallMargin">
 		<l:VerticalLayout class="sapUiTinyMarginEnd">

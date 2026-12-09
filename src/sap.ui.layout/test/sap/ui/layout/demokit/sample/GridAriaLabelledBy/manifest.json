@@ -1,0 +1,34 @@
+{
+	"sap.app": {
+		"id": "sap.ui.layout.sample.GridAriaLabelledBy",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "Grid - Accessible Labelling",
+		"description": "Associates a visible Title with a sap.ui.layout.Grid through the ariaLabelledBy association so screen readers announce the grouped cells with an accessible name. The Grid renders no landmark role by default, so the label comes from the heading via aria-labelledby.",
+		"tags": { "keywords": ["sap.ui.layout.Grid", "aria-labelledby", "accessibility", "screen-reader", "label"] },
+		"complexity": "basic"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.ui.layout.sample.GridAriaLabelledBy.view.GridAriaLabelledBy",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.ui.core": {},
+				"sap.m": {},
+				"sap.ui.layout": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"files": [
+					"view/GridAriaLabelledBy.view.xml",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

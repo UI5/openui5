@@ -6,6 +6,24 @@
 		controllerName="sap.ui.layout.sample.GridProperties.controller.GridProperties"
 		class="GridPropertiesSample">
 
+	<!--
+		Reference for the Grid CONTAINER-level properties: one knob affects every child at once.
+		Use this when you want a consistent responsive flow across all cells without per-cell GridData.
+		defaultSpan (default "XL3 L3 M6 S12") and defaultIndent ("XL0 L0 M0 S0") set the columns every
+		child spans/skips per breakpoint; hSpacing/vSpacing accept only 0, 0.5, 1 or 2 (rem).
+		containerQuery="true" (set on every Grid here) makes breakpoints react to the Grid's own width -
+		which the sliders change - instead of the window, so the demo works inside this narrow frame.
+		position (Left/Center/Right) only has a visible effect when width is below 100% (here paired with width="65%").
+
+		Minimal usage:
+			<l:Grid>
+				<Text text="Cell 1" />
+				<Text text="Cell 2" />
+			</l:Grid>
+		This sample adds on top: containerQuery, defaultSpan/defaultIndent, hSpacing/vSpacing, width and
+		position, each demonstrated with a resize Slider. For per-cell control see sample GridData.
+	-->
+
 	<l:VerticalLayout
 			width="100%">
 

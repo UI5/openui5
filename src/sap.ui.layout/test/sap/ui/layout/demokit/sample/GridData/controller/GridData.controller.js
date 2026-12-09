@@ -5,6 +5,11 @@ sap.ui.define([
 	function(Element, Controller) {
 		'use strict';
 
+		/*
+		 * Demo-only plumbing: each Slider resizes the VerticalLayout wrapping the next Grid so its
+		 * containerQuery="true" breakpoints re-evaluate against that width, making the GridData behaviour
+		 * (span/indent overrides, linebreak, visibility) observable without resizing the browser window.
+		 */
 		return Controller.extend('sap.ui.layout.sample.GridData.controller.GridData', {
 			onSliderMoved: function (oEvent) {
 				var iValue = oEvent.getParameter('value'),

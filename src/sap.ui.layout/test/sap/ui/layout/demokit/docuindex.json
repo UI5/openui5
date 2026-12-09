@@ -87,7 +87,8 @@
 					"sap.ui.layout.sample.GridProperties",
 					"sap.ui.layout.sample.GridData",
 					"sap.ui.layout.sample.GridInfo",
-					"sap.ui.layout.sample.GridXL"
+					"sap.ui.layout.sample.GridXL",
+					"sap.ui.layout.sample.GridAriaLabelledBy"
 				]
 			},
 			{
@@ -362,6 +363,11 @@
 				"id": "sap.ui.layout.sample.GridXL",
 				"name": "Grid - Features Demo",
 				"description": "The major layout features of the Grid control are shown in this example. Features like indentation, making content visible/invisible based on the screen size, moving content forward and backwards are demonstrated."
+			},
+			{
+				"id": "sap.ui.layout.sample.GridAriaLabelledBy",
+				"name": "Grid - Accessible Labelling",
+				"description": "Associates a visible heading with the Grid through the ariaLabelledBy association so screen readers announce the grouped cells with an accessible name."
 			},
 			{
 				"id": "sap.ui.layout.sample.Splitter",

@@ -6,6 +6,27 @@
 		controllerName="sap.ui.layout.sample.GridData.controller.GridData"
 		class="GridDataSample">
 
+	<!--
+		Reference for PER-CELL layout via sap.ui.layout.GridData set as a child's layoutData.
+		Use this when individual cells need to differ from the Grid's defaultSpan/defaultIndent.
+		span/indent take a breakpoint string ("XL6 L6 M6 S6"); spanXL/L/M/S and indentXL/L/M/S are
+		integer overrides that win over the matching letter in the string (see the override demos).
+		linebreak forces the cell to start a new row on all sizes; linebreakXL/L/M/S do it per breakpoint.
+		visibleXL/L/M/S (default true) hide a cell at a breakpoint while still reserving no column - a
+		hidden cell is removed from the flow, so following cells move up to fill the gap.
+
+		Minimal usage:
+			<l:Grid>
+				<Text text="Half width">
+					<layoutData>
+						<l:GridData span="XL6 L6 M6 S6" />
+					</layoutData>
+				</Text>
+			</l:Grid>
+		This sample adds on top: integer span/indent overrides, linebreak / linebreakM, and responsive
+		visibility. For the Grid's own container properties see sample GridProperties.
+	-->
+
 	<l:VerticalLayout
 			width="100%">
 
