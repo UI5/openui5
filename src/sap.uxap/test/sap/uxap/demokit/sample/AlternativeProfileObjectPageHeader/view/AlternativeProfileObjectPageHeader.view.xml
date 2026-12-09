@@ -6,6 +6,18 @@
 	xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 	controllerName="sap.uxap.sample.AlternativeProfileObjectPageHeader.controller.AlternativeProfileObjectPageHeader"
 	height="100%">
+	<!--
+		ObjectPageHeader marker and visibility options. The defining feature is the "unsaved changes" marker:
+		markChanges="true" (since 1.34, requires showMarkers="true") renders a changes indicator and fires
+		markChangesPress, which the controller handles by opening an info popover. The sample also turns on the
+		other markers (markFavorite / markFlagged), the title selector arrow (showTitleSelector), and
+		showPlaceholder. A header action ("Public Profile") toggles the whole header content via setShowHeaderContent.
+		Note: markChanges and markLocked cannot be used together.
+
+		Minimal usage:
+		<ObjectPageHeader objectTitle="Denise Smith" showMarkers="true" markChanges="true" markChangesPress=".onChanges"/>
+		This sample adds on top: favorite/flagged markers, a title selector, a placeholder, and a show/hide header-content action.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" showTitleInHeaderContent="true">
 		<headerTitle>
 			<ObjectPageHeader id="headerForTest"

@@ -4,7 +4,7 @@
 		"applicationVersion": {
 			"version": "1.0.0"
 		},
-		"title": "ObjectPageHeader: profile page",
+		"title": "ObjectPageHeader with placeholder",
 		"description": "An ObjectPageHeader configured as a profile page with showPlaceholder=true (circular image placeholder), isObjectTitleAlwaysVisible=false, isObjectSubtitleAlwaysVisible=false, isActionAreaAlwaysVisible=true, and a navigationBar using sap.m.Bar with a back button and title.",
 		"tags": {
 			"keywords": ["sap.uxap.ObjectPageHeader", "profile-page", "show-placeholder", "navigation-bar", "action-area"]
@@ -18,8 +18,7 @@
 			"async": true
 		},
 		"resourceRoots": {
-			"sap.uxap.sample.SharedBlocks": "../SharedBlocks",
-			"sap.uxap.sample.SharedJSONData": "../SharedJSONData"
+			"sap.uxap.sample.SharedBlocks": "../SharedBlocks"
 		},
 		"dependencies": {
 			"libs": {
@@ -49,7 +48,6 @@
 					"../SharedBlocks/personal/PersonalBlockPart1.view.xml",
 					"../SharedBlocks/personal/PersonalBlockPart2.js",
 					"../SharedBlocks/personal/PersonalBlockPart2.view.xml",
-                    "../SharedJSONData/employee.json",
 					"manifest.json"
 				]
 			}

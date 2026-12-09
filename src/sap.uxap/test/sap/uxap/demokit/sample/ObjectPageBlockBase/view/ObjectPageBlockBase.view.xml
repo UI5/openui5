@@ -5,6 +5,22 @@
 		xmlns:blockcolor="sap.uxap.sample.SharedBlocks"
 		controllerName="sap.uxap.sample.ObjectPageBlockBase.controller.ObjectPageBlockBase"
 		>
+	<!--
+		How BlockBase columnLayout controls the horizontal space a block takes inside a subsection. columnLayout
+		(sap.uxap.BlockBaseColumnLayout, default "auto"; allowed values 1-4 or "auto") sets how many grid columns
+		the block spans - this page lines up subsections that use 1, 2 and 3 columns so the effect is visible.
+		Also shown: showSubSectionMore="true" on one block (default false) adds a "See more / See less" toggle for
+		that block's extra content, and the header action toggles the page-level subSectionLayout
+		(TitleOnTop <-> TitleOnLeft) via a ConfigModel binding (see controller).
+
+		Minimal usage:
+		<ObjectPageSubSection title="Example">
+			<blocks>
+				<blockcolor:BlockBlue columnLayout="2"/>
+			</blocks>
+		</ObjectPageSubSection>
+		This sample adds on top: a 1/2/3-column comparison, showSubSectionMore, and a runtime subSectionLayout toggle.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" subSectionLayout="{ConfigModel>/subSectionLayout}" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="ObjectPage BlockBase">

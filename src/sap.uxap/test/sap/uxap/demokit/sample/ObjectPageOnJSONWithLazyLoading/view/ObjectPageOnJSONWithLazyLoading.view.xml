@@ -6,6 +6,19 @@
 		   height="100%"
 		>
 
+	<!--
+		enableLazyLoading="true": the blocks inside each section are instantiated only when the section is about
+		to be scrolled into view, not upfront. Use it for long pages with many/expensive sections to cut initial
+		render cost. Default is false (all blocks created immediately). The content here is BlockBase blocks
+		(EmploymentBlockJob) repeated across many sections so the deferred creation is observable.
+		headerContentPinned="true" (since 1.93) starts with the header content pinned (kept expanded) instead of snapping on scroll.
+
+		Minimal usage:
+		<ObjectPageLayout enableLazyLoading="true">
+			<sections>... sections whose blocks extend sap.uxap.BlockBase ...</sections>
+		</ObjectPageLayout>
+		This sample adds on top: headerContentPinned, ModelMapping-bound blocks, and many repeated sections.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" enableLazyLoading="true" upperCaseAnchorBar="false"
 	headerContentPinned="true">
 		<headerTitle>

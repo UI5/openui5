@@ -3,6 +3,25 @@
 	xmlns:m="sap.m"
 	xmlns:sample="sap.uxap.sample.AnchorBar.controller.blocks"
 	height="100%">
+	<!--
+		How the AnchorBar is built automatically from page content. You do not create the anchor bar yourself:
+		ObjectPageLayout generates one button per ObjectPageSection (showAnchorBar defaults to true), and clicking
+		a button scrolls to that section. With several subsections a button opens a popover listing them
+		(showAnchorBarPopover default true; see sample AnchorBarNoPopover for the opposite). This page uses 15
+		sections on purpose so the anchor bar has to overflow. upperCaseAnchorBar="false" keeps the button labels
+		in their original case (the default is true / uppercase).
+
+		Minimal usage (anchor bar appears automatically):
+		<ObjectPageLayout>
+			<sections>
+				<ObjectPageSection title="Section 1">
+					<subSections><ObjectPageSubSection><blocks>...</blocks></ObjectPageSubSection></subSections>
+				</ObjectPageSection>
+				<ObjectPageSection title="Section 2">...</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: 15 sections (to force anchor-bar overflow) each filled with a simple BlockBase block.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

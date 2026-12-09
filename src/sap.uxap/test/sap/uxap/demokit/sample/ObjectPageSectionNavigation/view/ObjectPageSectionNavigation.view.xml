@@ -1,0 +1,99 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc"
+		xmlns="sap.uxap"
+		xmlns:m="sap.m"
+		controllerName="sap.uxap.sample.ObjectPageSectionNavigation.controller.ObjectPageSectionNavigation"
+		height="100%">
+	<!--
+		Runtime section navigation on ObjectPageLayout. Use this pattern when the app must move the user to a
+		section in code (e.g. deep-link, "jump to error", wizard-style flow) and/or react when the visible
+		section changes. Two events and two methods, grounded in ObjectPageLayout.js:
+		- navigate (since 1.40): fires when the selected section changes via navigation - an anchor-bar/tab click
+		  or a programmatic setSelectedSection/scrollToSection. Parameters: section, subSection.
+		- sectionChange (since 1.73): fires when the current section changes by SCROLLING (not a click). Also
+		  carries section + subSection. This is the "what am I looking at now" event, distinct from navigate.
+		- scrollToSection(sId, iDuration, iOffset): animated scroll to a section by ID (public).
+		- setSelectedSection(sId): selects a section; in anchor-bar mode it scrolls there, in useIconTabBar mode
+		  it switches the tab. Passing null resets to the first visible section.
+		Note: this page does NOT set useIconTabBar, so sections render stacked and the anchor bar scrolls between
+		them; that is why sectionChange (scroll) is observable here.
+
+		Minimal usage:
+		<ObjectPageLayout navigate=".onNavigate" sectionChange=".onSectionChange">
+			<sections>
+				<ObjectPageSection id="overview" title="Overview">...</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: header buttons that call scrollToSection and setSelectedSection, and a
+		MessageStrip bound to a JSON model that reports the last navigate / sectionChange event.
+	-->
+	<ObjectPageLayout id="ObjectPageLayout"
+			upperCaseAnchorBar="false"
+			navigate=".onNavigate"
+			sectionChange=".onSectionChange">
+		<headerTitle>
+			<ObjectPageDynamicHeaderTitle>
+				<expandedHeading>
+					<m:Title text="Espresso Machine X20" wrapping="true"/>
+				</expandedHeading>
+				<snappedHeading>
+					<m:Title text="Espresso Machine X20" wrapping="true"/>
+				</snappedHeading>
+				<actions>
+					<m:Button text="Scroll to Reviews" press=".onGoToReviews"/>
+					<m:Button text="Select Specifications" press=".onSelectSpecifications"/>
+					<m:Button text="Back to top" press=".onResetSection"/>
+				</actions>
+			</ObjectPageDynamicHeaderTitle>
+		</headerTitle>
+
+		<headerContent>
+			<m:MessageStrip
+					text="{/lastEvent}"
+					type="Information"
+					showIcon="true"
+					class="sapUiSmallMargin"/>
+		</headerContent>
+
+		<sections>
+			<ObjectPageSection id="overview" titleUppercase="false" title="Overview">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="15-bar pump espresso machine with integrated grinder. Scroll down or use the anchor bar - the strip above reports each navigate / sectionChange event."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection id="specs" titleUppercase="false" title="Specifications">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="Pressure: 15 bar. Tank: 1.8 L. Power: 1350 W. Dimensions: 30 x 33 x 40 cm."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection id="reviews" titleUppercase="false" title="Reviews">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="4.6 / 5 from 212 reviews. 'Great crema, quiet grinder, easy to descale.'"/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection id="availability" titleUppercase="false" title="Availability">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="In stock in 3 warehouses. Next-day delivery available for orders before 18:00."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+		</sections>
+	</ObjectPageLayout>
+</mvc:View>

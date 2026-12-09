@@ -4,8 +4,8 @@
 		"applicationVersion": {
 			"version": "1.0.0"
 		},
-		"title": "ObjectPageHeader: DynamicSideContent button",
-		"description": "An ObjectPageLayout wrapped inside a DynamicSideContent layout; the ObjectPageHeader has a sideContentButton that toggles the side panel, and the DynamicSideContent breakpointChanged event handler updates the side content visibility class at each viewport breakpoint.",
+		"title": "ObjectPage with DynamicSideContent Button",
+		"description": "An ObjectPageLayout wrapped inside a DynamicSideContent layout; the ObjectPageHeader has a sideContentButton that toggles the side panel, and the DynamicSideContent breakpointChanged event handler keeps the header button visible whenever the panel is hidden.",
 		"tags": {
 			"keywords": ["sap.uxap.ObjectPageHeader", "sap.ui.layout.DynamicSideContent", "side-content-button", "breakpoint-changed", "toggle-side-panel"]
 		},
@@ -17,10 +17,6 @@
 			"type": "XML",
 			"async": true
 		},
-		"resourceRoots": {
-			"sap.uxap.sample.SharedBlocks": "../SharedBlocks",
-			"sap.uxap.sample.SharedJSONData": "../SharedJSONData"
-		},
 		"dependencies": {
 			"libs": {
 				"sap.m": {},
@@ -29,21 +25,12 @@
 				"sap.uxap": {}
 			}
 		},
-		"resources": {
-			"css": [
-				{
-					"uri": "style.css"
-				}
-			]
-		},
 		"config": {
 			"sample": {
 				"stretch": true,
 				"files": [
 					"view/ObjectPageDynamicSideContentBtn.view.xml",
 					"controller/ObjectPageDynamicSideContentBtn.controller.js",
-					"style.css",
-					"../SharedJSONData/employee.json",
 					"manifest.json"
 				]
 			}

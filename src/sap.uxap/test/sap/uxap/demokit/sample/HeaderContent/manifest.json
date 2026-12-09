@@ -17,9 +17,6 @@
 			"type": "XML",
 			"async": true
 		},
-		"resourceRoots": {
-			"sap.uxap.sample.SharedJSONData": "../SharedJSONData"
-		},
 		"dependencies": {
 			"libs": {
 				"sap.m": {},
@@ -34,7 +31,6 @@
 				"files": [
 					"view/HeaderContent.view.xml",
 					"controller/HeaderContent.controller.js",
-                    "../SharedJSONData/employee.json",
 					"manifest.json"
 				]
 			}

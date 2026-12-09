@@ -1,6 +1,7 @@
 <core:FragmentDefinition
 		xmlns="sap.m"
 		xmlns:core="sap.ui.core">
+	<!-- Opened by the header title selector (titleSelectorPress). Picking an item fires selectionChange -> handleItemSelect, which closes the popover. Bound to /ProductCollection of the default (products.json) model. -->
 	<ResponsivePopover
 			title="Select Product by"
 			placement="Bottom">

@@ -7,6 +7,15 @@ sap.ui.define([
 	"sap/m/Text"
 ], function (JSONModel, Controller, Button, Dialog, MessageToast, Text) {
 	"use strict";
+
+	/*
+	 * Controller for the beforeNavigate guard pattern. Points the view cannot show:
+	 * - onBeforeNavigate runs on the ObjectPageLayout "beforeNavigate" event. When edit mode is off it returns
+	 *   immediately (navigation proceeds). When on, it calls oEvent.preventDefault() to cancel the pending
+	 *   navigation and opens a confirmation Dialog instead.
+	 * - On "OK" it applies the move with setSelectedSection(oSection); on "Cancel" it restores the previously
+	 *   selected section. oEvent.getParameter("section") is the section the user tried to navigate to.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageBeforeNavigate.controller.ObjectPageBeforeNavigate", {
 		onInit: function () {
 			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/HRData.json"));

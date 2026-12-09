@@ -1,0 +1,37 @@
+{
+	"sap.app": {
+		"id": "sap.uxap.sample.ObjectPageAccessibleLandmarkInfo",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "ObjectPage with Accessible Landmark Info",
+		"description": "An ObjectPageLayout whose landmarkInfo aggregation carries an ObjectPageAccessibleLandmarkInfo element that assigns ARIA landmark roles and descriptive labels to the root, header, navigation (anchor bar), content, and footer containers so assistive technologies can present a meaningful page overview.",
+		"tags": {
+			"keywords": ["sap.uxap.ObjectPageLayout", "sap.uxap.ObjectPageAccessibleLandmarkInfo", "aria-landmark", "accessibility", "screenreader", "landmark-role"]
+		},
+		"complexity": "intermediate"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.uxap.sample.ObjectPageAccessibleLandmarkInfo.view.ObjectPageAccessibleLandmarkInfo",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.uxap": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"view/ObjectPageAccessibleLandmarkInfo.view.xml",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"sap.app": {
+		"id": "sap.uxap.sample.ObjectPageSectionImportance",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "ObjectPage Section with Importance Levels",
+		"description": "An ObjectPageLayout whose sections carry different importance values (High, Medium, Low) and a toggle for showOnlyHighImportance, demonstrating how lower-importance sections are hidden to prioritize key content.",
+		"tags": {
+			"keywords": ["sap.uxap.ObjectPageSection", "sap.uxap.ObjectPageLayout", "importance", "show-only-high-importance", "responsive-priority"]
+		},
+		"complexity": "intermediate"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.uxap.sample.ObjectPageSectionImportance.view.ObjectPageSectionImportance",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.uxap": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"view/ObjectPageSectionImportance.view.xml",
+					"controller/ObjectPageSectionImportance.controller.js",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

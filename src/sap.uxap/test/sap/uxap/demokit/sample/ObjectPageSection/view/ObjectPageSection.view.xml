@@ -3,6 +3,26 @@
 	xmlns:m="sap.m"
 	xmlns:blockcolor="sap.uxap.sample.SharedBlocks"
 	height="100%">
+	<!--
+		Rules for how an ObjectPageSection (since 1.26) renders its title relative to its subsections:
+		- Section 1 has TWO subsections, each with its own title, so both subsection titles are shown under the
+		  section (the section's anchor still represents the whole section).
+		- Sections 3-5 each have a SINGLE subsection with no title: the section "promotes" that single subsection
+		  (title promotion, see ObjectPageSection _hasPromotedSubSection), so you see one title, not a duplicate.
+		- Section 2 is intentionally left with no subsections.
+		Titles here use titleUppercase="false" to keep their original case (ObjectPageSection.titleUppercase
+		defaults to true); showTitle (default true) would hide a section's own title when set to false.
+
+		Minimal usage:
+		<ObjectPageSection title="Section 1">
+			<subSections>
+				<ObjectPageSubSection title="Subsection 1.1">
+					<blocks>...</blocks>
+				</ObjectPageSubSection>
+			</subSections>
+		</ObjectPageSection>
+		This sample adds on top: several sections contrasting single- vs multi-subsection title behavior, and one empty section.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Section sample">

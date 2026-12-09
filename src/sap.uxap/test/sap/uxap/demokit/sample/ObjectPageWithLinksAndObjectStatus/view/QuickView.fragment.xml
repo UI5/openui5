@@ -1,11 +1,11 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Business-card QuickView opened from the header Link facets; pages/groups/elements are bound from the sample's CompanyData.json. -->
 	<QuickView
 			id="quickView"
 			pages="{
 			path: '/pages',
 			templateShareable: true
-			}"
-			navigate=".onNavigate">
+			}">
 		<QuickViewPage
 				pageId="{pageId}"
 				header="{header}"

@@ -1,0 +1,66 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc"
+		xmlns="sap.uxap"
+		xmlns:m="sap.m"
+		height="100%">
+	<!--
+		ObjectPageSection title options. Two properties control how a section title appears:
+		- wrapTitle (default false): when true, a long section title wraps onto multiple lines instead of
+		  truncating when horizontal space is not enough.
+		- showTitle (default true): when false, the section's own title is not displayed, yet the section and
+		  its content still render.
+		Use wrapTitle for long, descriptive section titles; use showTitle=false when a section needs no visible
+		heading (e.g. the surrounding context already names it). titleUppercase (default true) is set false here
+		so the original case is kept.
+
+		Minimal usage:
+		<ObjectPageSection title="A very long descriptive section title" wrapTitle="true">
+			<subSections><ObjectPageSubSection><blocks>...</blocks></ObjectPageSubSection></subSections>
+		</ObjectPageSection>
+		This sample adds on top: a showTitle=false section and a default section for comparison.
+	-->
+	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
+		<headerTitle>
+			<ObjectPageDynamicHeaderTitle>
+				<expandedHeading>
+					<m:Title text="Espresso Machine X20 - Specification" wrapping="true"/>
+				</expandedHeading>
+				<snappedHeading>
+					<m:Title text="Espresso Machine X20 - Specification" wrapping="true"/>
+				</snappedHeading>
+			</ObjectPageDynamicHeaderTitle>
+		</headerTitle>
+
+		<sections>
+			<ObjectPageSection titleUppercase="false" wrapTitle="true"
+					title="Technical Specifications, Dimensions, Power Requirements and Compliance Certifications">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="wrapTitle=true: this deliberately long section title wraps onto multiple lines instead of being truncated."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Hidden Heading" showTitle="false">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="showTitle=false: the section title is not rendered, but this content still shows."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Warranty">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="Default section (showTitle=true, wrapTitle=false) shown for comparison."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+		</sections>
+	</ObjectPageLayout>
+</mvc:View>

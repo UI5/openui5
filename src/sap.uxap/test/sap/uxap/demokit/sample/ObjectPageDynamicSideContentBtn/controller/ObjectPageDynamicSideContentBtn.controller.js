@@ -1,11 +1,18 @@
-sap.ui.define(["sap/ui/model/json/JSONModel", "sap/ui/core/mvc/Controller"], function (JSONModel, Controller) {
+sap.ui.define(["sap/ui/core/mvc/Controller"], function (Controller) {
 	"use strict";
 	var sCurrentBreakpoint, oDynamicSideView, oOPSideContentBtn;
+
+	/*
+	 * Controller for the sideContentButton sample. The ObjectPage lives inside a DynamicSideContent; the header's
+	 * sideContentButton (resolved via getSideContentButton()) opens the side panel. Points the view cannot show:
+	 * - On breakpoint "S" the side content is a toggle() overlay; on larger breakpoints it is shown/hidden via
+	 *   setShowSideContent(). The open/close handlers branch on the current breakpoint accordingly.
+	 * - updateToggleButtonState runs on DynamicSideContent's breakpointChanged event and shows the header button
+	 *   again whenever the panel is not visible (so the user always has a way to reopen it).
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageDynamicSideContentBtn.controller.ObjectPageDynamicSideContentBtn", {
 
 		onInit: function () {
-			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/employee.json"));
-			this.getView().setModel(oJsonModel, "ObjectPageModel");
 			oDynamicSideView = this.byId("DynamicSideContent");
 			oOPSideContentBtn = this.byId("headerForTest").getSideContentButton();
 		},

@@ -4,27 +4,36 @@
 				xmlns:m="sap.m"
 				xmlns:goals="sap.uxap.sample.SharedBlocks.goals"
 				height="100%"
-				controllerName="sap.uxap.sample.ObjectPageOnJSON.controller.ObjectPageOnJSON">
+				controllerName="sap.uxap.sample.ObjectPageBlockViewTypes.controller.ObjectPageOnJSON">
+	<!--
+		One ObjectPageLayout section per UI5 view type: the same "goals" block is implemented four ways and
+		dropped into the subSection "blocks" aggregation. Use this to see that a BlockBase block can be authored
+		in any view type and the ObjectPage treats them identically:
+		- goals:GoalsBlockJS   -> a typed JS view   (GoalsBlockView.js)
+		- goals:GoalsBlockJSON -> a JSON view        (GoalsBlock.view.json)
+		- goals:GoalsBlockHTML -> an HTML view       (GoalsBlock.view.html)
+		- goals:GoalsBlock     -> an XML view        (GoalsBlock.view.xml)
+		The blocks come from the shared ../SharedBlocks/goals folder, so the view-type difference lives entirely
+		in the block definitions, not here. For ARIA landmark labelling see sample ObjectPageAccessibleLandmarkInfo.
+
+		Minimal usage (one block, XML view type):
+		<ObjectPageLayout>
+			<sections>
+				<ObjectPageSection title="XML View">
+					<subSections>
+						<ObjectPageSubSection>
+							<blocks><goals:GoalsBlock/></blocks>
+						</ObjectPageSubSection>
+					</subSections>
+				</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: three more sections using the JS-typed, JSON, and HTML view types for the same block.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 					  enableLazyLoading="false"
 					  showTitleInHeaderContent="true"
-					  showEditHeaderButton="true"
 					  upperCaseAnchorBar="false">
-		<landmarkInfo>
-			<ObjectPageAccessibleLandmarkInfo
-					rootRole="Region"
-					rootLabel="Order Information"
-					contentRole="Main"
-					contentLabel="Order Details"
-					headerRole="Region"
-					headerLabel="Order Header"
-					footerRole="Region"
-					footerLabel="Order Footer"
-					navigationRole="Navigation"
-					navigationLabel="Order navigation"
-					headerContentLabel ="Header Content Label"
-					/>
-		</landmarkInfo>
 		<headerTitle>
 			<ObjectPageHeader objectImageURI="./test-resources/sap/uxap/images/imageID_275314.png"
 							  objectTitle="Denise Smith"
@@ -33,11 +42,6 @@
 							  objectSubtitle="Senior UI Developer"
 							  isObjectTitleAlwaysVisible="false"
 							  isObjectSubtitleAlwaysVisible="false">
-				<actions>
-					<ObjectPageHeaderActionButton icon="sap-icon://pull-down" text="show section" type="Emphasized"/>
-					<ObjectPageHeaderActionButton icon="sap-icon://show" text="show state" type="Emphasized"/>
-					<ObjectPageHeaderActionButton text="Toggle Footer" hideIcon="true" hideText="false" type="Emphasized" press=".toggleFooter"/>
-				</actions>
 				<breadcrumbs>
 					<m:Breadcrumbs id="breadcrumbsId" currentLocationText="Object Page Example" >
 						<m:Link text="Page 1 a very long link" press=".handleLink1Press"/>
@@ -59,7 +63,7 @@
 			</layout:HorizontalLayout>
 
 			<layout:VerticalLayout>
-				<m:Label text="Hello! I am Tim and I use UxAP"/>
+				<m:Label text="Hello! I am Denise and I use UxAP"/>
 				<m:VBox height="63px">
 					<m:Label text="Achieved goals"/>
 					<m:ProgressIndicator
@@ -113,12 +117,5 @@
 				</subSections>
 			</ObjectPageSection>
 		</sections>
-		<footer>
-			<m:OverflowToolbar>
-				<m:ToolbarSpacer />
-				<m:Button type="Accept" text="Accept"/>
-				<m:Button type="Reject" text="Reject"/>
-			</m:OverflowToolbar>
-		</footer>
 	</ObjectPageLayout>
 </mvc:View>

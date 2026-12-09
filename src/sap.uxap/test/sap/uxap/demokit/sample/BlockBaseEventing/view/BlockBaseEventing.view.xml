@@ -1,7 +1,18 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc"
 		xmlns="sap.uxap" xmlns:sample="sap.uxap.sample.BlockBaseEventing.controller.blocks"
 		controllerName="sap.uxap.sample.BlockBaseEventing.controller.BlockBaseEventing">
+	<!--
+		Handling a custom event raised by a block. A BlockBase subclass can declare its own events (here the
+		EventingBlock block declares a "dummy" event); the hosting page listens to it just like any control
+		event - dummy=".onDummy" on the block element wires it to the page controller. Use this when a reusable
+		block needs to notify the surrounding page (selection, action, etc.) without the page reaching inside the
+		block's view.
 
+		Minimal usage:
+		<sample:EventingBlock dummy=".onDummy"/>
+		This sample adds on top: the block delegates a button press from its inner view up to itself via
+		oParentBlock.fireDummy(), so the page sees the event as coming from the block.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Eventing Blocks"/>

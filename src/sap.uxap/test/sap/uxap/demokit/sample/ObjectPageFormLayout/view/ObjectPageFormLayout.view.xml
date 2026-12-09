@@ -7,6 +7,22 @@
 	xmlns:blockcolor="sap.uxap.sample.ObjectPageFormLayout.controller.blocks"
 	controllerName="sap.uxap.sample.ObjectPageFormLayout.controller.ObjectPageFormLayout"
 	height="100%">
+	<!--
+		Form content inside an ObjectPage. Each section hosts BlockBase blocks whose content is a Form/SimpleForm
+		using ColumnLayout; the block's columnLayout property (here columnLayout="3") tells the ObjectPage how many
+		grid columns the block spans, and the form inside lays its fields out to match. Use this for editable
+		detail/maintenance pages built from reusable form blocks.
+		enableLazyLoading="true" means a section's blocks are instantiated only once the section is scrolled into view.
+
+		Minimal usage:
+		<ObjectPageSubSection>
+			<blocks>
+				<personal:PersonalFormBlock columnLayout="3"/>
+			</blocks>
+		</ObjectPageSubSection>
+		This sample adds on top: lazy loading, a full dynamic header with breadcrumbs, and extra color blocks to show
+		how multiple blocks share the column grid.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" enableLazyLoading="true" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

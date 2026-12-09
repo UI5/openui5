@@ -4,6 +4,21 @@
 	xmlns:m="sap.m"
 	controllerName="sap.uxap.sample.ObjectPageResponsiveAvatar.controller.ObjectPageResponsiveAvatar"
 	height="100%">
+	<!--
+		Responsive header Avatars driven by the breakpointChange event (since 1.147). Use this when the app must
+		react to the ObjectPage's own width (not just the window) - e.g. inside a FlexibleColumnLayout column that
+		is narrower than the screen. The event fires when the control's width crosses a media breakpoint and
+		exposes two parameters: currentRange (sap.uxap.ObjectPageLayoutMediaRange: Phone / Tablet / Desktop /
+		DesktopExtraLarge) and currentWidth (int, px). The controller maps the range to an Avatar displaySize.
+		The edit-header button (showEditHeaderButton + editHeaderButtonPress, since 1.34) and the footer toggle
+		(setShowFooter) are secondary affordances on this page, not the focus.
+
+		Minimal usage (wire the event, then set sizes in the handler):
+		<ObjectPageLayout breakpointChange=".onBreakpointChange">
+			<headerContent><m:Avatar id="headerAvatar"/></headerContent>
+		</ObjectPageLayout>
+		This sample adds on top: a snapped-header Avatar, an edit-header button, a footer toggle, and explanatory text sections.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		showTitleInHeaderContent="true"
 		showEditHeaderButton="true"

@@ -3,6 +3,22 @@
 	xmlns:m="sap.m"
 	xmlns:blockcolor="sap.uxap.sample.SharedBlocks"
 	height="100%">
+	<!--
+		showAnchorBarPopover="false": by default (true) an anchor-bar button for a section that has multiple
+		subsections opens a popover listing those subsections. Setting it to false removes that popover, so
+		clicking the button navigates directly to the section itself. Use it when you want section-level
+		navigation without the intermediate subsection menu.
+
+		Minimal usage:
+		<ObjectPageLayout showAnchorBarPopover="false">
+			<sections>
+				<ObjectPageSection title="Section 1">
+					<subSections> ... multiple subsections ... </subSections>
+				</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: a dynamic header with actions and shared colored blocks in two subsections per section.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" showAnchorBarPopover="false" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

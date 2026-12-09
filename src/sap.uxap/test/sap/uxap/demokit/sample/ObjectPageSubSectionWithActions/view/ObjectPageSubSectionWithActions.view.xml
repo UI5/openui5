@@ -1,6 +1,20 @@
 <mvc:View height="100%" xmlns:mvc="sap.ui.core.mvc" xmlns:m="sap.m" xmlns="sap.uxap"
 		   xmlns:blockcolor="sap.uxap.sample.SharedBlocks">
+	<!--
+		The actions aggregation of ObjectPageSubSection: controls placed in it render in the subsection's title
+		row (aligned to the right of the title), giving the subsection its own action area. Use it for actions
+		scoped to one subsection (edit, expand, etc.) rather than the whole page. A subsection with no actions
+		shows no action area, as the second subsection here demonstrates.
 
+		Minimal usage:
+		<ObjectPageSubSection title="Details">
+			<blocks>...</blocks>
+			<actions>
+				<m:Button icon="sap-icon://synchronize"/>
+			</actions>
+		</ObjectPageSubSection>
+		This sample adds on top: a side-by-side comparison of subsections with and without actions.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader objectTitle="Action buttons sample"/>

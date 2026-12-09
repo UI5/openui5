@@ -4,7 +4,24 @@
 	xmlns:core="sap.ui.core"
 	xmlns:forms="sap.ui.layout.form"
 	height="100%">
+	<!--
+		Object Page Floorplan (since 1.77) combining header facets with hidden subsection titles. The header uses
+		ObjectStatus/ObjectNumber facets (status, delivery time, price), and the body subsections set
+		showTitle="false" so their individual titles are not rendered - the content (a SimpleForm, a Table) sits
+		directly under the section title without a redundant subsection heading. Use showTitle=false when a
+		section has one meaningful block and a subsection title would just duplicate the section title. Content is
+		placed directly in the blocks aggregation (no BlockBase wrapper needed for plain controls).
 
+		Minimal usage:
+		<ObjectPageSection title="General Information">
+			<subSections>
+				<ObjectPageSubSection title="Order Details" showTitle="false">
+					<blocks><forms:SimpleForm layout="ColumnLayout">...</forms:SimpleForm></blocks>
+				</ObjectPageSubSection>
+			</subSections>
+		</ObjectPageSection>
+		This sample adds on top: a facet-based dynamic header and a products Table, all under showTitle=false subsections.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

@@ -5,6 +5,11 @@ sap.ui.define([
 ], function (JSONModel, Controller, MessageToast) {
 	"use strict";
 
+	/*
+	 * Controller for the form-layout sample. onInit loads the shared HR data into a named model ("ObjectPageModel")
+	 * available to the form blocks; the two handlers just surface breadcrumb-link clicks via MessageToast. The form
+	 * column behavior is driven declaratively by each block's columnLayout in the view, so no layout logic is needed here.
+	 */
 	return Controller.extend("sap.uxap.sample.ObjectPageFormLayout.controller.ObjectPageFormLayout", {
 		onInit: function () {
 			var oJsonModel = new JSONModel(sap.ui.require.toUrl("sap/uxap/sample/SharedJSONData/HRData.json"));

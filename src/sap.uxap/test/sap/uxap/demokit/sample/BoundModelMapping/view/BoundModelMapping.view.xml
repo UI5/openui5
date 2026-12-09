@@ -3,6 +3,20 @@
 		xmlns:uxap="sap.uxap"
 		xmlns:sample="sap.uxap.sample.BoundModelMapping.controller.blocks"
 		controllerName="sap.uxap.sample.BoundModelMapping.controller.BoundModelMapping">
+	<!--
+		Same ModelMapping concept as sample MPModelMapping, but the externalPath is DATA-BOUND rather than a
+		fixed string: externalPath="{jsonModel>/externalPath}" reads the target path from the model itself
+		(here "/Employee"). Use a bound externalPath when the slice of data a block should show is decided at
+		runtime (e.g. a selected record), so changing the model property re-points the block without editing XML.
+		ModelMapping (since 1.26) is the default aggregation of BlockBase; it exposes the external model under
+		internalModelName="Contact" with a binding context at the resolved path.
+
+		Minimal usage (bound path):
+		<sample:ModelMappingBlock>
+			<uxap:ModelMapping externalModelName="jsonModel" externalPath="{jsonModel>/externalPath}" internalModelName="Contact"/>
+		</sample:ModelMappingBlock>
+		This sample adds on top: a controller whose jsonModel carries both the externalPath string and the Employee data it points to.
+	-->
 	<sample:ModelMappingBlock id="block">
 		<uxap:ModelMapping externalModelName="jsonModel" externalPath="{jsonModel>/externalPath}"
 						   internalModelName="Contact"/>

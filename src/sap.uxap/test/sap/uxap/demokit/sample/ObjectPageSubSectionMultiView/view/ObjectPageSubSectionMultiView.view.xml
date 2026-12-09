@@ -5,6 +5,22 @@
 		xmlns:sample="sap.uxap.sample.ObjectPageSubSectionMultiView.controller.blocks"
 		controllerName="sap.uxap.sample.ObjectPageSubSectionMultiView.controller.ObjectPageSubSectionMultiView"
 		>
+	<!--
+		Automatic block layout: when the blocks in a subsection do NOT set a columnLayout, the ObjectPage
+		distributes them across the available columns automatically based on how many blocks there are. Use this
+		(the default) when you want the page to decide the column split; set columnLayout per block only when you
+		need explicit control (see sample ObjectPageSubSectionSized). Each subsection here holds 1 to 6 blocks so
+		you can see the auto distribution change with the block count.
+
+		Minimal usage (no columnLayout - auto):
+		<ObjectPageSubSection title="Details">
+			<blocks>
+				<sample:BlockEmpty/>
+				<sample:BlockEmpty/>
+			</blocks>
+		</ObjectPageSubSection>
+		This sample adds on top: six subsections with 1-6 blocks each to show the automatic column distribution.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader

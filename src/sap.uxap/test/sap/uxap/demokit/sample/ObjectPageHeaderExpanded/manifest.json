@@ -49,8 +49,6 @@
 					"../SharedBlocks/personal/PersonalBlockPart1.view.xml",
 					"../SharedBlocks/personal/PersonalBlockPart2.js",
 					"../SharedBlocks/personal/PersonalBlockPart2.view.xml",
-                    "../SharedJSONData/employee.json",
-                    "../SharedJSONData/products.json",
 					"manifest.json"
 				]
 			}

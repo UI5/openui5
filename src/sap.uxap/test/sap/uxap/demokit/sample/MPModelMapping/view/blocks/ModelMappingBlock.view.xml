@@ -3,7 +3,7 @@
 		xmlns:forms="sap.ui.layout.form"
 		xmlns:core="sap.ui.core"
 		xmlns="sap.m">
-
+	<!-- Block content: binds the block-local "Contact" model that ModelMapping created, without referencing the page's original model name or path. -->
 	<forms:SimpleForm
 			maxContainerCols="2"
 			editable="false"

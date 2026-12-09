@@ -1,12 +1,13 @@
 <core:FragmentDefinition
 		xmlns="sap.m"
 		xmlns:core="sap.ui.core">
+	<!-- Opened by the header "unsaved changes" marker (markChangesPress) to explain the changes state. -->
 	<ResponsivePopover
 			title="Unsaved changes"
 			class="sapUiContentPadding"
 			placement="Bottom">
 		<content>
-			<Label text="Another user changes this [entity] without saving changes!"/>
+			<Label text="Another user is editing this object and has unsaved changes."/>
 		</content>
 	</ResponsivePopover>
 </core:FragmentDefinition>

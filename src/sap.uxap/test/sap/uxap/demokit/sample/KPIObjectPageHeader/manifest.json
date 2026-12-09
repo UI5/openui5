@@ -4,7 +4,7 @@
 		"applicationVersion": {
 			"version": "1.0.0"
 		},
-		"title": "ObjectPageHeader: KPI header",
+		"title": "Standard Fiori ObjectPageHeader",
 		"description": "An ObjectPageHeader for a product/material page where the headerContent area contains KPI ObjectNumber values and ObjectAttribute pairs, demonstrating the standard SAP Fiori object page with numeric key performance indicators in the header.",
 		"tags": {
 			"keywords": ["sap.uxap.ObjectPageHeader", "kpi", "object-number", "object-attribute", "header-content"]
@@ -18,8 +18,7 @@
 			"async": true
 		},
 		"resourceRoots": {
-			"sap.uxap.sample.SharedBlocks": "../SharedBlocks",
-			"sap.uxap.sample.SharedJSONData": "../SharedJSONData"
+			"sap.uxap.sample.SharedBlocks": "../SharedBlocks"
 		},
 		"dependencies": {
 			"libs": {
@@ -49,7 +48,6 @@
 					"../SharedBlocks/personal/PersonalBlockPart1.view.xml",
 					"../SharedBlocks/personal/PersonalBlockPart2.js",
 					"../SharedBlocks/personal/PersonalBlockPart2.view.xml",
-					"../SharedJSONData/employee.json",
 					"manifest.json"
 				]
 			}

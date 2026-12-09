@@ -1,0 +1,72 @@
+<mvc:View xmlns:mvc="sap.ui.core.mvc"
+		xmlns="sap.uxap"
+		xmlns:m="sap.m"
+		controllerName="sap.uxap.sample.ObjectPageSectionImportance.controller.ObjectPageSectionImportance"
+		height="100%">
+	<!--
+		Section importance prioritizes content. Each ObjectPageSection has an importance (sap.uxap.Importance:
+		High / Medium / Low, default High, since 1.32.0). The ObjectPageLayout property showOnlyHighImportance
+		(since 1.32.0) hides Low- and Medium-importance sections/subsections EVEN on large screens when set to
+		true; when false (default) they are shown on large screens and auto-hidden only when space runs low.
+		Use importance to mark which parts of a page must always stay visible. Toggle the header switch to see
+		the Medium and Low sections appear/disappear.
+
+		Minimal usage:
+		<ObjectPageLayout showOnlyHighImportance="true">
+			<sections>
+				<ObjectPageSection title="Key Facts" importance="High">...</ObjectPageSection>
+				<ObjectPageSection title="Audit Log" importance="Low">...</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: three sections (High/Medium/Low) and a runtime toggle of showOnlyHighImportance.
+	-->
+	<ObjectPageLayout id="ObjectPageLayout"
+			showOnlyHighImportance="{view>/showOnlyHigh}"
+			upperCaseAnchorBar="false">
+		<headerTitle>
+			<ObjectPageDynamicHeaderTitle>
+				<expandedHeading>
+					<m:Title text="Purchase Order PO-8842" wrapping="true"/>
+				</expandedHeading>
+				<snappedHeading>
+					<m:Title text="Purchase Order PO-8842" wrapping="true"/>
+				</snappedHeading>
+				<actions>
+					<m:ToggleButton text="Show only high importance" pressed="{view>/showOnlyHigh}"/>
+				</actions>
+			</ObjectPageDynamicHeaderTitle>
+		</headerTitle>
+
+		<sections>
+			<ObjectPageSection titleUppercase="false" title="Key Facts" importance="High">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="importance=High: supplier, total amount, delivery date. Always shown - never hidden by showOnlyHighImportance."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Line Item Details" importance="Medium">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="importance=Medium: per-item quantities and prices. Hidden when showOnlyHighImportance is on, or on small screens when space is tight."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+
+			<ObjectPageSection titleUppercase="false" title="Audit Log" importance="Low">
+				<subSections>
+					<ObjectPageSubSection titleUppercase="false">
+						<blocks>
+							<m:Text text="importance=Low: change history. First to be hidden - gone whenever showOnlyHighImportance is on."/>
+						</blocks>
+					</ObjectPageSubSection>
+				</subSections>
+			</ObjectPageSection>
+		</sections>
+	</ObjectPageLayout>
+</mvc:View>

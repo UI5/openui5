@@ -7,6 +7,24 @@
 	xmlns:employment="sap.uxap.sample.SharedBlocks.employment"
 	controllerName="sap.uxap.sample.ObjectPageTitleOnLeft.controller.ObjectPageTitleOnLeft"
 	height="100%">
+	<!--
+		subSectionLayout="TitleOnLeft": subsection titles render in a column to the LEFT of their content
+		instead of stacked on top (the default is TitleOnTop). Use it on wide/desktop forms where a left
+		title column reads better and saves vertical space. The property is set once on ObjectPageLayout and
+		applies to every subsection on the page.
+
+		Minimal usage:
+		<ObjectPageLayout subSectionLayout="TitleOnLeft">
+			<sections>
+				<ObjectPageSection title="Personal">
+					<subSections>
+						<ObjectPageSubSection title="Address"><blocks>...</blocks></ObjectPageSubSection>
+					</subSections>
+				</ObjectPageSection>
+			</sections>
+		</ObjectPageLayout>
+		This sample adds on top: a full dynamic header, showTitleInHeaderContent, and JSON-bound employment blocks.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		subSectionLayout="TitleOnLeft"
 		showTitleInHeaderContent="true"

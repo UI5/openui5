@@ -5,9 +5,33 @@
 	xmlns:l="sap.ui.layout"
 	xmlns:mvc="sap.ui.core.mvc"
 	xmlns:m="sap.m">
+		<!--
+			Using the ObjectPageHeader sideContentButton (since 1.38) to drive a sap.ui.layout.DynamicSideContent.
+			The ObjectPage is placed in the DynamicSideContent mainContent; the header carries a sideContentButton
+			whose press opens the sideContent panel. Use this when a page needs an on-demand secondary panel
+			(tasks, help, notes) toggled from the header. Behavior worth noting: on the smallest breakpoint the
+			panel is an overlay (toggle()), on larger breakpoints it shares the row (setShowSideContent); the
+			controller branches on the current breakpoint, and breakpointChanged keeps the header button in sync.
+
+			Minimal usage:
+			<l:DynamicSideContent>
+				<l:mainContent>
+					<ObjectPageLayout>
+						<headerTitle>
+							<ObjectPageHeader objectTitle="Denise Smith">
+								<sideContentButton>
+									<m:Button icon="sap-icon://detail-view" press=".handleSCBtnPress"/>
+								</sideContentButton>
+							</ObjectPageHeader>
+						</headerTitle>
+					</ObjectPageLayout>
+				</l:mainContent>
+				<l:sideContent>...</l:sideContent>
+			</l:DynamicSideContent>
+			This sample adds on top: breakpoint-aware open/close, a Close button in the panel, and button-visibility sync.
+		-->
 		<l:DynamicSideContent
 			id="DynamicSideContent"
-			class="sapUiDSCExplored"
 			sideContentFallDown="BelowM"
 			sideContentPosition="End"
 			containerQuery="true"
@@ -78,14 +102,7 @@
 
 								</ObjectPageSubSection>
 
-								<ObjectPageSubSection id="paymentSubSection" title="Payment information" titleUppercase="false">
-									<blocks>
-
-									</blocks>
-									<moreBlocks>
-
-									</moreBlocks>
-								</ObjectPageSubSection>
+								<ObjectPageSubSection id="paymentSubSection" title="Payment information" titleUppercase="false"/>
 							</subSections>
 						</ObjectPageSection>
 					</sections>

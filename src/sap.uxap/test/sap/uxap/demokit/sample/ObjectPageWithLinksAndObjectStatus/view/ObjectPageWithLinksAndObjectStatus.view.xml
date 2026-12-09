@@ -9,6 +9,25 @@
 	controllerName="sap.uxap.sample.ObjectPageWithLinksAndObjectStatus.controller.ObjectPageWithLinksAndObjectStatus"
 	height="100%">
 
+	<!--
+		Object Page Floorplan (header facet pattern, since 1.77): the header content is arranged as a row of
+		"facets" (VBoxes), each grouping a label/title with Links, ObjectStatus values and a RatingIndicator so
+		the key object info sits at the top of the page. Use this layout for a rich read-only object header.
+		Non-obvious bits: header Links fire controller handlers (e.g. "Order Details" calls setSelectedSection to
+		jump to a body section; other links open a QuickView business card); sections set anchorBarButtonColor
+		(Negative/Positive/Critical) to color their anchor-bar buttons; one body subsection uses showTitle=false.
+
+		Minimal usage (a single header facet):
+		<ObjectPageLayout>
+			<headerContent>
+				<m:VBox>
+					<m:Title text="Status"/>
+					<m:ObjectStatus text="Delivery" state="Success"/>
+				</m:VBox>
+			</headerContent>
+		</ObjectPageLayout>
+		This sample adds on top: multiple Link/ObjectStatus/RatingIndicator facets, a QuickView popover, anchorBarButtonColor, and a showTitle=false order-details section.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout"
 		showTitleInHeaderContent="true"
 		upperCaseAnchorBar="false">

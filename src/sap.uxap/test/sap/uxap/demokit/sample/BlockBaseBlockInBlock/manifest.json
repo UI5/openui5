@@ -29,6 +29,7 @@
 				"stretch": true,
 				"files": [
 					"view/BlockBaseBlockInBlock.view.xml",
+					"controller/BlockBaseBlockInBlock.controller.js",
 					"controller/blocks/Block.js",
 					"view/blocks/Block.view.xml",
 					"controller/blocks/InnerBlock.js",

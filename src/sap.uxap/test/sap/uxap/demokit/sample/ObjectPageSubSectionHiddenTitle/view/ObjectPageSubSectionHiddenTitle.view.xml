@@ -7,6 +7,22 @@
 		xmlns="sap.m"
 		controllerName="sap.uxap.sample.ObjectPageSubSectionHiddenTitle.controller.ObjectPageSubSectionHiddenTitle"
 		>
+	<!--
+		Hiding a title with showTitle. Here the second ObjectPageSection sets showTitle="false" so its heading
+		is not rendered; because that section has a single subsection, the subsection is promoted and its content
+		(a products Table) shows without a separate section heading. showTitle exists on both ObjectPageSection
+		and ObjectPageSubSection (on ObjectPageSubSection since 1.77); set it false to drop a redundant title when
+		the surrounding context already names the content. The first section (two SimpleForm subsections) is a
+		normal, titled section for contrast.
+
+		Minimal usage:
+		<ObjectPageSection showTitle="false">
+			<subSections>
+				<ObjectPageSubSection title="Products"><blocks>...</blocks></ObjectPageSubSection>
+			</subSections>
+		</ObjectPageSection>
+		This sample adds on top: a products Table (with a sticky header toolbar) in the hidden-title section and a normal titled section.
+	-->
 	<uxap:ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<uxap:headerTitle>
 			<uxap:ObjectPageHeader

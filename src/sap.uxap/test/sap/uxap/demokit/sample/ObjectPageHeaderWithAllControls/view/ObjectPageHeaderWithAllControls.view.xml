@@ -7,7 +7,20 @@
 		xmlns:personal="sap.uxap.sample.SharedBlocks.personal"
 		controllerName="sap.uxap.sample.ObjectPageHeaderWithAllControls.controller.ObjectPageHeaderWithAllControls"
 		height="100%">
+	<!--
+		Catch-all showcase of nearly every ObjectPageHeader feature on one header, so you can see them together:
+		objectTitle/objectSubtitle, objectImageURI + objectImageShape="Circle", the title selector arrow
+		(showTitleSelector + titleSelectorPress + titleSelectorTooltip), the marker row (showMarkers with
+		markFavorite / markFlagged / markLocked + markLockedPress), an actions aggregation of
+		ObjectPageHeaderActionButtons (with importance Low/Medium driving overflow, a hidden one, and
+		model-bound icon/text), and a breadcrumbs aggregation. The headerContent also uses
+		ObjectPageHeaderLayoutData (visibleS/M/L) to show/hide items per breakpoint. For focused single-feature
+		variants see the other ObjectPageHeader samples (profile, markers/options, KPI, child page).
 
+		Minimal usage:
+		<ObjectPageHeader objectTitle="Denise Smith" objectSubtitle="Senior Developer"/>
+		This sample adds on top: title selector + lock popovers, a full marker row, action buttons (incl. bound/hidden), breadcrumbs, and responsive header-content layout data.
+	-->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false">
 		<headerTitle>
 			<ObjectPageHeader id="headerForTest"

@@ -59,7 +59,9 @@
 					"sap.uxap.sample.ObjectPageBlockViewTypes",
 					"sap.uxap.sample.ObjectPageWithHeaderContainer",
 					"sap.uxap.sample.ObjectPageResetSelectedSection",
-					"sap.uxap.sample.ObjectPageResponsiveAvatar"
+					"sap.uxap.sample.ObjectPageResponsiveAvatar",
+					"sap.uxap.sample.ObjectPageSectionNavigation",
+					"sap.uxap.sample.ObjectPageAccessibleLandmarkInfo"
 				]
 			},
 			{
@@ -69,7 +71,7 @@
 				"formFactors": "-",
 				"since": "1.77",
 				"samples": [
-					"sap.uxap.sample.ObjectPageWithProgressAndRatingIndicators",
+					"sap.uxap.sample.ObjectPageProgressRatingIndicators",
 					"sap.uxap.sample.ObjectPageWithLinksAndObjectStatus",
 					"sap.uxap.sample.ObjectPageSectionShowTitle"
 				]
@@ -80,7 +82,9 @@
 				"category": "Container",
 				"since": "1.26",
 				"samples": [
-					"sap.uxap.sample.ObjectPageSection"
+					"sap.uxap.sample.ObjectPageSection",
+					"sap.uxap.sample.ObjectPageSectionImportance",
+					"sap.uxap.sample.ObjectPageSectionTitleOptions"
 				]
 			},
 			{
@@ -165,6 +169,16 @@
 				"id": "sap.uxap.sample.ObjectPageSection",
 				"name": "Object Page Layout Section sample",
 				"description": "This example explains the rules for the rendering of sections"
+			},
+			{
+				"id": "sap.uxap.sample.ObjectPageSectionImportance",
+				"name": "ObjectPage Section with Importance Levels",
+				"description": "ObjectPage sample showing section importance (High/Medium/Low) together with the showOnlyHighImportance property that hides lower-importance sections."
+			},
+			{
+				"id": "sap.uxap.sample.ObjectPageSectionTitleOptions",
+				"name": "ObjectPage Section Title Options",
+				"description": "ObjectPage sample contrasting the ObjectPageSection showTitle and wrapTitle properties."
 			},
 			{
 				"id": "sap.uxap.sample.ObjectPageBeforeNavigate",
@@ -340,6 +354,16 @@
 				"id": "sap.uxap.sample.ObjectPageResponsiveAvatar",
 				"name": "Object Page with Responsive Avatar",
 				"description": "ObjectPage sample demonstrating the breakpointChange event to adjust Avatar sizes responsively based on screen size (phone: M, tablet: L, desktop/desktop_XL: XL)."
+			},
+			{
+				"id": "sap.uxap.sample.ObjectPageSectionNavigation",
+				"name": "ObjectPage Section Navigation Events",
+				"description": "ObjectPage sample demonstrating runtime section navigation: the navigate and sectionChange events and the scrollToSection and setSelectedSection methods."
+			},
+			{
+				"id": "sap.uxap.sample.ObjectPageAccessibleLandmarkInfo",
+				"name": "ObjectPage with Accessible Landmark Info",
+				"description": "ObjectPage sample using ObjectPageAccessibleLandmarkInfo to assign ARIA landmark roles and labels to the root, header, navigation, content, and footer containers."
 			}
 		]
 	}
