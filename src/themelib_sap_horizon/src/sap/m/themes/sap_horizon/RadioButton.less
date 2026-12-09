@@ -35,17 +35,15 @@
 	margin: 0.6875rem;
 }
 
-.sapMRbHasLabel.sapMRb:focus::before {
-	bottom: 0.5rem;
-	top: 0.5rem;
-	left: 0.5rem;
-	right: 0;
+.sapMRbHasLabel.sapMRb {
+	padding-inline-end: 0.25rem; /* for the focus */
 }
 
-/* Right to left */
-.sapMRbG[dir=rtl] .sapMRbHasLabel.sapMRb:focus::before {
-	left: 0;
-	right: 0.5rem;
+.sapMRbHasLabel.sapMRb:focus::before {
+	bottom: 0.25rem;
+	top: 0.25rem;
+	left: 0.25rem;
+	right: 0;
 }
 
 .sapMRb.sapMRbHasLabel .sapMRbBLabel .sapMLabelTextWrapper {
