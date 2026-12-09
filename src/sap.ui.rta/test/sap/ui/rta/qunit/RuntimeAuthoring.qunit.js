@@ -790,7 +790,7 @@ sap.ui.define([
 			);
 			assert.strictEqual(
 				RtaUtils.nonInteractiveMode, true,
-				"then the constructor flips the global suppression flag so Utils.showMessageBox auto-resolves"
+				"then the global suppression flag is set so Utils.showMessageBox auto-resolves"
 			);
 
 			this.oRta.destroy();
@@ -799,6 +799,20 @@ sap.ui.define([
 				RtaUtils.nonInteractiveMode, false,
 				"then destroy resets the global flag so a later interactive session is not affected"
 			);
+		});
+
+		QUnit.test("when nonInteractiveMode is changed on an existing RTA, then dialog suppression is synchronized", function(assert) {
+			this.oRta = new RuntimeAuthoring({
+				rootControl: oComp.getAggregation("rootControl")
+			});
+
+			assert.strictEqual(this.oRta.setNonInteractiveMode(true), this.oRta, "then the setter supports chaining");
+			assert.strictEqual(this.oRta.getNonInteractiveMode(), true, "then non-interactive mode is enabled");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, true, "then dialog prompts are suppressed");
+
+			this.oRta.setNonInteractiveMode(false);
+			assert.strictEqual(this.oRta.getNonInteractiveMode(), false, "then interactive mode can be restored");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, false, "then dialog prompts are no longer suppressed");
 		});
 
 		QUnit.test("when RTA is created without nonInteractiveMode, then the global flag is untouched", function(assert) {

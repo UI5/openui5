@@ -8,8 +8,10 @@ sap.ui.define([
 	"sap/ui/rta/util/ai/AIVisualization",
 	"sap/ui/rta/util/ai/FrontendActionError",
 	"sap/ui/rta/util/ai/FrontendActionResult",
+	"sap/ui/rta/util/ai/FrontendActions",
 	"sap/ui/rta/api/FrontendActionsAPI",
 	"sap/ui/rta/RuntimeAuthoring",
+	"sap/ui/rta/Utils",
 	"sap/ui/rta/service/Action",
 	"sap/ui/rta/util/ReloadManager",
 	"sap/ui/thirdparty/sinon-4",
@@ -22,8 +24,10 @@ sap.ui.define([
 	AIVisualization,
 	FrontendActionError,
 	FrontendActionResult,
+	FrontendActions,
 	FrontendActionsAPI,
 	RuntimeAuthoring,
+	RtaUtils,
 	actionService,
 	ReloadManager,
 	sinon,
@@ -100,7 +104,9 @@ sap.ui.define([
 	});
 
 	QUnit.module("FrontendActionsAPI.setStatusReporter", {
-		beforeEach() {
+		async beforeEach() {
+			// Reporter replacement is synchronous once the lazy implementation has been loaded.
+			await FrontendActionsAPI.cleanup();
 			sandbox.stub(AIVisualization, "removeBlockingOverlay");
 		},
 		afterEach() {
@@ -186,8 +192,8 @@ sap.ui.define([
 			});
 		});
 
-		QUnit.test("when cleanup is called", function(assert) {
-			const oResult = FrontendActionsAPI.cleanup({ reason: "done" });
+		QUnit.test("when cleanup is called", async function(assert) {
+			const oResult = await FrontendActionsAPI.cleanup({ reason: "done" });
 
 			assert.strictEqual(oResult.isSuccess, true, "then a success envelope is returned");
 			assert.deepEqual(oResult.payload, { cleaned: true }, "then the payload reports cleaned");
@@ -197,8 +203,8 @@ sap.ui.define([
 			);
 		});
 
-		QUnit.test("when cleanup is called without arguments", function(assert) {
-			FrontendActionsAPI.cleanup();
+		QUnit.test("when cleanup is called without arguments", async function(assert) {
+			await FrontendActionsAPI.cleanup();
 			assert.ok(true, "then it does not throw when called without arguments");
 		});
 
@@ -318,12 +324,15 @@ sap.ui.define([
 			await FrontendActionsAPI.startRTA({ agentName: "TestAgent" });
 			const oStartedRta = this.aStartedInstances[0];
 			const oAttachEventOnceSpy = sandbox.spy(oStartedRta, "attachEventOnce");
+			oStartedRta.setNonInteractiveMode(false);
 
 			const oResult = await FrontendActionsAPI.startRTA({ agentName: "TestAgent" });
 
 			assert.strictEqual(oResult.isSuccess, true, "then a success envelope is returned");
 			assert.strictEqual(this.aStartedInstances.length, 1, "then no additional RTA instance is started");
 			assert.strictEqual(oAttachEventOnceSpy.callCount, 0, "then no additional stop handler is attached");
+			assert.strictEqual(oStartedRta.getNonInteractiveMode(), true, "then non-interactive mode is enabled again");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, true, "then dialog prompts are suppressed again");
 		});
 
 		QUnit.test("when RTA is stopped and startRTA is called again", async function(assert) {
@@ -358,10 +367,12 @@ sap.ui.define([
 		QUnit.test("when RTA was already started manually before startRTA", async function(assert) {
 			// Simulate the user having started RTA via the FLP "Adapt UI" entry.
 			// Start it through the same tracked path so afterEach tears it down.
-			const oExistingRta = new RuntimeAuthoring({ rootControl: oComp, nonInteractiveMode: true });
+			const oExistingRta = new RuntimeAuthoring({ rootControl: oComp });
 			this.aStartedInstances.push(oExistingRta);
 			await oExistingRta.start();
 			assert.strictEqual(RuntimeAuthoring.getCurrentInstance(), oExistingRta, "given RuntimeAuthoring registered the live instance");
+			assert.strictEqual(oExistingRta.getNonInteractiveMode(), false, "given the manually started session is interactive");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, false, "given dialog prompts are not suppressed");
 
 			const oResult = await FrontendActionsAPI.startRTA({ agentName: "TestAgent" });
 
@@ -370,6 +381,8 @@ sap.ui.define([
 				this.aStartedInstances.length, 1,
 				"then no additional RTA instance is started (the running one is adopted)"
 			);
+			assert.strictEqual(oExistingRta.getNonInteractiveMode(), true, "then the adopted session is non-interactive");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, true, "then dialog prompts are suppressed for the adopted session");
 
 			// The adopted instance drives the follow-up actions.
 			const oOverlays = await FrontendActionsAPI.getOverlaysInformation();
@@ -394,6 +407,9 @@ sap.ui.define([
 
 			assert.strictEqual(oResult.isSuccess, true, "then a success envelope is returned");
 			assert.deepEqual(oResult.payload, { rtaStarted: true }, "then the payload reports rtaStarted");
+
+			assert.strictEqual(oReloadedRta.getNonInteractiveMode(), true, "then the reloaded session is non-interactive");
+			assert.strictEqual(RtaUtils.nonInteractiveMode, true, "then dialog prompts are suppressed after the soft reload");
 
 			// FrontendActionsAPI adopted the reloaded instance and wired its own
 			// stop handler to it; fire that so its module state (oRta/pRtaStart)
