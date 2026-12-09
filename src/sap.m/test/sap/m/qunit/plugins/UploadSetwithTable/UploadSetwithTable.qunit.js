@@ -3122,6 +3122,23 @@ sap.ui.define([
 		done();
 	});
 
+	QUnit.test("_getDefaultNoDataIllustration applies sapMUSTP-IllustratedMessage-container class without inline text-align override", async function (assert) {
+		const oPlugin = new UploadSetwithTable();
+		const oIM = oPlugin._getDefaultNoDataIllustration();
+
+		assert.ok(oIM.hasStyleClass("sapMUSTP-IllustratedMessage-container"), "IM has sapMUSTP-IllustratedMessage-container class");
+
+		oIM.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		const oDomRef = oIM.getDomRef();
+		assert.ok(oDomRef, "IM rendered in DOM");
+		assert.notEqual(oDomRef.style.textAlign, "left", "No inline text-align:left override on IM root element (DINC1089878)");
+
+		oIM.destroy();
+		oPlugin.destroy();
+	});
+
 	QUnit.test("Upload enabled test", async function (assert) {
 		const done = assert.async();
 		const oMdcTable = await createMDCTable({
