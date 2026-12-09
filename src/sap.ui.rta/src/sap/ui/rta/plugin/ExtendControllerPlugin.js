@@ -144,20 +144,26 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	ExtendControllerPlugin.prototype.createCommands = async function(oOverlay, mParameters) {
-		const mCommandParameters = { ...mParameters };
-		// A viewId is only relevant for instance-specific extensions. When it is provided it may
-		// point at any control inside the view, so normalize it to the enclosing view's id.
-		if (mCommandParameters.viewId) {
-			const oControl = Element.getElementById(mCommandParameters.viewId);
-			if (!oControl) {
-				throw new Error(`No control found for viewId '${mCommandParameters.viewId}'`);
-			}
-			mCommandParameters.viewId = Utils.getViewForControl(oControl).getId();
+		const { codeRef: sCodeRef, viewId: sViewId } = mParameters;
+		const bInstanceSpecific = mParameters.instanceSpecific ?? undefined;
+		if (typeof sCodeRef !== "string" || !sCodeRef.trim()) {
+			throw new Error("The code reference must not be empty");
 		}
+		// The viewId may point at any control inside the view, so normalize it to the enclosing view's id.
+		const oControl = typeof sViewId === "string" && sViewId ? Element.getElementById(sViewId) : undefined;
+		if (!oControl) {
+			throw new Error(`No control found for viewId '${sViewId}'`);
+		}
+
+		// Only the known fields are passed on, not everything the caller provided
 		const oExtendControllerCommand = await this.getCommandFactory().getCommandFor(
 			oOverlay.getElement(),
 			FLEX_CHANGE_TYPE,
-			mCommandParameters
+			{
+				codeRef: sCodeRef,
+				viewId: Utils.getViewForControl(oControl).getId(),
+				instanceSpecific: bInstanceSpecific
+			}
 		);
 
 		this.fireElementModified({

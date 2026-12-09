@@ -264,6 +264,36 @@ sap.ui.define([
 			this.oAddXmlPlugin.handler([this.oPanelOverlay], mPropertyBag);
 		});
 
+		[
+			["the fragment path is empty", { fragmentPath: " " }, "The fragment path must not be empty"],
+			["the index is not a position in the aggregation", { index: 99 }, "is not a position"],
+			["the aggregation does not exist", { targetAggregation: "doesNotExist" }, "does not exist"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`When the handler function is called and ${sTitle}`, async function(assert) {
+				const aMenuItems = await this.oAddXmlPlugin.getMenuItems([this.oPanelOverlay]);
+				const oPropagateErrorSpy = sandbox.spy(Util, "propagateError");
+				const oFireSpy = sandbox.spy(this.oAddXmlPlugin, "fireElementModified");
+				const mPropertyBag = {
+					fragmentHandler: () => ({
+						fragment: "fragment",
+						fragmentPath: "fragmentPath",
+						targetAggregation: "content",
+						index: 0,
+						...mOverride
+					}),
+					menuItem: aMenuItems[0]
+				};
+
+				const oError = await this.oAddXmlPlugin.handler([this.oPanelOverlay], mPropertyBag).catch((oCaught) => oCaught);
+
+				assert.ok(oError instanceof Error, "then the handler rejects");
+				assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oPropagateErrorSpy.callCount, 1, "then the error is propagated");
+				assert.strictEqual(oPropagateErrorSpy.getCall(0).args[1], "AddXML#handler", "then it is reported for the handler");
+				assert.strictEqual(oFireSpy.callCount, 0, "then no command is created");
+			});
+		});
+
 		RtaQunitUtils.testGetParameters(function() {
 			return this.oAddXmlPlugin;
 		}, ["fragmentPath", "targetAggregation", "index"]);
@@ -292,6 +322,55 @@ sap.ui.define([
 				index: 0
 			});
 			assert.ok(oCommand.getFragment().indexOf("FragmentDefinition") >= 0, "then a default FragmentDefinition is used");
+		});
+
+		const mValidParameters = { fragmentPath: "fragments/a.fragment.xml", targetAggregation: "content", index: 0 };
+		[
+			["fragmentPath is empty", { fragmentPath: " " }, "must not be empty"],
+			["targetAggregation does not exist", { targetAggregation: "nope" }, "does not exist"],
+			["index is negative", { index: -1 }, "is not a position"],
+			["index is not an integer", { index: 0.5 }, "is not a position"],
+			["index is behind the last element", { index: 99 }, "is not a position"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oAddXmlPlugin.attachElementModified(oFireStub);
+				const oGetCommandForSpy = sandbox.spy(this.oCommandFactory, "getCommandFor");
+				try {
+					await this.oAddXmlPlugin.createCommands(this.oPanelOverlay, { ...mValidParameters, ...mOverride });
+					assert.ok(false, "then createCommands should have thrown");
+				} catch (oError) {
+					assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				}
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+			});
+		});
+
+		QUnit.test("when createCommands is called for an aggregation excluded by the action", async function(assert) {
+			sandbox.stub(this.oAddXmlPlugin, "getAction").returns({ changeType: "addXML", excludedAggregations: ["content"] });
+			const oGetCommandForSpy = sandbox.spy(this.oCommandFactory, "getCommandFor");
+			try {
+				await this.oAddXmlPlugin.createCommands(this.oPanelOverlay, mValidParameters);
+				assert.ok(false, "then createCommands should have thrown");
+			} catch (oError) {
+				assert.ok(oError.message.includes("is excluded"), `then the excluded aggregation is rejected: ${oError.message}`);
+			}
+			assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("when createCommands is called with additional fields", async function(assert) {
+			const oGetCommandForSpy = sandbox.spy(this.oCommandFactory, "getCommandFor");
+			await this.oAddXmlPlugin.createCommands(this.oPanelOverlay, {
+				...mValidParameters,
+				changeType: "somethingElse",
+				selector: { id: "other" }
+			});
+			assert.deepEqual(
+				Object.keys(oGetCommandForSpy.getCall(0).args[2]).sort(),
+				["fragment", "fragmentPath", "index", "targetAggregation"],
+				"then only the validated fields are passed on to the command"
+			);
 		});
 	});
 

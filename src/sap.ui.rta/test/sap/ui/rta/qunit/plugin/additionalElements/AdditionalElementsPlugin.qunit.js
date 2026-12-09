@@ -26,6 +26,8 @@ sap.ui.define([
 	"sap/ui/rta/plugin/additionalElements/ActionExtractor",
 	"sap/ui/rta/plugin/additionalElements/AdditionalElementsAnalyzer",
 	"sap/ui/rta/plugin/additionalElements/AdditionalElementsPlugin",
+	"sap/ui/rta/plugin/additionalElements/AdditionalElementsUtils",
+	"sap/ui/rta/plugin/additionalElements/CommandBuilder",
 	"sap/ui/rta/plugin/Plugin",
 	"sap/ui/rta/Utils",
 	"sap/ui/thirdparty/sinon-4",
@@ -56,6 +58,8 @@ sap.ui.define([
 	AdditionalElementsActionExtractor,
 	AdditionalElementsAnalyzer,
 	AdditionalElementsPlugin,
+	AdditionalElementsUtils,
+	CommandBuilder,
 	RTAPlugin,
 	RTAUtils,
 	sinon,
@@ -1498,6 +1502,47 @@ sap.ui.define([
 			assert.strictEqual(oResult.name, oElement.name, "the property name needed by the command is exposed");
 			assert.strictEqual(oResult.oDataServiceVersion, oElement.oDataServiceVersion, "the service version is preserved");
 		});
+
+		QUnit.test("when createCommands is called with the elements the plugin really offers", async function(assert) {
+			const oOverlay = await createOverlayWithAggregationActions.call(this, {
+				reveal: { changeType: "unstashControl" },
+				move: "moveControls"
+			}, ON_CHILD);
+			const mParameters = {
+				isSibling: false,
+				aggregation: "contentLeft",
+				selectedElements: [{ type: "invisible", elementId: this.oInvisible1.getId() }]
+			};
+			const aModifiedCommands = [];
+			this.oPlugin.attachElementModified((oEvent) => aModifiedCommands.push(oEvent.getParameter("command")));
+
+			// the index is optional and null is treated like an omitted index
+			await this.oPlugin.createCommands(oOverlay, { ...mParameters, index: null });
+			assert.strictEqual(aModifiedCommands.length, 1, "then the offered element is added");
+			const aCommands = aModifiedCommands[0].getCommands();
+			assert.deepEqual(aCommands.map((oCommand) => oCommand.getName()), ["reveal", "move"], "then the element is revealed and moved");
+			assert.strictEqual(aCommands[0].getSelector().id, "Invisible1", "then the offered element is revealed");
+
+			await this.oPlugin.createCommands(oOverlay, { ...mParameters, index: 0 });
+			assert.strictEqual(aModifiedCommands.length, 2, "then the element is added at an index in the aggregation");
+			assert.strictEqual(
+				aModifiedCommands[1].getCommands()[1].getMovedElements()[0].targetIndex,
+				0,
+				"then the element is moved to the requested index"
+			);
+
+			const mRejectedRequests = {
+				"an element that is not offered": { selectedElements: [{ type: "invisible", elementId: "notOffered" }] },
+				"an index behind the last position": { index: this.oControl.getContentLeft().length + 1 },
+				"an aggregation that is not offered": { aggregation: "doesNotExist" }
+			};
+			for (const [sTitle, mOverride] of Object.entries(mRejectedRequests)) {
+				// eslint-disable-next-line no-await-in-loop
+				const oError = await this.oPlugin.createCommands(oOverlay, { ...mParameters, ...mOverride }).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, `then ${sTitle} is rejected`);
+			}
+			assert.strictEqual(aModifiedCommands.length, 2, "then the rejected requests create no commands");
+		});
 	});
 
 	QUnit.module("Given an app that is field extensible enabled...", {
@@ -1886,6 +1931,158 @@ sap.ui.define([
 				assert.notOk(bEditable, "the overlay is not editable");
 				assert.equal(oUtilsSpy.callCount, 1, "doIfAllControlsAreAvailable was called once");
 				assert.notOk(oUtilsSpy.lastCall.returnValue, undefined, "and returned undefined");
+			});
+		});
+		QUnit.module("createCommands with programmatic input", {
+			beforeEach() {
+				this.mInvisible = {
+					label: "Invisible",
+					type: "invisible",
+					elementId: "Invisible1",
+					sourceAggregation: "customData",
+					bindingPath: "Property01"
+				};
+				this.mDelegate = {
+					label: "Delegate", type: "delegate", bindingPath: "Property03", name: "Name1", entityType: "EntityType01"
+				};
+				sandbox.stub(AdditionalElementsUtils, "getParents").returns({ parent: this.oButton });
+				this.oGetAllElementsStub = sandbox.stub(this.oPlugin, "getAllElements").resolves([
+					{ aggregation: "customData", elements: [this.mInvisible, this.mDelegate] }
+				]);
+				sandbox.stub(AdditionalElementsActionExtractor, "getActions").resolves({ customData: {} });
+				this.oCreateCommandsStub = sandbox.stub(CommandBuilder, "createCommands").resolves();
+				this.mValidParameters = {
+					isSibling: false,
+					aggregation: "customData",
+					selectedElements: [{ type: "invisible", elementId: "Invisible1" }]
+				};
+			}
+		}, function() {
+			QUnit.test("when valid elements are requested", async function(assert) {
+				await this.oPlugin.createCommands(this.oOverlay, {
+					...this.mValidParameters,
+					index: 0,
+					selectedElements: [
+						{ type: "invisible", elementId: "Invisible1", label: "echoed label" },
+						{ type: "delegate", bindingPath: "Property03" }
+					]
+				});
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 1, "then the commands are created");
+				const [, vSiblingElement, mActions, iIndex, aSelectedElements, sAggregation] = this.oCreateCommandsStub.getCall(0).args;
+				assert.strictEqual(sAggregation, "customData", "then the aggregation is passed");
+				assert.strictEqual(mActions.aggregation, "customData", "then the actions are those of the aggregation");
+				assert.strictEqual(iIndex, 0, "then the index is passed");
+				assert.strictEqual(vSiblingElement, undefined, "then the element is not added as a sibling");
+				assert.strictEqual(aSelectedElements[0], this.mInvisible, "then the offered invisible element is used");
+				assert.strictEqual(aSelectedElements[1], this.mDelegate, "then the offered delegate element is used");
+			});
+
+			QUnit.test("when collecting the elements is rejected with something that is not an Error", async function(assert) {
+				// eslint-disable-next-line prefer-promise-reject-errors
+				this.oGetAllElementsStub.callsFake(() => Promise.reject("service not up to date"));
+				const oError = await this.oPlugin.createCommands(this.oOverlay, this.mValidParameters).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the caller receives an Error");
+				assert.ok(oError.message.includes("service not up to date"), `then the message is kept: ${oError.message}`);
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 0, "then no commands are created");
+			});
+
+			QUnit.test("when an invisible element of the same aggregation is revealed at an index", async function(assert) {
+				// the invisible element is already part of the aggregation, so the position after the move is 0
+				this.oButton.addCustomData(new CustomData("Invisible1"));
+				const oIndexError = await this.oPlugin.createCommands(this.oOverlay, {
+					...this.mValidParameters,
+					index: 1
+				}).catch((oCaught) => oCaught);
+				assert.ok(oIndexError instanceof Error, "then the position behind the moved element is rejected");
+				assert.ok(oIndexError.message.includes("is not a position"), `then the error is clear: ${oIndexError.message}`);
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 0, "then no commands are created");
+
+				await this.oPlugin.createCommands(this.oOverlay, { ...this.mValidParameters, index: 0 });
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 1, "then the only position is accepted");
+
+				// an element that is added is not part of the aggregation yet, so it can be appended behind the moved one
+				await this.oPlugin.createCommands(this.oOverlay, {
+					...this.mValidParameters,
+					selectedElements: [{ type: "delegate", bindingPath: "Property03" }],
+					index: 1
+				});
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 2, "then an added element can be appended");
+			});
+
+			QUnit.test("when several invisible elements of the same aggregation are revealed at an index", async function(assert) {
+				// the elements are moved one after the other, so each one has to fit on its own: [other, Invisible1, Invisible2]
+				const mInvisible2 = { ...this.mInvisible, label: "Invisible 2", elementId: "Invisible2" };
+				this.oGetAllElementsStub.resolves([{ aggregation: "customData", elements: [this.mInvisible, mInvisible2] }]);
+				this.oButton.addCustomData(new CustomData("Other"));
+				this.oButton.addCustomData(new CustomData("Invisible1"));
+				this.oButton.addCustomData(new CustomData("Invisible2"));
+				const aSelectedElements = [
+					{ type: "invisible", elementId: "Invisible1" },
+					{ type: "invisible", elementId: "Invisible2" }
+				];
+
+				await this.oPlugin.createCommands(
+					this.oOverlay,
+					{ ...this.mValidParameters, selectedElements: aSelectedElements, index: 2 }
+				);
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 1, "then the last position of each single move is accepted");
+
+				const oIndexError = await this.oPlugin.createCommands(
+					this.oOverlay,
+					{ ...this.mValidParameters, selectedElements: aSelectedElements, index: 3 }
+				).catch((oCaught) => oCaught);
+				assert.ok(oIndexError instanceof Error, "then the position behind the last position of a single move is rejected");
+				assert.ok(oIndexError.message.includes("is not a position"), `then the error is clear: ${oIndexError.message}`);
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 1, "then no further commands are created");
+			});
+
+			QUnit.test("when the index is null", async function(assert) {
+				await this.oPlugin.createCommands(this.oOverlay, { ...this.mValidParameters, index: null });
+				assert.strictEqual(this.oCreateCommandsStub.callCount, 1, "then the commands are created like with an omitted index");
+				assert.strictEqual(this.oCreateCommandsStub.getCall(0).args[3], undefined, "then no index is passed on");
+			});
+
+			QUnit.test("when the request contains data the plugin did not offer", async function(assert) {
+				await this.oPlugin.createCommands(this.oOverlay, {
+					...this.mValidParameters,
+					selectedElements: [{ type: "delegate", bindingPath: "Property03", entityType: "Forged", name: "Forged" }]
+				});
+				assert.strictEqual(
+					this.oCreateCommandsStub.getCall(0).args[4][0].entityType,
+					"EntityType01",
+					"then the data of the command comes from the offered element"
+				);
+			});
+
+			[
+				["aggregation is not offered", { aggregation: "tooltip" }, "No add action available for aggregation 'tooltip'"],
+				["selectedElements is empty", { selectedElements: [] }, "No elements selected"],
+				["an invisible element is not offered", { selectedElements: [{ type: "invisible", elementId: "other" }] }, "not available"],
+				["a delegate is not offered", { selectedElements: [{ type: "delegate", bindingPath: "other" }] }, "not available"],
+				[
+					"the type does not match the offered element",
+					{ selectedElements: [{ type: "delegate", bindingPath: "Property01" }] },
+					"not available"
+				],
+				[
+					"an element is selected twice",
+					{ selectedElements: [{ type: "invisible", elementId: "Invisible1" }, { type: "invisible", elementId: "Invisible1" }] },
+					"more than once"
+				],
+				["index is negative", { index: -1 }, "is not a position"],
+				["index is not an integer", { index: 0.5 }, "is not a position"],
+				["index is behind the last element", { index: 1 }, "is not a position"]
+			].forEach(function([sTitle, mOverride, sMessage]) {
+				QUnit.test(`when ${sTitle}`, async function(assert) {
+					const oError = await this.oPlugin.createCommands(
+						this.oOverlay,
+						{ ...this.mValidParameters, ...mOverride }
+					// eslint-disable-next-line max-nested-callbacks
+					).catch((oCaught) => oCaught);
+					assert.ok(oError instanceof Error, "then the request is rejected");
+					assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+					assert.strictEqual(this.oCreateCommandsStub.callCount, 0, "then no commands are created");
+				});
 			});
 		});
 	});

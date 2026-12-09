@@ -125,7 +125,8 @@ sap.ui.define([
 				type: "int",
 				minimum: 0,
 				required: true,
-				description: "The position index at which the fragment should be added"
+				description: "The position index at which the fragment should be added, from 0 to the number of elements "
+					+ "currently in the target aggregation (the last position appends)"
 			}
 		];
 	};
@@ -138,14 +139,26 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	AddXML.prototype.createCommands = async function(oOverlay, mParameters) {
-		const mCommandParameters = {
-			...mParameters,
-			fragment: mParameters.fragment || "<core:FragmentDefinition xmlns:core='sap.ui.core'></core:FragmentDefinition>"
-		};
+		const oElement = oOverlay.getElement();
+		const { fragmentPath: sFragmentPath, targetAggregation: sTargetAggregation, index: iIndex, fragment: sFragment } = mParameters;
+		if (typeof sFragmentPath !== "string" || !sFragmentPath.trim()) {
+			throw new Error("The fragment path must not be empty");
+		}
+		if ((this.getAction(oOverlay)?.excludedAggregations || []).includes(sTargetAggregation)) {
+			throw new Error(`The aggregation '${sTargetAggregation}' is excluded for ${oElement.getId()}`);
+		}
+		this._validateAggregationIndex(oElement, sTargetAggregation, iIndex);
+
+		// Only the known fields are passed on, not everything the caller provided
 		const oAddXmlCommand = await this.getCommandFactory().getCommandFor(
-			oOverlay.getElement(),
+			oElement,
 			FLEX_CHANGE_TYPE,
-			mCommandParameters
+			{
+				fragmentPath: sFragmentPath,
+				targetAggregation: sTargetAggregation,
+				index: iIndex,
+				fragment: sFragment || "<core:FragmentDefinition xmlns:core='sap.ui.core'></core:FragmentDefinition>"
+			}
 		);
 
 		this.fireElementModified({

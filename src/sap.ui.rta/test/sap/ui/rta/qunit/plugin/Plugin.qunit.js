@@ -993,6 +993,22 @@ sap.ui.define([
 			sandbox.restore();
 		}
 	}, function() {
+		QUnit.test("when _validateAggregationIndex is called for an aggregation that does not exist", function(assert) {
+			const oParent = this.oLayout;
+			assert.throws(
+				() => this.oPlugin._validateAggregationIndex(oParent, "bogus", 0),
+				/The aggregation 'bogus' does not exist/,
+				"then the request is rejected, although every aggregation name would otherwise count as empty"
+			);
+			assert.strictEqual(oParent.mAggregations.bogus, undefined, "then the aggregation is not created on the parent");
+			this.oPlugin._validateAggregationIndex(oParent, "content", 1);
+			assert.throws(
+				() => this.oPlugin._validateAggregationIndex(oParent, "content", 2),
+				/is not a position/,
+				"then only the positions of an existing aggregation are accepted"
+			);
+		});
+
 		QUnit.test("when isInReuseComponentOnS4HanaCloud is called and the control is in reuse component and on S4 Hana Cloud", function(assert) {
 			sandbox.stub(FlexUtils, "getComponentForControl").returns(this.oComponent);
 

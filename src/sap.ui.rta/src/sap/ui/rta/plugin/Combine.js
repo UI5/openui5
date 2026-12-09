@@ -6,7 +6,6 @@ sap.ui.define([
 	"sap/base/util/uid",
 	"sap/ui/core/Lib",
 	"sap/ui/dt/ElementUtil",
-	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/Util",
 	"sap/ui/fl/util/CancelError",
 	"sap/ui/fl/Utils",
@@ -17,7 +16,6 @@ sap.ui.define([
 	uid,
 	Lib,
 	ElementUtil,
-	OverlayRegistry,
 	DtUtil,
 	CancelError,
 	FlUtils,
@@ -26,6 +24,53 @@ sap.ui.define([
 	Utils
 ) {
 	"use strict";
+
+	/**
+	 * Combines the source with the given siblings. Used with siblings that were already validated,
+	 * either by the dialog or by {@link sap.ui.rta.plugin.Combine#createCommands}.
+	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Source element overlay
+	 * @param {sap.ui.dt.ElementOverlay[]} aSiblingOverlays - Overlays of the elements to combine with the source
+	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} Resolves with the created command
+	 */
+	async function createCombineCommand(oOverlay, aSiblingOverlays) {
+		const aAllOverlays = [oOverlay].concat(aSiblingOverlays);
+		if (!this._isCombinationWithinLimit(oOverlay, aAllOverlays)) {
+			throw new Error(
+				`Combining ${aAllOverlays.length} elements exceeds the maximum allowed by the control`
+			);
+		}
+		return await this.handleCombine(aAllOverlays, oOverlay.getElement());
+	}
+
+	/**
+	 * Resolves the requested element IDs to the overlays of the siblings the dialog offers for combining,
+	 * see {@link sap.ui.rta.plugin.Combine#getContext}. The source itself and duplicates are not offered by the dialog either.
+	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Source element overlay
+	 * @param {string[]} aElementIds - Requested element IDs
+	 * @returns {sap.ui.dt.ElementOverlay[]} Overlays of the requested siblings, in the requested order
+	 */
+	function getValidatedSiblingOverlays(oOverlay, aElementIds) {
+		if (!Array.isArray(aElementIds) || !aElementIds.length) {
+			throw new Error("The parameter 'elementIds' must be a non-empty array");
+		}
+		const sSourceId = oOverlay.getElement().getId();
+		const aCompatibleOverlays = this._getCompatibleSiblingOverlays(oOverlay);
+		const oRequestedIds = new Set();
+		return aElementIds.map((sId) => {
+			if (sId === sSourceId) {
+				throw new Error(`The element '${sId}' cannot be combined with itself`);
+			}
+			if (oRequestedIds.has(sId)) {
+				throw new Error(`The element '${sId}' is listed more than once`);
+			}
+			oRequestedIds.add(sId);
+			const oSiblingOverlay = aCompatibleOverlays.find((oCompatibleOverlay) => oCompatibleOverlay.getElement().getId() === sId);
+			if (!oSiblingOverlay) {
+				throw new Error(`The element '${sId}' is not a sibling that can be combined with '${sSourceId}'`);
+			}
+			return oSiblingOverlay;
+		});
+	}
 
 	/**
 	 * Constructor for a new Combine Plugin.
@@ -328,9 +373,14 @@ sap.ui.define([
 			if (!aSelectedElements.length) {
 				return undefined;
 			}
-			return await this.createCommands(oSourceOverlay, {
-				elementIds: aSelectedElements.map((oElement) => oElement.id)
-			});
+			// The dialog only offers compatible siblings, so its selection needs no further validation
+			return await createCombineCommand.call(
+				this,
+				oSourceOverlay,
+				aSelectedElements.map((oElement) => {
+					return aSiblingOverlays.find((oSiblingOverlay) => oSiblingOverlay.getElement().getId() === oElement.id);
+				})
+			);
 		} catch (oError) {
 			if (oError instanceof CancelError) {
 				return undefined;
@@ -450,21 +500,8 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	Combine.prototype.createCommands = async function(oOverlay, mParameters) {
-		const aElementIds = mParameters.elementIds || [];
-		const aSiblingOverlays = aElementIds.map((sId) => {
-			const oSiblingOverlay = OverlayRegistry.getOverlay(sId);
-			if (!oSiblingOverlay) {
-				throw new Error(`No overlay found for element with id '${sId}'`);
-			}
-			return oSiblingOverlay;
-		});
-		const aAllOverlays = [oOverlay].concat(aSiblingOverlays);
-		if (!this._isCombinationWithinLimit(oOverlay, aAllOverlays)) {
-			throw new Error(
-				`Combining ${aAllOverlays.length} elements exceeds the maximum allowed by the control`
-			);
-		}
-		return await this.handleCombine(aAllOverlays, oOverlay.getElement());
+		const aSiblingOverlays = getValidatedSiblingOverlays.call(this, oOverlay, mParameters.elementIds);
+		return await createCombineCommand.call(this, oOverlay, aSiblingOverlays);
 	};
 
 	return Combine;

@@ -513,6 +513,12 @@ sap.ui.define([
 					only: ["sap/ui/rta/plugin/iframe/AddIFrameDialog"]
 				}
 			},
+			"plugin/iframe/SizeType": {
+				group: "Plugin",
+				coverage: {
+					only: ["sap/ui/rta/plugin/iframe/SizeType"]
+				}
+			},
 			"plugin/iframe/urlCleaner": {
 				group: "Plugin",
 				coverage: {

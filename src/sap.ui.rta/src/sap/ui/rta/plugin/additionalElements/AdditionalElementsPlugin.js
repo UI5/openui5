@@ -8,8 +8,10 @@ sap.ui.define([
 	"sap/ui/core/EventBus",
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
+	"sap/ui/dt/ElementUtil",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/OverlayUtil",
+	"sap/ui/dt/Util",
 	"sap/ui/fl/util/CancelError",
 	"sap/ui/fl/write/api/FieldExtensibility",
 	"sap/ui/rta/plugin/additionalElements/ActionExtractor",
@@ -25,8 +27,10 @@ sap.ui.define([
 	EventBus,
 	IconPool,
 	Lib,
+	ElementUtil,
 	OverlayRegistry,
 	OverlayUtil,
+	DtUtil,
 	CancelError,
 	FieldExtensibility,
 	ActionExtractor,
@@ -42,6 +46,79 @@ sap.ui.define([
 	const SINGULAR = true;
 	const PLURAL = false;
 	const sOnlyCustomFieldAggregation = "$$OnlyChildCustomField$$";
+
+	/**
+	 * Maps the requested elements to the offered elements they refer to, as the dialog only selects offered elements.
+	 * Invisible elements are identified by their <code>elementId</code>, elements added via delegate by their
+	 * <code>bindingPath</code>. The command is created from the offered element, not from the request.
+	 * @param {object[]} aRequestedElements - Elements requested by the caller
+	 * @param {object[]} aOfferedElements - Elements that can be added to the aggregation
+	 * @returns {object[]} The offered elements that were requested
+	 */
+	function resolveSelectedElements(aRequestedElements, aOfferedElements) {
+		const aResolvedElements = aRequestedElements.map((mRequestedElement) => {
+			const sKey = mRequestedElement?.type === "delegate" ? "bindingPath" : "elementId";
+			const mOfferedElement = aOfferedElements.find((mElement) => {
+				return mElement.type === mRequestedElement?.type && mElement[sKey] === mRequestedElement[sKey];
+			});
+			if (!mOfferedElement) {
+				throw new Error(`The element '${mRequestedElement?.[sKey]}' is not available to be added`);
+			}
+			return mOfferedElement;
+		});
+		if (new Set(aResolvedElements).size !== aResolvedElements.length) {
+			throw new Error("An element must not be selected more than once");
+		}
+		return aResolvedElements;
+	}
+
+	/**
+	 * Creates the commands for elements that have already been validated: either by the dialog, which only
+	 * offers the collected elements, or by <code>createCommands</code>. The public <code>createCommands</code>
+	 * does not take over pre-resolved actions from the caller, only the context-menu handler passes them.
+	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Target overlay
+	 * @param {object} mParameters - Parameters as described by <code>getParameters</code>
+	 * @param {object} [mParameters.actions] - Pre-resolved actions for the aggregation, used instead of
+	 *   re-extracting them. The context-menu handler passes the actions of the clicked menu item.
+	 * @returns {Promise} Resolves once the commands have been created
+	 */
+	async function createCommandsForElements(oOverlay, mParameters) {
+		const bOverlayIsSibling = !!mParameters.isSibling;
+		const sAggregationName = mParameters.aggregation;
+		const aSelectedElements = mParameters.selectedElements || [];
+		if (!aSelectedElements.length) {
+			throw new Error(`No elements selected to add to aggregation '${sAggregationName}' on ${oOverlay.getElement().getId()}`);
+		}
+
+		const mParents = AdditionalElementsUtils.getParents(bOverlayIsSibling, oOverlay, this);
+		const vSiblingElement = bOverlayIsSibling ? oOverlay.getElement() : undefined;
+
+		let mActions = mParameters.actions;
+		if (!mActions) {
+			const mAllActions = await ActionExtractor.getActions(
+				bOverlayIsSibling,
+				oOverlay,
+				this,
+				undefined,
+				this.getDesignTime()
+			);
+			mActions = mAllActions[sAggregationName];
+		}
+		if (!mActions) {
+			throw new Error(`No add action available for aggregation '${sAggregationName}' on ${oOverlay.getElement().getId()}`);
+		}
+		mActions.aggregation = sAggregationName;
+
+		await CommandBuilder.createCommands(
+			mParents,
+			vSiblingElement,
+			mActions,
+			mParameters.index,
+			aSelectedElements,
+			sAggregationName,
+			this
+		);
+	}
 
 	function isThereAnAggregationActionForSameAggregation(mActions, mParents) {
 		const sResponsibleElementsParentAggregation = mParents.responsibleElementOverlay.getParentAggregationOverlay().getAggregationName();
@@ -263,7 +340,8 @@ sap.ui.define([
 				await this.getDialog().open();
 
 				const aSelectedElements = this.getDialog().getSelectedElements();
-				await this.createCommands(oResponsibleElementOverlay, {
+				// The selection comes from the dialog, which only offers the collected elements
+				await createCommandsForElements.call(this, oResponsibleElementOverlay, {
 					isSibling: bOverlayIsSibling,
 					aggregation: sAggregationName,
 					selectedElements: aSelectedElements,
@@ -552,7 +630,8 @@ sap.ui.define([
 					type: "int",
 					minimum: 0,
 					required: false,
-					description: "Position index inside the target aggregation. Defaults to the natural position derived from the sibling element."
+					description: "Position index inside the target aggregation, from 0 to the number of elements currently in it "
+						+ "(the last position appends). Defaults to the natural position derived from the sibling element."
 				}
 			];
 		},
@@ -597,49 +676,59 @@ sap.ui.define([
 
 		/**
 		 * Creates the command (a composite command with one command per selected element) and fires the "elementModified" event.
+		 * The request is validated against the elements the plugin offers via {@link #getContext}: only listed elements
+		 * can be added, each one once, and the data of the command is taken from the offered element, not from the request.
 		 * @param {sap.ui.dt.ElementOverlay} oOverlay - Target overlay
 		 * @param {object} mParameters - Parameters as described by {@link #getParameters}
-		 * @param {object} [mParameters.actions] - Pre-resolved actions for the aggregation, used instead of
-		 *   re-extracting them. The context-menu handler passes the actions of the clicked menu item.
 		 * @returns {Promise} Resolves once the command has been created and the "elementModified" event has been fired
 		 * @since 1.153
 		 */
 		async createCommands(oOverlay, mParameters) {
 			const bOverlayIsSibling = !!mParameters.isSibling;
 			const sAggregationName = mParameters.aggregation;
-			const aSelectedElements = mParameters.selectedElements || [];
-			if (!aSelectedElements.length) {
-				throw new Error(`No elements selected to add to aggregation '${sAggregationName}' on ${oOverlay.getElement().getId()}`);
+			const sOverlayId = oOverlay.getElement().getId();
+			if (!Array.isArray(mParameters.selectedElements) || !mParameters.selectedElements.length) {
+				throw new Error(`No elements selected to add to aggregation '${sAggregationName}' on ${sOverlayId}`);
 			}
 
-			const mParents = AdditionalElementsUtils.getParents(bOverlayIsSibling, oOverlay, this);
-			const vSiblingElement = bOverlayIsSibling ? oOverlay.getElement() : undefined;
-
-			let mActions = mParameters.actions;
-			if (!mActions) {
-				const mAllActions = await ActionExtractor.getActions(
-					bOverlayIsSibling,
-					oOverlay,
-					this,
-					undefined,
-					this.getDesignTime()
-				);
-				mActions = mAllActions[sAggregationName];
+			let aCollectedElements;
+			try {
+				aCollectedElements = await this.getAllElements(bOverlayIsSibling, [oOverlay]);
+			} catch (vError) {
+				// Not every rejection is an Error, but the caller needs a message
+				throw DtUtil.wrapError(vError);
 			}
-			if (!mActions) {
-				throw new Error(`No add action available for aggregation '${sAggregationName}' on ${oOverlay.getElement().getId()}`);
+			const oAggregationWithElements = aCollectedElements.find((mPerAggregation) => mPerAggregation.aggregation === sAggregationName);
+			if (!oAggregationWithElements) {
+				throw new Error(`No add action available for aggregation '${sAggregationName}' on ${sOverlayId}`);
 			}
-			mActions.aggregation = sAggregationName;
+			const aSelectedElements = resolveSelectedElements(mParameters.selectedElements, oAggregationWithElements.elements || []);
 
-			await CommandBuilder.createCommands(
-				mParents,
-				vSiblingElement,
-				mActions,
-				mParameters.index,
-				aSelectedElements,
-				sAggregationName,
-				this
-			);
+			const iIndex = mParameters.index ?? undefined;
+			if (iIndex !== undefined) {
+				const oParent = AdditionalElementsUtils.getParents(bOverlayIsSibling, oOverlay, this).parent;
+				// The elements are added one after the other, each one at the requested index, so every element must fit on its own.
+				// An invisible element that is revealed within its own aggregation is moved, so only this element is not counted.
+				aSelectedElements.forEach((mElement) => {
+					const oMovedElement = mElement.type === "invisible" && mElement.sourceAggregation === sAggregationName
+						? ElementUtil.getElementInstance(mElement.elementId)
+						: undefined;
+					this._validateAggregationIndex(
+						oParent,
+						sAggregationName,
+						iIndex,
+						oMovedElement?.getParent() === oParent ? [oMovedElement] : []
+					);
+				});
+			}
+
+			// The actions are determined again, not taken over from the caller
+			await createCommandsForElements.call(this, oOverlay, {
+				isSibling: bOverlayIsSibling,
+				aggregation: sAggregationName,
+				selectedElements: aSelectedElements,
+				index: iIndex
+			});
 		},
 
 		async _buildMenuItem(sPluginId, bOverlayIsSibling, aElementOverlays, aElementsWithAggregations, bHasSubMenu) {

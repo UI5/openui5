@@ -16,7 +16,7 @@
 		validationError=".onValidationError"
 		parseError=".onValidationError"
 		contentWidth="50rem"
-		core:require="{ FloatType: 'sap/ui/model/type/Float' }"
+		core:require="{ SizeType: 'sap/ui/rta/plugin/iframe/SizeType' }"
 		beforeOpen=".onBeforeOpen"
 	>
 		<content>
@@ -285,7 +285,7 @@
 								<StepInput
 									id="sapUiRtaAddIFrameDialog_WidthInput"
 									class="sapUiRtaAddIFrameDialogWidthInput"
-									value="{path: 'dialogInfo>/frameWidth/value', type: 'FloatType', constraints: {minimum: 1}}"
+									value="{path: 'dialogInfo>/frameWidth/value', type: 'SizeType'}"
 									valueState="{dialogInfo>/frameWidth/valueState}"
 									valueStateText="{i18n>IFRAME_ADDIFRAME_DIALOG_DIMENSIONS_ERROR}"
 									change=".onSizeChange"
@@ -303,7 +303,7 @@
 									change=".onSizeChange"
 									tooltip="{i18n>IFRAME_ADDIFRAME_DIALOG_UNIT_TOOLTIP}"
 								>
-									<core:ListItem key="{dialogInfo>unit}" text="{dialogInfo>unit}" additionalText="{dialogInfo>descriptionText}"/>
+									<core:ListItem key="{dialogInfo>unit}" text="{dialogInfo>text}" additionalText="{dialogInfo>descriptionText}"/>
 									<layoutData>
 										<form:ColumnElementData cellsLarge="5" cellsSmall="5" />
 									</layoutData>
@@ -342,7 +342,7 @@
 								<StepInput
 									id="sapUiRtaAddIFrameDialog_HeightInput"
 									class="sapUiRtaAddIFrameDialogHeightInput"
-									value="{path: 'dialogInfo>/frameHeight/value', type: 'FloatType', constraints: {minimum: 1}}"
+									value="{path: 'dialogInfo>/frameHeight/value', type: 'SizeType'}"
 									valueState="{dialogInfo>/frameHeight/valueState}"
 									valueStateText="{dialogInfo>/text/dimensionsErrorText}"
 									change=".onSizeChange"
@@ -361,7 +361,7 @@
 									change=".onSizeChange"
 									tooltip="{i18n>IFRAME_ADDIFRAME_DIALOG_UNIT_TOOLTIP}"
 								>
-									<core:ListItem key="{dialogInfo>unit}" text="{= ${dialogInfo>unit} === 'vh' ? '%' : ${dialogInfo>unit}}" additionalText="{dialogInfo>descriptionText}"/>
+									<core:ListItem key="{dialogInfo>unit}" text="{dialogInfo>text}" additionalText="{dialogInfo>descriptionText}"/>
 									<layoutData>
 										<form:ColumnElementData cellsLarge="5" cellsSmall="5" />
 									</layoutData>

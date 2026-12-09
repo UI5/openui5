@@ -22,6 +22,33 @@ sap.ui.define([
 	"use strict";
 
 	/**
+	 * Checks that the requested final position is a position in the aggregation the element is moved into.
+	 * The moved element is not counted, because the index describes the position after the move.
+	 * @param {sap.ui.dt.ElementOverlay} oCutOverlay - Overlay of the element being moved
+	 * @param {sap.ui.dt.ElementOverlay} oTargetOverlay - Overlay of the target container
+	 * @param {string} [sTargetAggregation] - Requested target aggregation
+	 * @param {int} [iTargetIndex] - Requested final position, only possible when the target is a container
+	 */
+	function validateTargetIndex(oCutOverlay, oTargetOverlay, sTargetAggregation, iTargetIndex) {
+		if (iTargetIndex === undefined) {
+			return;
+		}
+		const oTargetZoneAggregation = this._getTargetZoneAggregation(oTargetOverlay, sTargetAggregation);
+		if (!oTargetZoneAggregation) {
+			throw new Error(
+				`The index ${iTargetIndex} cannot be applied, because ${oTargetOverlay.getElement().getId()} `
+				+ "has no aggregation the moved element can be inserted into"
+			);
+		}
+		this._validateAggregationIndex(
+			oTargetZoneAggregation.getElement(),
+			oTargetZoneAggregation.getAggregationName(),
+			iTargetIndex,
+			[oCutOverlay.getElement()]
+		);
+	}
+
+	/**
 	 * Constructor for a new CutPaste plugin.
 	 *
 	 * @param {string} [sId] id for the new object, generated automatically if no id is given
@@ -265,15 +292,22 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	CutPaste.prototype.createCommands = async function(oOverlay, mParameters) {
-		const oTargetOverlay = OverlayRegistry.getOverlay(mParameters.targetId);
+		const { targetId: sTargetId } = mParameters;
+		const sTargetAggregation = mParameters.targetAggregation ?? undefined;
+		const iTargetIndex = mParameters.targetIndex ?? undefined;
+		const oTargetOverlay = OverlayRegistry.getOverlay(sTargetId);
 		if (!oTargetOverlay) {
-			throw new Error(`No overlay found for target id ${mParameters.targetId}`);
+			throw new Error(`No overlay found for target id ${sTargetId}`);
+		}
+		if (sTargetAggregation && !oTargetOverlay.getAggregationOverlay(sTargetAggregation)) {
+			throw new Error(`The target ${sTargetId} has no aggregation '${sTargetAggregation}'`);
 		}
 		const oDesignTime = this.getDesignTime();
 		await this.cut(oOverlay);
 		try {
-			if (!this._executePaste(oTargetOverlay, mParameters.targetIndex, mParameters.targetAggregation)) {
-				throw new Error(`Target ${mParameters.targetId} is not a valid drop zone for the moved element`);
+			validateTargetIndex.call(this, oOverlay, oTargetOverlay, sTargetAggregation, iTargetIndex);
+			if (!this._executePaste(oTargetOverlay, iTargetIndex, sTargetAggregation)) {
+				throw new Error(`Target ${sTargetId} is not a valid drop zone for the moved element`);
 			}
 
 			await DtUtil.waitForSynced(oDesignTime)();

@@ -34,16 +34,35 @@ sap.ui.define([
 	const { ValueState } = coreLibrary;
 	const _oTextResources = Lib.getResourceBundleFor("sap.ui.rta");
 
-	const _aAdvancedSettings = [
-		{ key: "allowForms", label: "allow-forms" },
-		{ key: "allowScripts", label: "allow-scripts" },
-		{ key: "allowSameOrigin", label: "allow-same-origin" },
-		{ key: "allowPopups", label: "allow-popups" },
-		{ key: "allowModals", label: "allow-modals" },
-		{ key: "allowTopNavigation", label: "allow-top-navigation" },
-		{ key: "allowDownloads", label: "allow-downloads" },
-		{ key: "additionalSandboxParameters", isMultiInput: true }
-	];
+	const _aAdvancedSettings = Object.freeze([
+		Object.freeze({ key: "allowForms", label: "allow-forms" }),
+		Object.freeze({ key: "allowScripts", label: "allow-scripts" }),
+		Object.freeze({ key: "allowSameOrigin", label: "allow-same-origin" }),
+		Object.freeze({ key: "allowPopups", label: "allow-popups" }),
+		Object.freeze({ key: "allowModals", label: "allow-modals" }),
+		Object.freeze({ key: "allowTopNavigation", label: "allow-top-navigation" }),
+		Object.freeze({ key: "allowDownloads", label: "allow-downloads" }),
+		Object.freeze({ key: "additionalSandboxParameters", isMultiInput: true })
+	]);
+
+	/**
+	 * Units the dialog offers for the width and the height of the iframe: the <code>unit</code> that is
+	 * stored in the command and the <code>text</code> shown to the user. The height is stored in "vh", but
+	 * shown as "%". {@link sap.ui.rta.plugin.AddIFrame#createCommands} accepts the same units as shown here.
+	 * @private
+	 */
+	const UNITS = Object.freeze({
+		width: Object.freeze([
+			Object.freeze({ unit: "%", text: "%" }),
+			Object.freeze({ unit: "px", text: "px" }),
+			Object.freeze({ unit: "rem", text: "rem" })
+		]),
+		height: Object.freeze([
+			Object.freeze({ unit: "vh", text: "%" }),
+			Object.freeze({ unit: "px", text: "px" }),
+			Object.freeze({ unit: "rem", text: "rem" })
+		])
+	});
 
 	function createJSONModel(mOptions) {
 		const {
@@ -57,6 +76,13 @@ sap.ui.define([
 		var sSelectAdditionalTextPercent = bAsContainer
 			? _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PERCENT_SECTION")
 			: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PERCENT_HEADER");
+
+		const mUnitTexts = {
+			"%": sSelectAdditionalTextPercent,
+			px: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PX"),
+			rem: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_REM"),
+			vh: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_VH")
+		};
 
 		const mDocumentationUrls = {
 			btpUrl: "https://help.sap.com/docs/ui5-flexibility-for-key-users/ui5-flexibility-for-key-users/embedding-content",
@@ -123,26 +149,8 @@ sap.ui.define([
 			// URL used for the iframe preview (with resolved bindings)
 			previewUrl: { value: "" },
 			parameters: { value: [] },
-			unitsOfWidthMeasure: [{
-				unit: "%",
-				descriptionText: sSelectAdditionalTextPercent
-			}, {
-				unit: "px",
-				descriptionText: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PX")
-			}, {
-				unit: "rem",
-				descriptionText: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_REM")
-			}],
-			unitsOfHeightMeasure: [{
-				unit: "vh",
-				descriptionText: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_VH")
-			}, {
-				unit: "px",
-				descriptionText: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PX")
-			}, {
-				unit: "rem",
-				descriptionText: _oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_REM")
-			}],
+			unitsOfWidthMeasure: UNITS.width.map((mUnit) => ({ ...mUnit, descriptionText: mUnitTexts[mUnit.unit] })),
+			unitsOfHeightMeasure: UNITS.height.map((mUnit) => ({ ...mUnit, descriptionText: mUnitTexts[mUnit.unit] })),
 			advancedSettings: {
 				value: {
 					allowForms: true,
@@ -316,6 +324,9 @@ sap.ui.define([
 		}
 		return oUserParameters.concat(await Promise.all(aDefaultBoundObjectParameters));
 	};
+
+	AddIFrameDialog.UNITS = UNITS;
+	AddIFrameDialog.ADVANCED_SETTINGS = _aAdvancedSettings;
 
 	return AddIFrameDialog;
 });

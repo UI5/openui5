@@ -5,6 +5,7 @@ sap.ui.define([
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
 	"sap/ui/fl/Utils",
+	"sap/ui/fl/util/FocusPolicy",
 	"sap/ui/fl/util/IFrame",
 	"sap/ui/layout/VerticalLayout",
 	"sap/ui/dt/DesignTime",
@@ -27,6 +28,7 @@ sap.ui.define([
 	IconPool,
 	Lib,
 	Utils,
+	FocusPolicy,
 	IFrame,
 	VerticalLayout,
 	DesignTime,
@@ -646,6 +648,7 @@ sap.ui.define([
 
 		QUnit.test("when the dialog returns without allowFocusWithoutUserActivation (unsupported policy)", async function(assert) {
 			const fnDone = assert.async();
+			sandbox.stub(FocusPolicy, "isFocusPolicySupported").returns(false);
 			this.oOpenStub.callsFake(() => Promise.resolve({
 				frameUrl: TEST_URL,
 				title: "myTitle"
@@ -684,6 +687,8 @@ sap.ui.define([
 
 		QUnit.test("when the dialog returns with allowFocusWithoutUserActivation=false (supported policy)", async function(assert) {
 			const fnDone = assert.async();
+			// the browser of the test run may not support the policy
+			sandbox.stub(FocusPolicy, "isFocusPolicySupported").returns(true);
 			this.oOpenStub.callsFake(() => Promise.resolve({
 				frameUrl: TEST_URL,
 				title: "myTitle",
@@ -918,6 +923,206 @@ sap.ui.define([
 			assert.strictEqual(typeof oError?.stack, "string", "then the returned error has a stack");
 			assert.notOk(oError?.stack.includes("SYNTHETIC-PRODUCT-607"), "then the stack contains no resolved business value");
 			assert.notOk(oError?.stack.includes("private-iframe-user-607"), "then the stack contains no resolved user-profile value");
+		});
+
+		const mValidParameters = { isSibling: false, aggregation: "sections", index: 0, frameUrl: TEST_URL };
+		[
+			["the aggregation does not exist", { aggregation: "bogus" }, "does not support adding an iframe"],
+			["the aggregation has no addIFrame action", { aggregation: "footer" }, "does not support adding an iframe"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oAddIFrame.attachElementModified(oFireStub);
+				const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				const oError = await this.oAddIFrame.createCommands(
+					this.oObjectPageLayoutOverlay,
+					{ ...mValidParameters, ...mOverride }
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+				assert.strictEqual(
+					this.oObjectPageLayout.mAggregations.bogus,
+					undefined,
+					"then the unknown aggregation is not created on the parent"
+				);
+			});
+		});
+
+		[
+			["index is missing", { index: undefined }],
+			["index is not an integer", { index: 1.5 }],
+			["index is negative", { index: -1 }],
+			["index is behind the last element", { index: 99 }]
+		].forEach(function([sTitle, mOverride]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oAddIFrame.attachElementModified(oFireStub);
+				const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				const oError = await this.oAddIFrame.createCommands(
+					this.oObjectPageLayoutOverlay,
+					{ ...mValidParameters, ...mOverride }
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.includes("is not a position"), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+			});
+		});
+
+		[
+			["frameWidth is smaller than 1", { frameWidth: 0 }, "The parameter 'frameWidth' is not valid:"],
+			["frameWidth is not a number", { frameWidth: "50" }, "The parameter 'frameWidth' is not valid: the size must be a"],
+			["frameHeight is negative", { frameHeight: -5 }, "The parameter 'frameHeight' is not valid:"],
+			["frameWidthUnit is not offered", { frameWidthUnit: "vh" }, "The parameter 'frameWidthUnit' must be one of %, px, rem"],
+			["frameHeightUnit is not offered", { frameHeightUnit: "vh" }, "The parameter 'frameHeightUnit' must be one of %, px, rem"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				const oError = await this.oAddIFrame.createCommands(
+					this.oObjectPageLayoutOverlay,
+					{ ...mValidParameters, ...mOverride }
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.startsWith(sMessage), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+			});
+		});
+
+		QUnit.test("when createCommands is called with the units offered by the dialog", async function(assert) {
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				frameWidth: 1.5,
+				frameWidthUnit: "rem",
+				frameHeight: 40,
+				frameHeightUnit: "%"
+			});
+			assert.strictEqual(oCommand.getWidth(), "1.5rem", "then the width is accepted");
+			assert.strictEqual(oCommand.getHeight(), "40vh", "then the height unit shown as % in the dialog is stored as vh");
+		});
+
+		QUnit.test("when createCommands is called with rem for the width and the height", async function(assert) {
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				frameWidth: 20,
+				frameWidthUnit: "rem",
+				frameHeight: 30,
+				frameHeightUnit: "rem"
+			});
+			assert.strictEqual(oCommand.getWidth(), "20rem", "then the width is accepted");
+			assert.strictEqual(oCommand.getHeight(), "30rem", "then the height is accepted");
+		});
+
+		[
+			["frameWidth is NaN", { frameWidth: NaN }, "The parameter 'frameWidth' is not valid:"],
+			["frameHeight is infinite", { frameHeight: Infinity }, "The parameter 'frameHeight' is not valid:"],
+			["title is not a string", { title: 5 }, "The parameter 'title' must be a string"],
+			["advancedSettings is not an object", { advancedSettings: "allowForms" }, "The parameter 'advancedSettings' must be an object"],
+			[
+				"an advanced flag is not a boolean",
+				{ advancedSettings: { allowScripts: "false" } },
+				"The advanced setting 'allowScripts' must be a boolean"
+			],
+			[
+				"the additional sandbox parameters are not a list",
+				{ advancedSettings: { additionalSandboxParameters: "allow-scripts" } },
+				"The advanced setting 'additionalSandboxParameters' must be an array of strings"
+			],
+			[
+				"an additional sandbox parameter is not a string",
+				{ advancedSettings: { additionalSandboxParameters: ["allow-scripts", 5] } },
+				"The advanced setting 'additionalSandboxParameters' must be an array of strings"
+			]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+				const oError = await this.oAddIFrame.createCommands(
+					this.oObjectPageLayoutOverlay,
+					{ ...mValidParameters, ...mOverride }
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.startsWith(sMessage), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+			});
+		});
+
+		QUnit.test("when createCommands is called with advanced settings", async function(assert) {
+			const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+			await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				advancedSettings: { allowScripts: false, additionalSandboxParameters: ["allow-presentation"], unknownSetting: true }
+			});
+			assert.deepEqual(
+				oGetCommandForSpy.getCall(0).args[2].advancedSettings,
+				{ allowScripts: false, additionalSandboxParameters: ["allow-presentation"] },
+				"then the validated settings are passed on and unknown settings are not"
+			);
+		});
+
+		QUnit.test("when createCommands is called with null for the optional parameters", async function(assert) {
+			const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+			const oCommand = await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				title: null,
+				frameWidth: null,
+				frameWidthUnit: null,
+				frameHeight: null,
+				frameHeightUnit: null,
+				advancedSettings: null,
+				allowFocusWithoutUserActivation: null
+			});
+			assert.ok(oCommand, "then the command is created like with omitted parameters");
+			const mCommandContent = oGetCommandForSpy.getCall(0).args[2];
+			assert.strictEqual(mCommandContent.width, "100%", "then the default width is used");
+			assert.strictEqual(mCommandContent.height, "100%", "then the default height is used");
+			assert.strictEqual(mCommandContent.advancedSettings, undefined, "then no advanced settings are passed on");
+			assert.notOk("allowFocusWithoutUserActivation" in mCommandContent, "then the focus setting is not passed on");
+		});
+
+		QUnit.test("when createCommands is called with parameters the plugin does not know", async function(assert) {
+			const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+			await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				unknownParameter: "value"
+			});
+			assert.notOk("unknownParameter" in oGetCommandForSpy.getCall(0).args[2], "then unknown parameters are not passed on");
+		});
+
+		QUnit.test("when createCommands is called to add a sibling to an element without a parent", async function(assert) {
+			const oError = await this.oAddIFrame.createCommands(
+				this.oLayoutOverlay,
+				{ ...mValidParameters, isSibling: true }
+			).catch((oCaught) => oCaught);
+			assert.ok(oError instanceof Error, "then the request is rejected");
+			assert.ok(oError.message.includes("has no parent"), `then the error is clear: ${oError.message}`);
+		});
+
+		QUnit.test("when the browser does not support the focus policy and allowFocusWithoutUserActivation is given", async function(assert) {
+			sandbox.stub(FocusPolicy, "isFocusPolicySupported").returns(false);
+			const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+			await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				allowFocusWithoutUserActivation: true
+			});
+			assert.notOk(
+				"allowFocusWithoutUserActivation" in oGetCommandForSpy.getCall(0).args[2],
+				"then the setting is not forwarded, as in the dialog"
+			);
+		});
+
+		QUnit.test("when the browser supports the focus policy and allowFocusWithoutUserActivation is given", async function(assert) {
+			sandbox.stub(FocusPolicy, "isFocusPolicySupported").returns(true);
+			const oGetCommandForSpy = sandbox.spy(this.oAddIFrame.getCommandFactory(), "getCommandFor");
+			await this.oAddIFrame.createCommands(this.oObjectPageLayoutOverlay, {
+				...mValidParameters,
+				allowFocusWithoutUserActivation: true
+			});
+			assert.strictEqual(
+				oGetCommandForSpy.getCall(0).args[2].allowFocusWithoutUserActivation,
+				true,
+				"then the setting is forwarded"
+			);
 		});
 	});
 
