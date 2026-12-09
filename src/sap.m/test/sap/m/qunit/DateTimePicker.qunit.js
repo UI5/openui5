@@ -703,6 +703,40 @@ sap.ui.define([
 		oButton.destroy();
 	});
 
+	QUnit.test("Newly selected date is not applied to the to the DateTimePicker if Cancel button is pressed", async function(assert) {
+		const oDTP = new DateTimePicker("DTP", {
+			value: "09/12/2026 15:00:00",
+			displayFormat: "dd/MM/yyyy h:mm:ss a",
+			valueFormat: "dd/MM/yyyy HH:mm:ss"
+		});
+
+		// arrange
+		oDTP.placeAt("qunit-fixture");
+		await nextUIUpdate();
+
+		// act
+		oDTP._createPopup();
+		oDTP._createPopupContent();
+		await nextUIUpdate();
+		oDTP._openPopup();
+		await nextUIUpdate();
+
+		// act
+		//select 10 of December 2026
+		qutils.triggerKeydown("DTP-cal--Month0-20261210", KeyCodes.ENTER);
+		await nextUIUpdate();
+
+		// press Cancel button
+		qutils.triggerKeydown("DTP-Cancel", KeyCodes.ENTER, false, false, false);
+		await nextUIUpdate();
+
+		// assert
+		assert.strictEqual(oDTP.getValue(), "09/12/2026 15:00:00", "value is still 9 of December");
+
+		// clean
+		oDTP.destroy();
+	});
+
 	QUnit.module("Accessibility");
 
 	QUnit.test("aria-expanded correctly set", async function(assert) {
@@ -1019,7 +1053,7 @@ sap.ui.define([
 		oDTP.destroy();
 	});
 
-	QUnit.test("The time picker's first clock is active aften each popover open", async function(assert) {
+	QUnit.test("The time picker's first clock is active after each popover open", async function(assert) {
 		var oDTP = new DateTimePicker({
 				value: "14/09/2021 15:00:00",
 				displayFormat: "dd/MM/yyyy h:mm:ss a",
