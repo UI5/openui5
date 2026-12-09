@@ -576,6 +576,8 @@ sap.ui.define([
 	/**
 	 * Some save operations don't require a complete new data request, so the storage response gets a live update.
 	 * This will also update the runtime persistence.
+	 * Reorder updates use <code>{type: "reorder", flexObjectIds: [...]}</code> to publish the saved replay order.
+	 * They preserve existing instances, unrelated objects, and runtime-only data.
 	 *
 	 * @param {string} sReference - Flex reference of the app
 	 * @param {object[]} aUpdates - All new FlexObjects in JSON format
@@ -585,11 +587,30 @@ sap.ui.define([
 			return;
 		}
 		const aFlexObjectUpdates = [];
-		StorageUtils.updateStorageResponse(_mInstances[sReference].storageResponse, aUpdates);
-		const sNewLoaderCacheKey = Loader.updateCachedResponse(sReference, aUpdates);
-		_mInstances[sReference].loaderCacheKey = sNewLoaderCacheKey;
+		// Reordering replaces category arrays, so a shallow copy keeps that order unpublished until the loader update succeeds.
+		const oUpdatedStorageResponse = {
+			..._mInstances[sReference].storageResponse,
+			changes: { ..._mInstances[sReference].storageResponse.changes }
+		};
+		const bStorageOrderChanged = StorageUtils.updateStorageResponse(oUpdatedStorageResponse, aUpdates);
+		if (bStorageOrderChanged || aUpdates.some((oUpdate) => oUpdate.type !== "reorder")) {
+			const sNewLoaderCacheKey = Loader.updateCachedResponse(sReference, aUpdates);
+			_mInstances[sReference].loaderCacheKey = sNewLoaderCacheKey;
+			_mInstances[sReference].storageResponse = oUpdatedStorageResponse;
+		}
+		let bRuntimeOrderChanged = false;
 		aUpdates.forEach((oUpdate) => {
-			if (oUpdate.type !== "ui2") {
+			if (oUpdate.type === "reorder") {
+				const oRuntimePersistence = _mInstances[sReference].runtimePersistence;
+				const aReorderedObjects = StorageUtils.reorderFlexObjects(
+					oRuntimePersistence.flexObjects, oUpdate.flexObjectIds, (oFlexObject) => oFlexObject.getId()
+				);
+				if (aReorderedObjects !== oRuntimePersistence.flexObjects) {
+					// Rebuild the list, not its objects: unrelated dirty changes and apply/revert state must survive.
+					_mInstances[sReference].runtimePersistence = { ...oRuntimePersistence, flexObjects: aReorderedObjects };
+					bRuntimeOrderChanged = true;
+				}
+			} else if (oUpdate.type !== "ui2") {
 				// In some scenarios the runtime persistence is already updated
 				const iExistingFlexObjectIndex = _mInstances[sReference].runtimePersistence.flexObjects.findIndex(
 					(oFlexObject) => oFlexObject.getId() === oUpdate.flexObject.fileName
@@ -617,7 +638,10 @@ sap.ui.define([
 				}
 			}
 		});
-		if (aFlexObjectUpdates.length) {
+		if (bRuntimeOrderChanged) {
+			// Order affects both variant replay and dependency calculation, so invalidate all dependent selectors.
+			oFlexObjectsDataSelector.checkUpdate({ reference: sReference });
+		} else if (aFlexObjectUpdates.length) {
 			oFlexObjectsDataSelector.checkUpdate({ reference: sReference }, aFlexObjectUpdates);
 		}
 	};

@@ -104,6 +104,33 @@ sap.ui.define([
 			cleanup();
 		}
 	}, function() {
+		QUnit.test("refreshes variant replay and dependency order when saved runtime changes are reordered", function(assert) {
+			const aChanges = ["firstChange", "secondChange"].map((sId) => FlexObjectFactory.createUIChange({
+				id: sId,
+				layer: Layer.CUSTOMER,
+				variantReference: sStandardVariantReference,
+				selector: { id: "control" }
+			}));
+			FlexState.addDirtyFlexObjects(sReference, aChanges, sComponentId);
+			const mParameters = {
+				reference: sReference,
+				vmReference: sVariantManagementReference,
+				vReference: sStandardVariantReference
+			};
+			assert.deepEqual(VariantManagementState.getControlChangesForVariant(mParameters), aChanges,
+				"the original variant order is cached");
+			assert.deepEqual(VariantManagementState.getDependencyMap(sReference).aChanges, aChanges,
+				"the original dependency order is cached");
+
+			const aSavedChanges = [...aChanges].reverse();
+			FlexState.update(sReference, [{ type: "reorder", flexObjectIds: aSavedChanges.map((oChange) => oChange.getId()) }]);
+
+			assert.deepEqual(VariantManagementState.getControlChangesForVariant(mParameters), aSavedChanges,
+				"the variant uses the saved replay order");
+			assert.deepEqual(VariantManagementState.getDependencyMap(sReference).aChanges, aSavedChanges,
+				"dependencies are rebuilt in the saved replay order");
+		});
+
 		QUnit.test("when there are existing flex objects (including a CompVariant)", function(assert) {
 			const oUIChange = FlexObjectFactory.createUIChange({
 				id: "someUIChange",
