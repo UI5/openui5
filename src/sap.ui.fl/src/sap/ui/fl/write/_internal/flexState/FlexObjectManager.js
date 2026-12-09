@@ -136,6 +136,13 @@ sap.ui.define([
 		});
 		if (aUpdates.length) {
 			FlexState.getFlexObjectsDataSelector().checkUpdate({ reference: sReference });
+		}
+		// Publish the saved replay order together with the content updates, after storage has succeeded.
+		// A single saved object has no relative replay order to update.
+		if (!bSkipUpdateCache && aCondensedChanges.length > 1) {
+			aUpdates.push({ type: "reorder", flexObjectIds: aCondensedChanges.map((oChange) => oChange.getId()) });
+		}
+		if (aUpdates.length) {
 			FlexState.update(sReference, aUpdates);
 		}
 	}
