@@ -6,6 +6,7 @@ sap.ui.define([
 	"sap/base/util/restricted/_isEqual",
 	"sap/base/util/each",
 	"sap/base/util/isPlainObject",
+	"sap/base/util/merge",
 	"sap/base/util/ObjectPath",
 	"sap/base/Log",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
@@ -26,6 +27,7 @@ sap.ui.define([
 	_isEqual,
 	each,
 	isPlainObject,
+	merge,
 	ObjectPath,
 	Log,
 	JsControlTreeModifier,
@@ -619,6 +621,10 @@ sap.ui.define([
 		Measurement.end("Condenser_defineMaps");
 
 		const bUnclassifiedChanges = mReducedChanges[UNCLASSIFIED];
+		// Sorting can fail after earlier containers were adjusted. Retain the original replay and revert data for fallback.
+		const mOriginalIndexRelatedData = new Map(bUnclassifiedChanges ? [] : aAllIndexRelatedChanges.map((oChange) => [
+			oChange, merge({}, { content: oChange.getContent(), revertData: oChange.getRevertData(), state: oChange.getState() })
+		]));
 		// for Update, LastOneWins and Move changes only the last change is kept, but the revert data of that change does not revert
 		// to the initial state of the control. Thus we need to update the revert data with the oldest change per unique key
 		updateRevertData(mReducedChanges, bUnclassifiedChanges);
@@ -683,6 +689,10 @@ sap.ui.define([
 				});
 			} else {
 				aAllIndexRelatedChanges.forEach((oChange) => {
+					const oOriginalData = mOriginalIndexRelatedData.get(oChange);
+					oChange.setContent(oOriginalData.content, true);
+					oChange.setRevertData(oOriginalData.revertData);
+					oChange.setState(oOriginalData.state);
 					oChange.condenserState = "select";
 				});
 				addAllIndexRelatedChanges(aReducedChanges, aAllIndexRelatedChanges);
