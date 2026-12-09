@@ -3,6 +3,10 @@
 	xmlns:f="sap.f"
 	xmlns:core="sap.ui.core"
 	xmlns:l="sap.ui.layout">
+	<!--
+		Shared business-card content (avatar + name/position + contact details), bound to the "personData" model.
+		Reused by both the Individual popover and the detail page of the Group popover so a member looks the same everywhere.
+	-->
 	<f:Card>
 		<f:content>
 			<l:VerticalLayout class="sapUiContentPadding">

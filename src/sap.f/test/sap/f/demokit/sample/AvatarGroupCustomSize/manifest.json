@@ -1,0 +1,45 @@
+{
+	"sap.app": {
+		"id": "sap.f.sample.AvatarGroupCustomSize",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "Avatar Group Custom Size",
+		"description": "Sets avatarDisplaySize=Custom and pairs avatarCustomDisplaySize with avatarCustomFontSize (since 1.103) at three box/font sizes in rem and px, in Individual mode; items use initials, an src image and a fallbackIcon. Controller-less static view.",
+		"tags": {
+			"keywords": [
+				"sap.f.AvatarGroup",
+				"avatar-group",
+				"avatar-custom-display-size",
+				"avatar-custom-font-size",
+				"custom-size",
+				"individual-mode"
+			]
+		},
+		"complexity": "basic"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.f.sample.AvatarGroupCustomSize.AvatarGroupCustomSize",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.f": {},
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.ui.layout": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"AvatarGroupCustomSize.view.xml",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

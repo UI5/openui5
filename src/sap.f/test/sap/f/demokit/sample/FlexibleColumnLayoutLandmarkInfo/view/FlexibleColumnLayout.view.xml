@@ -1,4 +1,21 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.sample.FlexibleColumnLayoutLandmarkInfo.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Demonstrates the landmarkInfo aggregation (FlexibleColumnLayoutAccessibleLandmarkInfo, since 1.95), which
+		assigns accessible ARIA landmark region labels to the FCL columns. Screen readers announce these labels when
+		the user moves between columns. This sample overrides the COLUMN labels: firstColumnLabel for the begin
+		column and lastColumnLabel for the end column (the companion sample LandmarkInfoArrow labels the separator
+		arrows instead). If landmarkInfo is not set, no landmarks are written. Navigation itself is routerless
+		(EventBus + setLayout), same as FlexibleColumnLayoutSimple.
+
+		Minimal usage:
+		<FlexibleColumnLayout>
+			<landmarkInfo>
+				<FlexibleColumnLayoutAccessibleLandmarkInfo firstColumnLabel="Products" lastColumnLabel="Details"/>
+			</landmarkInfo>
+			<beginColumnPages><mvc:XMLView viewName="my.List"/></beginColumnPages>
+		</FlexibleColumnLayout>
+		This sample adds on top: EventBus-driven lazy loading and setLayout transitions across all three columns.
+	-->
 	<FlexibleColumnLayout id="fcl">
 		<landmarkInfo>
 			<FlexibleColumnLayoutAccessibleLandmarkInfo

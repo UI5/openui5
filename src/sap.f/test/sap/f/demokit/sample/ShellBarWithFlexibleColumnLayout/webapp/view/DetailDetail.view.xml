@@ -3,6 +3,7 @@
 		xmlns="sap.f"
 		xmlns:m="sap.m">
 
+	<!-- End column: supplier detail. The About button uses getNextUIState(3) -> navTo("page2"); fullscreen/close buttons navTo with layouts from /actionButtonsInfo/endColumn. -->
 	<DynamicPage toggleHeaderOnTitleClick="false">
 		<title>
 			<DynamicPageTitle>
@@ -21,7 +22,7 @@
 			</DynamicPageTitle>
 		</title>
 		<content>
-			<m:Link text="Navigate to next page…" press=".handleAboutPress" />
+			<m:Link text="Navigate to next page..." press=".handleAboutPress" />
 		</content>
 	</DynamicPage>
 </mvc:View>

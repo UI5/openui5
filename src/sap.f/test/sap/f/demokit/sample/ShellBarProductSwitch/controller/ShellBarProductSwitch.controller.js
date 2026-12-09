@@ -8,6 +8,15 @@ sap.ui.define([
 ], function (Device, Controller, JSONModel, Button, MessageToast, Fragment) {
 	"use strict";
 
+	/*
+	 * Controller for the ShellBar + ProductSwitch sample. Points the markup cannot show:
+	 * - The ProductSwitch popover fragment is loaded lazily in onInit and added as a dependent; on phones a Close
+	 *   button is added since the ResponsivePopover becomes a full-screen dialog there.
+	 * - fnOpen opens the popover by the productSwitcherPressed event's "button" parameter (the switcher button).
+	 * - fnChange reacts to the ProductSwitch change event: getParameter("itemPressed") is the pressed
+	 *   ProductSwitchItem, from which getTargetSrc()/getTarget() are read. This sample only reports them in a
+	 *   MessageToast - it does NOT navigate (see ProductSwitchNavigation for app-owned redirection).
+	 */
 	return Controller.extend("sap.f.sample.ShellBarProductSwitch.controller.ShellBarProductSwitch", {
 		onInit: function () {
 			var oModel = new JSONModel(sap.ui.require.toUrl("sap/f/sample/ShellBarProductSwitch/model/data.json")),

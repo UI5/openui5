@@ -6,6 +6,13 @@ sap.ui.define([
 ], function (Controller, MessageToast, mobileLibrary, fLibrary) {
 	"use strict";
 
+	/*
+	 * Controller for the responsive-Avatar DynamicPage. Points the view cannot show:
+	 * - onInit attaches the breakpointChange event (since 1.147); the handler reads currentRange/currentWidth and
+	 *   maps the range to an Avatar displaySize (Phone -> M, Tablet -> L, Desktop and DesktopExtraLarge -> XL).
+	 * - The range names are compared against sap.f.DynamicPageMediaRange constants (not string literals) so the
+	 *   mapping stays correct if the enum changes.
+	 */
 	var AvatarSize = mobileLibrary.AvatarSize;
 	var DynamicPageMediaRange = fLibrary.DynamicPageMediaRange;
 

@@ -4,7 +4,13 @@
 	xmlns="sap.m"
 	xmlns:layout= "sap.ui.layout"
 	height="100%">
-		<layout:VerticalLayout class="sapUiContentPadding">
+		<!--
+		Demonstrates app-owned navigation from a ProductSwitch. A plain Button (not a ShellBar) opens the popover
+		that hosts the ProductSwitch (see ProductSwitchPopover.fragment.xml). The point of this sample is the change
+		handler: ProductSwitch does not follow targetSrc itself, so the controller reads itemPressed.getTargetSrc()
+		and performs the redirect via sap.m.URLHelper. The on-screen notes below say the same to the end user.
+	-->
+	<layout:VerticalLayout class="sapUiContentPadding">
 			<Button
 				id="pSwitchBtn"
 				icon="sap-icon://menu"

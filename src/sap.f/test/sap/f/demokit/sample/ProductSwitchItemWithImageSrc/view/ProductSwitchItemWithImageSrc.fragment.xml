@@ -1,4 +1,18 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	<!--
+		Shows the ProductSwitchItem imageSrc property (since 1.140). imageSrc displays a real image (raster JPG/PNG or
+		vector SVG) instead of an icon, and TAKES PRECEDENCE over src - here each item sets both, so the image is used
+		and the src icon is only the fallback. Items are declared statically (not bound) to make the three image types
+		explicit. change still exposes itemPressed, handled by the controller via URLHelper.redirect.
+
+		Minimal usage:
+		<f:ProductSwitch>
+			<f:items>
+				<f:ProductSwitchItem imageSrc="images/logo.png" title="Product"/>
+			</f:items>
+		</f:ProductSwitch>
+		This fragment adds on top: JPG, SVG and PNG items with a src icon fallback and targetSrc/target.
+	-->
 	<ResponsivePopover placement="Bottom" showHeader="false">
 		<f:ProductSwitch change=".fnChange">
 			<f:items>

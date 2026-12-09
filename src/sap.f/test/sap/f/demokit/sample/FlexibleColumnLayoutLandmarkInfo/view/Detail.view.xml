@@ -1,4 +1,5 @@
 <mvc:View xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.sample.FlexibleColumnLayoutLandmarkInfo.controller.Detail" height="100%">
+	<!-- Mid (middle) column. Buttons publish "setListPage" (collapse to one column) or "setDetailDetailPage" (open the end column). -->
 	<Page id="detailPage" title="Middle Column">
 		<VBox>
 			<Button class="sapUiTinyMargin" text="Navigate To First Column" press=".handleNavigateToFirstColumn"/>

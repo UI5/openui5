@@ -5,6 +5,20 @@
 	xmlns:layout="sap.ui.layout"
 	xmlns:mvc="sap.ui.core.mvc"
 	height="100%">
+	<!--
+		Uses the DynamicPage breakpointChange event (since 1.147) to make content react to the page's own width
+		rather than the window size. The event fires only when the page crosses a media-range boundary and hands the
+		handler currentRange (a sap.f.DynamicPageMediaRange: Phone/Tablet/Desktop/DesktopExtraLarge) and currentWidth
+		(px); the controller maps the range to an Avatar displaySize. Prefer this over a global media query when a
+		DynamicPage sits inside a FlexibleColumnLayout, where page width and window width differ.
+
+		Minimal usage (wire the event in the controller via attachBreakpointChange):
+		<f:DynamicPage id="dynamicPageId">
+			<f:title><f:DynamicPageTitle><f:heading><Title text="Title"/></f:heading></f:DynamicPageTitle></f:title>
+			<f:content><Text text="Content"/></f:content>
+		</f:DynamicPage>
+		This sample adds on top: a breakpointChange handler that resizes the header and snapped Avatars.
+	-->
 	<f:DynamicPage id="dynamicPageId"
 		showFooter="true">
 		<f:title>
@@ -84,10 +98,10 @@
 					<Text text="The DynamicPage fires the breakpointChange event whenever its width changes and crosses a breakpoint."/>
 					<Text text="The application can handle this event to adjust UI elements like Avatar sizes accordingly."/>
 					<Text class="sapUiSmallMarginTop" text="Breakpoints:"/>
-					<Text text="- Phone: less than 600px ? Avatar size M (4rem)"/>
-					<Text text="- Tablet: 600px - 1024px ? Avatar size L (5rem)"/>
-					<Text text="- Desktop: 1024px - 1439px ? Avatar size XL (7rem)"/>
-					<Text text="- DesktopExtraLarge: 1440px and above ? Avatar size XL (7rem)"/>
+					<Text text="- Phone: less than 600px -> Avatar size M (4rem)"/>
+					<Text text="- Tablet: 600px - 1024px -> Avatar size L (5rem)"/>
+					<Text text="- Desktop: 1024px - 1439px -> Avatar size XL (7rem)"/>
+					<Text text="- DesktopExtraLarge: 1440px and above -> Avatar size XL (7rem)"/>
 				</layout:VerticalLayout>
 
 				<!-- Implementation Section -->

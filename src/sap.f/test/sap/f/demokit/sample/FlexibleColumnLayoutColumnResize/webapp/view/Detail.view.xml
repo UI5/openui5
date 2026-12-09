@@ -5,6 +5,7 @@ xmlns="sap.m"
 xmlns:f="sap.f"
 xmlns:layout="sap.ui.layout"
 height="100%">
+<!-- Mid (detail) column. The close button (navigationActions) calls handleClose, which navTo("list") with the layout from /actionButtonsInfo/midColumn, collapsing back to one column. -->
 <f:DynamicPage id="dynamicPageId" toggleHeaderOnTitleClick="false">
 	<f:title>
 		<f:DynamicPageTitle>
@@ -25,7 +26,7 @@ height="100%">
 			<layout:HorizontalLayout allowWrapping="true">
 				<layout:VerticalLayout class="sapUiMediumMarginEnd">
 					<ObjectAttribute title="Location" text="Warehouse A"/>
-					<ObjectAttribute title="Halway" text="23L"/>
+					<ObjectAttribute title="Hallway" text="23L"/>
 					<ObjectAttribute title="Rack" text="34"/>
 				</layout:VerticalLayout>
 

@@ -5,6 +5,26 @@
 		xmlns:f="sap.f"
 		xmlns:layout="sap.ui.layout"
 		height="100%">
+		<!--
+			Freestyle showcase of the DynamicPageTitle slots and a pinnable header. Use DynamicPage for an object
+			page whose header collapses (snaps) as the user scrolls. Non-obvious points this illustrates:
+			- Title slots are state-dependent: expandedContent shows while the header is expanded, snappedContent while
+			  it is collapsed, and snappedTitleOnMobile replaces the heading text on phones when snapped.
+			- actions are the object's own buttons; navigationActions are page-level icons rendered at the top-right.
+			- headerExpanded and toggleHeaderOnTitleClick both default to true (bound here to the view model so the
+			  snap state can be driven programmatically).
+			- OverflowToolbarLayoutData priority="AlwaysOverflow" forces that action into the overflow menu; the
+			  controller also toggles DynamicPageTitle.areaShrinkRatio to redistribute the title area widths.
+
+			Minimal usage:
+			<f:DynamicPage>
+				<f:title><f:DynamicPageTitle><f:heading><Title text="Title"/></f:heading></f:DynamicPageTitle></f:title>
+				<f:header><f:DynamicPageHeader><Text text="Header content"/></f:DynamicPageHeader></f:header>
+				<f:content><Text text="Page content"/></f:content>
+			</f:DynamicPage>
+			This sample adds on top: every title slot, a pinnable header, a sticky sap.m.Table, a toggleable footer,
+			and an areaShrinkRatio switch.
+		-->
 		<f:DynamicPage id="dynamicPageId" headerExpanded="{/headerExpanded}" toggleHeaderOnTitleClick="{/titleClickable}">
 			<!-- DynamicPage Title -->
 			<f:title>
@@ -87,7 +107,7 @@
 					<layout:HorizontalLayout allowWrapping="true">
 						<layout:VerticalLayout class="sapUiMediumMarginEnd">
 							<ObjectAttribute title="Location" text="Warehouse A"/>
-							<ObjectAttribute title="Halway" text="23L"/>
+							<ObjectAttribute title="Hallway" text="23L"/>
 							<ObjectAttribute title="Rack" text="34"/>
 						</layout:VerticalLayout>
 

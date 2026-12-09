@@ -4,7 +4,12 @@
 	xmlns="sap.m"
 	xmlns:layout= "sap.ui.layout"
 	height="100%">
-		<layout:VerticalLayout class="sapUiContentPadding">
+		<!--
+		Trigger view for the imageSrc sample: a Button opens the popover whose ProductSwitch uses the imageSrc
+		property (see ProductSwitchItemWithImageSrc.fragment.xml). The ProductSwitch grid and the imageSrc usage live
+		in the fragment; this view only hosts the opener button and the app-developer notes.
+	-->
+	<layout:VerticalLayout class="sapUiContentPadding">
 			<Button
 				id="pSwitchBtn"
 				icon="sap-icon://menu"

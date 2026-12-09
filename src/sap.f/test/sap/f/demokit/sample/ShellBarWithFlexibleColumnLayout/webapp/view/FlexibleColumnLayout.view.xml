@@ -4,6 +4,20 @@
 	displayBlock="true"
 	controllerName="sap.f.ShellBarWithFlexibleColumnLayout.controller.FlexibleColumnLayout"
 	height="100%">
+	<!--
+		Shows a global sap.m.ShellBar hosted above a router-driven FlexibleColumnLayout: the FCL is placed in the
+		content of an m.Page whose customHeader is the ShellBar, so the shell stays fixed while the columns change.
+		The ShellBar back button (showNavButton) is shown only while the layout is EndColumnFullScreen - bound with
+		an expression binding on {/layout} - and navigates back in history. The FCL itself is the standard
+		router-bound pattern (layout="{/layout}", stateChange re-syncs the URL on arrow navigation, SemanticHelper
+		drives column button states).
+
+		Minimal usage (shell above FCL):
+		<m:Page><m:customHeader><ShellBar title="App"/></m:customHeader>
+			<FlexibleColumnLayout layout="{/layout}" stateChange=".onStateChanged"/>
+		</m:Page>
+		This sample adds on top: ShellBar menu/profile/search/notifications and a layout-bound back button.
+	-->
 	<m:Page>
 		<m:customHeader>
 			<ShellBar

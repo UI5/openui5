@@ -1,4 +1,17 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.sample.FlexibleColumnLayoutSimple.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Minimal FlexibleColumnLayout (FCL) driven WITHOUT a router. Only the begin column is declared here; the mid
+		and end column pages are created lazily and the layout is advanced from the controller via setLayout in
+		response to EventBus signals published by the list pages. Use this plain approach for a small master-detail
+		flow; for deep-linkable, bookmarkable navigation prefer the routing-based samples instead.
+		The layout property (sap.f.LayoutType, default OneColumn) is what shows 1/2/3 columns.
+
+		Minimal usage:
+		<FlexibleColumnLayout>
+			<beginColumnPages><mvc:XMLView viewName="my.List"/></beginColumnPages>
+		</FlexibleColumnLayout>
+		This sample adds on top: EventBus-driven lazy loading of the mid/end pages and setLayout transitions.
+	-->
 	<FlexibleColumnLayout id="fcl">
 		<beginColumnPages>
 			<mvc:XMLView id="beginView" async="true" viewName="sap.f.sample.FlexibleColumnLayoutSimple.view.List"/>

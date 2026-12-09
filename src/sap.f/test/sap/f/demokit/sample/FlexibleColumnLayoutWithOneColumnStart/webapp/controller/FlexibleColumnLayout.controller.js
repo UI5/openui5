@@ -4,6 +4,13 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	/*
+	 * Root FCL controller (router-driven). The layout lives in the URL: onRouteMatched records the current
+	 * route/args and refreshes the SemanticHelper-derived UI state; onStateChanged re-navigates (replace) with the
+	 * new layout when a separator arrow was used (isNavigationArrow) so the URL stays in sync; onColumnsDistributionChange
+	 * persists user-resized column widths per media/layout; _updateUIElements copies getCurrentUIState() into the
+	 * default model, which drives the close/fullscreen button visibility in the column pages.
+	 */
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithOneColumnStart.controller.FlexibleColumnLayout", {
 		onInit: function () {
 

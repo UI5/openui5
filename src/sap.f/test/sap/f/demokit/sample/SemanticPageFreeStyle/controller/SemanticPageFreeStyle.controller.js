@@ -12,6 +12,15 @@ sap.ui.define([
 ], function(Messaging, Controller, ControlMessageProcessor, Message, MessageType, JSONModel, Device, MessagePopover, MessageItem, MessageToast) {
 	"use strict";
 
+	/*
+	 * Controller for the freestyle SemanticPage showcase. Points the view cannot show:
+	 * - /notMobile (set from Device.system.phone) binds the visibility of the FullScreenAction/ExitFullScreenAction,
+	 *   since full-screen toggling is not offered on phones.
+	 * - onMessagesButtonPress lazily builds a MessagePopover over the core Messaging messages and toggles it by the
+	 *   MessagesIndicator; a sample error Message is registered in onInit.
+	 * - showFooter toggles SemanticPage.showFooter (wired to the "ToggleFooter" custom title text action).
+	 * The semantic actions themselves carry no press handlers here - the sample only demonstrates their automatic placement.
+	 */
 	return Controller.extend("sap.f.sample.SemanticPageFreeStyle.controller.SemanticPageFreeStyle", {
 		onInit: function () {
 			this.oModel = new JSONModel();

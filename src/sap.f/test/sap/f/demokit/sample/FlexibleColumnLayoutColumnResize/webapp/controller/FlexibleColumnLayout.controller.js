@@ -3,6 +3,11 @@ sap.ui.define([
 ], function (Controller) {
 	"use strict";
 
+	/*
+	 * Root FCL controller (router-driven), minimal: onRouteMatched records the current product and refreshes the
+	 * SemanticHelper-derived UI state (close/fullscreen button visibility). The columnResize handling that defines
+	 * this sample is wired in the List controller, not here.
+	 */
 	return Controller.extend("sap.f.FlexibleColumnLayoutColumnResize.controller.FlexibleColumnLayout", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

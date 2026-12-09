@@ -3,6 +3,7 @@ sap.ui.define([
 ], function (Controller) {
 	"use strict";
 
+	// Begin-column controller: handleNavigateToMidColumnPress publishes the "setDetailPage" EventBus message.
 	return Controller.extend("sap.f.sample.FlexibleColumnLayoutLandmarkInfo.controller.List", {
 		onInit: function () {
 			this.bus = this.getOwnerComponent().getEventBus();

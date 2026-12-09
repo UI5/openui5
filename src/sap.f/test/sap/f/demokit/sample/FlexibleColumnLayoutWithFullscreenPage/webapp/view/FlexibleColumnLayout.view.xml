@@ -1,4 +1,15 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Router-driven FCL for an app whose first (level-0) page is meant to be shown full screen. The FCL markup is
+		the standard router-bound pattern (layout="{/layout}", stateChange re-syncs the URL on arrow navigation).
+		The controller resolves the default level-0 layout from the SemanticHelper (getNextUIState(0)) rather than
+		hardcoding OneColumn. backgroundDesign is Solid here. This app has three drill levels (List -> Detail ->
+		DetailDetail -> DetailDetailDetail).
+
+		Minimal usage:
+		<FlexibleColumnLayout layout="{/layout}" stateChange=".onStateChanged"/>
+		This sample adds on top: a SemanticHelper-resolved initial layout and a three-level routed drilldown.
+	-->
 	<FlexibleColumnLayout id="fcl"
 		  stateChange=".onStateChanged"
 		  layout="{/layout}"

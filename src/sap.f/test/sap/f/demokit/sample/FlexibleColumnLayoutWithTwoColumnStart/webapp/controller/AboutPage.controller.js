@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	// Standalone full-screen page controller: handleClose/onBack step back in browser history (window.history.go(-1)).
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithTwoColumnStart.controller.AboutPage", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

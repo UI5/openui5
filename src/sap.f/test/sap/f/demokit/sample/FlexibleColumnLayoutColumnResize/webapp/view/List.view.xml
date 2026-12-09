@@ -3,6 +3,7 @@
 		  xmlns:mvc="sap.ui.core.mvc"
 		  xmlns:m="sap.m"
 		  xmlns:form="sap.ui.layout.form">
+	<!-- Begin column: an ObjectPageLayout with sections. toDetail opens the detail via getNextUIState(1) + navTo("detail"). The controller listens to the FCL columnResize event and, on returning to OneColumn, re-selects the previously viewed section (setSelectedSection); the section index is kept in the URL. -->
 	<ObjectPageLayout id="ObjectPageLayout" upperCaseAnchorBar="false" sections="{ path: 'products>/sections'}">
 		<headerTitle>
 			<ObjectPageDynamicHeaderTitle>

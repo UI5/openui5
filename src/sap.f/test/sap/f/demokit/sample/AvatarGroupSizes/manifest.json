@@ -1,0 +1,45 @@
+{
+	"sap.app": {
+		"id": "sap.f.sample.AvatarGroupSizes",
+		"applicationVersion": {
+			"version": "1.0.0"
+		},
+		"title": "Avatar Group Sizes",
+		"description": "Renders the same AvatarGroupItem set in Individual mode at each preset avatarDisplaySize (XS, S, M, L, XL) so the sizes can be compared side by side; items use initials, an src image and a fallbackIcon. Controller-less static view.",
+		"tags": {
+			"keywords": [
+				"sap.f.AvatarGroup",
+				"avatar-group",
+				"avatar-display-size",
+				"sizes",
+				"individual-mode",
+				"fallback-icon"
+			]
+		},
+		"complexity": "basic"
+	},
+	"sap.ui5": {
+		"rootView": {
+			"viewName": "sap.f.sample.AvatarGroupSizes.AvatarGroupSizes",
+			"type": "XML",
+			"async": true
+		},
+		"dependencies": {
+			"libs": {
+				"sap.f": {},
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.ui.layout": {}
+			}
+		},
+		"config": {
+			"sample": {
+				"stretch": true,
+				"files": [
+					"AvatarGroupSizes.view.xml",
+					"manifest.json"
+				]
+			}
+		}
+	}
+}

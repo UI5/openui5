@@ -5,6 +5,21 @@
 		xmlns:f="sap.f"
 		xmlns:layout="sap.ui.layout"
 		height="100%">
+		<!--
+			DynamicPage whose IconTabBar filter strip stays stuck below the (collapsed) title while the tab content
+			scrolls. This is the stickySubheaderProvider feature (since 1.65): set the association to the id of a
+			control that implements sap.f.IDynamicPageStickyContent - IconTabBar does. Only one provider is allowed,
+			and the provided control must live in the page content aggregation.
+
+			Minimal usage:
+			<f:DynamicPage stickySubheaderProvider="itb">
+				<f:title><f:DynamicPageTitle><f:heading><Title text="Title"/></f:heading></f:DynamicPageTitle></f:title>
+				<f:content>
+					<IconTabBar id="itb"><items><IconTabFilter text="Tab"/></items></IconTabBar>
+				</f:content>
+			</f:DynamicPage>
+			This sample adds on top: a pinnable header, a title GenericTag popover, and a sticky sap.m.Table inside the first tab.
+		-->
 		<f:DynamicPage id="dynamicPageId"
 			stickySubheaderProvider="iconTabBar"
 			class="sapUiNoContentPadding"
@@ -66,7 +81,7 @@
 					<layout:HorizontalLayout allowWrapping="true">
 						<layout:VerticalLayout class="sapUiMediumMarginEnd">
 							<ObjectAttribute title="Location" text="Warehouse A"/>
-							<ObjectAttribute title="Halway" text="23L"/>
+							<ObjectAttribute title="Hallway" text="23L"/>
 							<ObjectAttribute title="Rack" text="34"/>
 						</layout:VerticalLayout>
 

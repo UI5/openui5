@@ -3,6 +3,11 @@
 	xmlns:f="sap.f"
 	xmlns:core="sap.ui.core"
 	xmlns:l="sap.ui.layout">
+	<!--
+		Group popover opened when a Group-mode AvatarGroup (or the Individual-mode overflow button) is pressed.
+		A NavContainer holds two pages: "main" lists all members in a responsive Grid of avatars, and "detail"
+		shows one member's business card (the shared Card fragment). Pressing an avatar navigates main -> detail.
+	-->
 	<Popover
 		id="groupPopover"
 		showHeader="false"

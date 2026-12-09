@@ -4,6 +4,7 @@ sap.ui.define([
 ], function (JSONModel, Controller) {
 	"use strict";
 
+	// End-column controller: handleFullScreen/handleExitFullScreen/handleClose go through navigateToView with layouts from /actionButtonsInfo/endColumn.
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.DetailDetailDetail", {
 		onInit: function () {
 			var oExitButton = this.getView().byId("exitFullScreenBtn"),

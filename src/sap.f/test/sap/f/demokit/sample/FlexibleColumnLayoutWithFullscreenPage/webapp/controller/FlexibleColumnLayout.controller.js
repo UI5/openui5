@@ -3,6 +3,12 @@ sap.ui.define([
 ], function (Controller) {
 	"use strict";
 
+	/*
+	 * Root FCL controller (router-driven). _updateLayout resolves the default layout from the SemanticHelper's
+	 * getNextUIState(0) when the URL carries no layout; onRouteMatched records category/product/supplier and the
+	 * route name (stored on the component); onStateChanged re-navigates (replace) on arrow navigation;
+	 * _updateUIElements pushes getCurrentUIState() into the model to drive the column button states.
+	 */
 	return Controller.extend("sap.f.FlexibleColumnLayoutWithFullscreenPage.controller.FlexibleColumnLayout", {
 		onInit: function () {
 			this.oRouter = this.getOwnerComponent().getRouter();

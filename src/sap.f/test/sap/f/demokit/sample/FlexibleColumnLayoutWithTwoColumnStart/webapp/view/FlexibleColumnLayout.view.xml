@@ -1,3 +1,13 @@
 <mvc:View xmlns="sap.f" xmlns:mvc="sap.ui.core.mvc" displayBlock="true" controllerName="sap.f.FlexibleColumnLayoutWithTwoColumnStart.controller.FlexibleColumnLayout" height="100%">
+	<!--
+		Router-driven FCL that launches ALREADY IN TWO COLUMNS. The FCL markup is the standard router-bound pattern
+		(layout="{/layout}", stateChange re-syncs the URL when a separator arrow is used). The "start in two columns"
+		behavior is NOT a property - the controller simply navTo's a detail route with layout TwoColumnsMidExpanded
+		on init (see the controller). Compare FlexibleColumnLayoutWithOneColumnStart, which starts in one column.
+
+		Minimal usage:
+		<FlexibleColumnLayout layout="{/layout}" stateChange=".onStateChanged"/>
+		This sample adds on top: an initial navTo that opens the mid column at startup.
+	-->
 	<FlexibleColumnLayout id="fcl" stateChange=".onStateChanged" layout="{/layout}" backgroundDesign="Translucent"/>
 </mvc:View>

@@ -6,6 +6,22 @@
 	xmlns:semantic="sap.f.semantic"
 	controllerName="sap.f.sample.SemanticPage.controller.SemanticPage">
 
+	<!--
+		sap.f.semantic.SemanticPage places its actions by SEMANTIC ROLE, not by layout order: whichever action
+		aggregations you fill (titleMainAction, the ShareMenu actions, footer actions, draftIndicator,
+		messagesIndicator, ...) are positioned and ordered automatically per the Fiori semantic rule set, regardless
+		of the order they appear in the XML. This sample focuses on an edit/draft workflow: a DraftIndicator in the
+		draftIndicator slot, a MessagesIndicator that opens a MessagePopover, and a footer shown only while editing
+		(showFooter is bound and toggled by the Edit/Save/Cancel handlers).
+
+		Minimal usage:
+		<semantic:SemanticPage>
+			<semantic:titleHeading><Title text="Title"/></semantic:titleHeading>
+			<semantic:content><Text text="Content"/></semantic:content>
+		</semantic:SemanticPage>
+		This sample adds on top: title snapped/expanded content, header content, a table, ShareMenu actions, a
+		DraftIndicator, a MessagesIndicator and footer main/custom actions.
+	-->
 	<semantic:SemanticPage
 		id="mySemanticPage"
 		headerPinnable="true"
@@ -19,12 +35,12 @@
 			<Title text="{/title}" />
 		</semantic:titleHeading>
 
-		<!-- TitleExpanded content-->
+		<!-- Title Snapped content (shown only while the header is collapsed/snapped) -->
 		<semantic:titleSnappedContent>
 			<Text text="{/titleSnappedContent/text}"/>
 		</semantic:titleSnappedContent>
 
-		<!-- TitleSnapped content-->
+		<!-- Title Expanded content (shown only while the header is expanded) -->
 		<semantic:titleExpandedContent>
 			<Text text="{/titleExpandedContent/text}"/>
 		</semantic:titleExpandedContent>

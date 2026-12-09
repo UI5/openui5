@@ -3,6 +3,7 @@
 		xmlns="sap.f"
 		xmlns:m="sap.m">
 
+	<!-- End column (supplier detail). Fullscreen/close buttons navTo via navigateToView with layouts from /actionButtonsInfo/endColumn. -->
 	<DynamicPage toggleHeaderOnTitleClick="false">
 		<title>
 			<DynamicPageTitle>

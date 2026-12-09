@@ -33,7 +33,7 @@
 			"name": "Avatar Group",
 			"category": "Display",
 			"since": "1.73",
-			"samples": ["sap.f.sample.AvatarGroup"]
+			"samples": ["sap.f.sample.AvatarGroup", "sap.f.sample.AvatarGroupSizes", "sap.f.sample.AvatarGroupCustomSize"]
 		},
 		{
 		  "id": "sap.f.DynamicPage",
@@ -261,6 +261,16 @@
 			"id": "sap.f.sample.AvatarGroup",
 			"name": "Avatar Group",
 			"description": "This sample demonstrates the different group types and item sizes of the AvatarGroup control."
+		},
+		{
+			"id": "sap.f.sample.AvatarGroupSizes",
+			"name": "Avatar Group Sizes",
+			"description": "This sample shows the preset avatar display sizes (XS to XL) of the AvatarGroup control."
+		},
+		{
+			"id": "sap.f.sample.AvatarGroupCustomSize",
+			"name": "Avatar Group Custom Size",
+			"description": "This sample shows how to set a custom avatar display and font size in the AvatarGroup control."
 		},
 		{
 		  "id": "sap.f.sample.SemanticPage",

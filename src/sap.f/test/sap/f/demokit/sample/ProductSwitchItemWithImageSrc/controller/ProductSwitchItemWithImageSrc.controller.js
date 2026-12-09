@@ -11,6 +11,11 @@ sap.ui.define([
 	// Shortcut for sap.m.URLHelper
 	var URLHelper = library.URLHelper;
 
+	/*
+	 * Controller for the imageSrc sample. fnChange reads itemPressed.getTargetSrc() from the ProductSwitch change
+	 * event and navigates via URLHelper.redirect (new window); ProductSwitch does not navigate on its own. fnOpen
+	 * opens the lazy-loaded popover by the button; on phones a Close button is added to the ResponsivePopover.
+	 */
 	return Controller.extend("sap.f.sample.ProductSwitchItemWithImageSrc.controller.ProductSwitchItemWithImageSrc", {
 		onInit: function () {
 			var oView = this.getView();

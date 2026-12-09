@@ -6,6 +6,21 @@
 	xmlns:semantic="sap.f.semantic"
 	controllerName="sap.f.sample.SemanticPageFreeStyle.controller.SemanticPageFreeStyle">
 
+	<!--
+		Freestyle, all-slots showcase of sap.f.semantic.SemanticPage. The point is that every action is declared by
+		its SEMANTIC ROLE and the control places it in the Fiori-standard position automatically, regardless of XML
+		order: title semantic actions (Add/Delete/Copy/Edit/Favorite/Flag/Close/FullScreen/ExitFullScreen), the
+		ShareMenu actions (DiscussInJam/ShareInJam/Print/SendEmail/SendMessage) which collapse into a single share
+		button, and footer positive/negative + custom actions. It also shows titleBreadcrumbs, titleContent (a
+		placeholder KPI image), titleSnappedOnMobile (since 1.63) and custom title text/icon actions.
+
+		Minimal usage:
+		<semantic:SemanticPage>
+			<semantic:titleHeading><Title text="Title"/></semantic:titleHeading>
+			<semantic:content><Text text="Content"/></semantic:content>
+		</semantic:SemanticPage>
+		This sample adds on top: the full set of semantic title/share/footer actions plus custom actions and a toggleable footer.
+	-->
 	<semantic:SemanticPage
 		id="mySemanticPage"
 		headerPinnable="true"
@@ -41,7 +56,7 @@
 			<Image src="./test-resources/sap/f/images/KPI.png" tooltip="This is just a placeholder, not a real KPI control." height="2rem" width="3.5rem"/>
 		</semantic:titleContent>
 
-		<!-- TitleExpanded content-->
+		<!-- Title Snapped content (shown only while the header is collapsed/snapped) -->
 		<semantic:titleSnappedContent>
 			<Text text="{/titleSnappedContent/text}"/>
 		</semantic:titleSnappedContent>

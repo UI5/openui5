@@ -11,6 +11,14 @@ sap.ui.define([
 ], function(Messaging, ControlMessageProcessor, Message, MessageType, Controller, JSONModel, MessagePopover, MessageItem, MessageBox) {
 	"use strict";
 
+	/*
+	 * Controller for the draft/messages SemanticPage. Points the view cannot show:
+	 * - Edit/Save/Cancel drive an edit mode: onEdit shows the footer (setShowFooter(true)) and hides the Edit
+	 *   title action; onSave/onCancel reverse it. The footer therefore appears only while editing.
+	 * - onMessagesButtonPress lazily builds a MessagePopover bound to the core Messaging messages and toggles it by
+	 *   the MessagesIndicator; a sample error Message is registered in onInit so the indicator has something to show.
+	 * - The DraftIndicator state is static ("Saved") in the view; see sap.m.DraftIndicator samples for live transitions.
+	 */
 	return Controller.extend("sap.f.sample.SemanticPage.controller.SemanticPage", {
 		onInit: function () {
 			var oMessageProcessor = new ControlMessageProcessor();

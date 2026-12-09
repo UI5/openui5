@@ -5,6 +5,26 @@
 		xmlns:m="sap.m"
 		xmlns:l="sap.ui.layout"
 		height="100%">
+			<!--
+				Overview of sap.f.AvatarGroup: a horizontal group of related avatars (e.g. project team members).
+				This sample contrasts the control's two group types side by side and shows the responsive overflow:
+				- groupType="Individual": avatars sit side by side, each with its own tap area; pressing one opens
+				  that person's business card. The press event parameter "eventSource" is the pressed item.
+				- groupType="Group" (the default): avatars overlap and the whole group shares a single tap area;
+				  pressing anywhere opens the full member list.
+				When space runs out an overflow button ("+N") appears; the Slider below shrinks the layout so you can
+				watch avatars collapse into it. On press, "overflowButtonPressed" tells you the show-more button was hit
+				and "avatarsDisplayed" is how many avatars are still visible.
+				For a focused look at sizing see samples AvatarGroupSizes (preset XS-XL) and AvatarGroupCustomSize (since 1.103).
+
+				Minimal usage (static, no popovers):
+				<AvatarGroup groupType="Individual">
+					<AvatarGroupItem initials="JD"/>
+					<AvatarGroupItem initials="SP"/>
+				</AvatarGroup>
+				This sample adds on top: JSONModel-bound items, avatarDisplaySize, press handling with Popover
+				business cards, and a Slider to demonstrate responsive overflow.
+			-->
 			<m:Slider id="slider" value="{/viewPortPercentWidth}" liveChange=".onSliderMoved"/>
 			<l:VerticalLayout id="vl1" width="100%" class="sapUiContentPadding">
 				<m:Label text="AvatarGroup control in Individual mode"
