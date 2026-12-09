@@ -32,11 +32,10 @@ sap.ui.define(['sap/ui/layout/VerticalLayout', 'sap/ui/layout/VerticalLayoutRend
 		});
 		this._oLabel.setParent(this);
 
-		oFilterField.connectLabel(this._oLabel);
-
 		if (this._getFieldPath() === "$search") {
 			this._oLabel.setText("\u2008");
 		} else {
+			oFilterField.connectLabel(this._oLabel);
 			this._oLabel.addStyleClass("sapUiMdcFilterBarBaseLabel");
 		}
 	};
