@@ -5,6 +5,7 @@
 sap.ui.define([
 	"sap/base/util/each",
 	"sap/base/util/isPlainObject",
+	"sap/base/util/merge",
 	"sap/base/util/ObjectPath",
 	"sap/base/Log",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
@@ -23,6 +24,7 @@ sap.ui.define([
 ], function(
 	each,
 	isPlainObject,
+	merge,
 	ObjectPath,
 	Log,
 	JsControlTreeModifier,
@@ -550,6 +552,10 @@ sap.ui.define([
 		.then(function() {
 			Measurement.end("Condenser_defineMaps");
 			var bUnclassifiedChanges = mReducedChanges[UNCLASSIFIED];
+			// Sorting can fail after the target indices were adjusted. Retain the original content and state for the fallback.
+			var mOriginalIndexRelatedData = new Map(bUnclassifiedChanges ? [] : aAllIndexRelatedChanges.map(function(oChange) {
+				return [oChange, { content: merge({}, oChange.getContent()), state: oChange.getState() }];
+			}));
 			if (!bUnclassifiedChanges) {
 				UIReconstruction.compareAndUpdate(mReducedChanges, mUIReconstructions);
 			}
@@ -595,6 +601,9 @@ sap.ui.define([
 					});
 				} else {
 					aAllIndexRelatedChanges.forEach(function(oChange) {
+						var oOriginalData = mOriginalIndexRelatedData.get(oChange);
+						oChange.setContent(oOriginalData.content);
+						oChange.setState(oOriginalData.state);
 						oChange.condenserState = "select";
 					});
 					addAllIndexRelatedChanges(aReducedChanges, aAllIndexRelatedChanges);

@@ -2,6 +2,8 @@
 
 sap.ui.define([
 	"rta/qunit/RtaQunitUtils",
+	"sap/base/Log",
+	"sap/ui/core/Control",
 	// "sap/ui/core/ComponentContainer",
 	"sap/ui/core/mvc/XMLView",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
@@ -11,11 +13,16 @@ sap.ui.define([
 	"sap/ui/fl/initial/_internal/changeHandlers/ChangeHandlerStorage",
 	"sap/ui/fl/apply/_internal/changes/Applier",
 	"sap/ui/fl/apply/_internal/changes/Reverter",
+	"sap/ui/fl/apply/_internal/changes/Utils",
 	"sap/ui/fl/write/_internal/condenser/Condenser",
+	"sap/ui/fl/write/_internal/condenser/UIReconstruction",
+	"sap/ui/fl/write/_internal/condenser/Utils",
 	"sap/ui/fl/Change",
 	"sap/ui/thirdparty/sinon-4"
 ], function(
 	RtaQunitUtils,
+	Log,
+	Control,
 	// ComponentContainer,
 	XMLView,
 	JsControlTreeModifier,
@@ -25,7 +32,10 @@ sap.ui.define([
 	ChangeHandlerStorage,
 	Applier,
 	Reverter,
+	ChangesUtils,
 	Condenser,
+	UIReconstruction,
+	CondenserUtils,
 	Change,
 	sinon
 ) {
@@ -897,6 +907,83 @@ sap.ui.define([
 		});
 	});
 	*/
+
+	QUnit.module("index reconstruction rollback", {
+		beforeEach: function() {
+			this.oTable = new Control("rollbackTable");
+			this.oAppComponent = RtaQunitUtils.createAndStubAppComponent(sandbox, "sap.ui.rta.test");
+			this.aChanges = [
+				{ name: "column0", index: 1 },
+				{ name: "column1", index: 2 }
+			].map(function(oDefinition, iIndex) {
+				var oChange = new Change(Change.createInitialFileContent({
+					fileName: "rollback_" + iIndex,
+					reference: "test.Component",
+					fileType: "change",
+					changeType: "moveColumn",
+					layer: "USER",
+					content: { name: oDefinition.name, index: oDefinition.index },
+					selector: { id: this.oTable.getId(), idIsLocal: false }
+				}));
+				oChange.markSuccessful();
+				return oChange;
+			}.bind(this));
+			this.oSetIndexSpy = sandbox.spy(function(oChange, iIndex) {
+				oChange.setContent(Object.assign({}, oChange.getContent(), { index: iIndex }));
+			});
+			var oSetIndexSpy = this.oSetIndexSpy;
+			var iSourceIndex = 3;
+			sandbox.stub(ChangesUtils, "getChangeHandler").resolves({
+				getCondenserInfo: function(oChange) {
+					return {
+						classification: "move",
+						affectedControl: oChange.getContent().name,
+						sourceContainer: oChange.getSelector().id,
+						targetContainer: oChange.getSelector().id,
+						sourceAggregation: "columns",
+						targetAggregation: "columns",
+						sourceIndex: iSourceIndex--,
+						getTargetIndex: function(oObject) {
+							return oObject.getContent().index;
+						},
+						setTargetIndex: oSetIndexSpy
+					};
+				}
+			});
+			sandbox.stub(CondenserUtils, "getContainerElementIds").resolves(["column0", "column2", "column1", "column3"]);
+			this.oSortStub = sandbox.stub(UIReconstruction, "sortIndexRelatedChanges").throws(new Error("no correct sorting found"));
+			this.oLogStub = sandbox.stub(Log, "error");
+		},
+		afterEach: function() {
+			this.oTable.destroy();
+			this.oAppComponent.destroy();
+			sandbox.restore();
+		}
+	}, function() {
+		["NEW", "NONE", "UPDATE"].forEach(function(sState) {
+			QUnit.test("restores the original content and state when sorting fails (" + sState + ")", function(assert) {
+				this.aChanges.forEach(function(oChange) {
+					// a new change cannot become dirty directly, it has to be persisted first
+					oChange.setState("NONE");
+					oChange.setState(sState);
+				});
+				var aOriginalContents = this.aChanges.map(function(oChange) {
+					return JSON.parse(JSON.stringify(oChange.getContent()));
+				});
+				return Condenser.condense(this.oAppComponent, this.aChanges).then(function(aReducedChanges) {
+					assert.ok(this.oSortStub.called, "the sorting was attempted");
+					assert.ok(this.oSetIndexSpy.called, "the target index was adjusted before the sorting failed");
+					assert.ok(this.oLogStub.calledWithMatch(/no correct sorting found/), "the failure was logged");
+					assert.deepEqual(aReducedChanges, this.aChanges, "all original changes are retained in their original order");
+					aReducedChanges.forEach(function(oChange, iIndex) {
+						assert.deepEqual(oChange.getContent(), aOriginalContents[iIndex], "the original content is restored");
+						assert.strictEqual(oChange.getState(), sState, "the original state is retained");
+						assert.strictEqual(oChange.condenserState, "select", "the change is selected without an update");
+					});
+				}.bind(this));
+			});
+		});
+	});
 
 	QUnit.done(function() {
 		document.getElementById("qunit-fixture").style.display = "none";
