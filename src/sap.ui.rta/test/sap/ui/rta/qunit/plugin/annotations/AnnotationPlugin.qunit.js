@@ -138,6 +138,10 @@ sap.ui.define([
 			assert.strictEqual(aMenuItems[0].icon, "sap-icon://request", "then the menu item icon is correct");
 			assert.strictEqual(aMenuItems[0].enabled([this.oButtonOverlay], aMenuItems[0]), true, "then the menu item is enabled");
 			assert.strictEqual(aMenuItems[0].rank, 300, "then the menu item rank is correct");
+			assert.deepEqual(
+				aMenuItems[0].parameters.find((oParameter) => oParameter.name === "featureKey").enum,
+				["annotationChange1"], "then the schema restricts the payload to the advertised feature key"
+			);
 		});
 
 		QUnit.test("When multiple editable overlays are selected", function(assert) {

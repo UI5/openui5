@@ -123,6 +123,7 @@ sap.ui.define([
 			{
 				name: "index",
 				type: "int",
+				minimum: 0,
 				required: true,
 				description: "The position index at which the fragment should be added"
 			}

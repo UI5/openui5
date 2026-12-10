@@ -433,6 +433,8 @@ sap.ui.define([
 			{
 				name: "elementIds",
 				type: "array",
+				items: { type: "string", required: true },
+				minItems: 1,
 				required: true,
 				description: "IDs of sibling elements to combine with the source element, "
 					+ "as returned in `getContext().availableElements`. Only IDs listed there are valid."

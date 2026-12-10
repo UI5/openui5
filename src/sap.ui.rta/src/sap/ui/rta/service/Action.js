@@ -80,8 +80,16 @@ sap.ui.define([
 	 * @private
 	 * @ui5-restricted
 	 * @property {string} name - Parameter name
-	 * @property {string} type - Parameter type (e.g. <code>string</code>, <code>int</code>, <code>boolean</code>)
-	 * @property {boolean} required - Whether the parameter must be provided
+	 * @property {string|string[]} [type] - Parameter type or allowed types: string, boolean, int, number, object or array.
+	 *   Omitted when oneOf declares alternative schemas.
+	 * @property {boolean} [required=false] - Whether the parameter must be provided
+	 * @property {Object<string, sap.ui.rta.service.Action.ActionParameter>} [signature] - Named properties of an object parameter
+	 * @property {sap.ui.rta.service.Action.ActionParameter} [items] - Schema of each array item
+	 * @property {sap.ui.rta.service.Action.ActionParameter[]} [oneOf] - Alternatives; a value must match exactly one
+	 * @property {any[]} [enum] - Permitted values
+	 * @property {number} [minimum] - Minimum numeric value
+	 * @property {int} [minItems] - Minimum number of array items
+	 * @property {boolean} [additionalProperties=false] - Whether an object explicitly permits additional JSON data properties
 	 * @property {string} description - Human-readable description of the parameter
 	*/
 
