@@ -272,8 +272,7 @@ sap.ui.define([
 		 * @param {object} mPropertyBag Property bag
 		 * @param {string} mPropertyBag.reference Flexibility reference
 		 * @param {string} mPropertyBag.variantId Id of the variant for which the content should be loaded
-		 * @returns {Promise<object>} Promise resolves with <code>{ compVariant, changes }</code>, containing the complete
-		 * comp variant flex object and its updateVariant changes
+		 * @returns {Promise<object>} Promise resolves with an object containing the flex variant content for the given variant ID
 		 */
 		loadCompVariantContent(mPropertyBag) {
 			const mParameters = { id: mPropertyBag.variantId };
