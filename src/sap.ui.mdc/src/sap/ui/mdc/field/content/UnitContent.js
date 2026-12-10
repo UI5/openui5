@@ -152,6 +152,7 @@ sap.ui.define([
 				aControls[0].bindProperty("description", { path: "$field>/conditions", type: oUnitConditionsType });
 				aControls[0].setWidth("100%");
 				aControls[0].setFieldWidth("70%");
+				aControls[0].removeAllAriaDescribedBy();
 			} else {
 				let sInvisibleTextId;
 				const oType = oContentFactory.getUnitOriginalType();

@@ -309,7 +309,7 @@ sap.ui.define([
 				assert.deepEqual(oUnitFormatOptions, {decimals: 3, showNumber: false, showMeasure: true, strictParsing: true, preserveDecimals: true, emptyString: 0, parseAsString: true, unitOptional: false}, "UnitType: FormatOptions");
 				assert.deepEqual(oUnitOriginalFormatOptions, {decimals: 3, preserveDecimals: true, emptyString: 0, parseAsString: true, unitOptional: true}, "UnitOriginalType: FormatOptions");
 
-				assert.ok(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, "InvisibleText set on ariaDescribedBy for Number");
+				assert.equal(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, aControls.length > 1, "InvisibleText set on ariaDescribedBy for Number");
 				assert.ok(aControls[0].getFieldGroupIds().indexOf("F1") >= 0, "FieldGroupID of Field set on FieldGroupIds for Number");
 				assert.ok(aControls[0].getFieldGroupIds().indexOf("X1") >= 0, "FieldGroupID of Parent set on FieldGroupIds for Number");
 				oBindingInfo = aControls[0].getBindingInfo("value");
