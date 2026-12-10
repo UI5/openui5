@@ -364,8 +364,12 @@ sap.ui.define([
 		 * Definition of a custom unit.
 		 *
 		 * @typedef {object} module:sap/base/i18n/Formatting.CustomUnit
-		 * @property {string} displayName
+		 * @property {int} [decimals]
+		 *   The number of decimal digits used for the unit
+		 * @property {string} [displayName]
 		 *   The unit's display name
+		 * @property {int} [precision]
+		 *   The maximum number of digits used for rounding. The integer part may retain more digits.
 		 * @property {string} ["unitPattern-count-zero"]
 		 *   The unit pattern for the plural form "zero"; <code>{0}</code> in the pattern is replaced by the number
 		 * @property {string} ["unitPattern-count-one"]
@@ -376,7 +380,7 @@ sap.ui.define([
 		 *   The unit pattern for the plural form "few"; <code>{0}</code> in the pattern is replaced by the number
 		 * @property {string} ["unitPattern-count-many"]
 		 *   The unit pattern for the plural form "many"; <code>{0}</code> in the pattern is replaced by the number
-		 * @property {string} "unitPattern-count-other"
+		 * @property {string} ["unitPattern-count-other"]
 		 *   The unit pattern for all other numbers which do not match the plural forms of the other given patterns;
 		 *   <code>{0}</code> in the pattern is replaced by the number
 		 * @public
@@ -388,8 +392,8 @@ sap.ui.define([
 		 * {@link #.setCustomUnits Formatting.setCustomUnits}.
 		 *
 		 * @returns {Object<string,module:sap/base/i18n/Formatting.CustomUnit>|undefined}
-		 *   A map with the unit code as key and a custom unit definition containing a display name and different unit
-		 *   patterns as value; or <code>undefined</code> if there are no custom units
+		 *   A map with the unit code as key and a custom unit definition as value; or <code>undefined</code> if there
+		 *   are no custom units
 		 *
 		 * @public
 		 * @example <caption>A simple custom type "BAG" for which the value <code>1</code> is formatted as "1 bag", for
