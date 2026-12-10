@@ -923,6 +923,7 @@ sap.ui.define([
 		return Promise.all(aNecessaryPromises).then(() => {
 			this.bindContentToContainer(oNextContent);
 		}).then(() => {
+			oNextContent.setCollectiveSearchSelect?.(oGroupSelectPromise ? this._oGroupSelect : undefined); // as needed to dertermine title level for table
 			return Promise.resolve(oNextContent.onBeforeShow(bInitial));
 		}).then(() => {
 			this._mAlreadyShownContents[sNextContentId] = true;
@@ -936,9 +937,6 @@ sap.ui.define([
 
 			if (oGroupSelectPromise) {
 				this._updateGroupSelectModel();
-			}
-			if (oNextContent.setCollectiveSearchSelect) {
-				oNextContent.setCollectiveSearchSelect(oGroupSelectPromise ? this._oGroupSelect : undefined);
 			}
 
 			// Set-up AriaLabelledBy for ConditionPanel if available
