@@ -508,6 +508,35 @@ function(
         assert.ok(this.oInnerChart.getVizProperties().sizeLegend.visible, "Legend is set visible");
     });
 
+    QUnit.test("setChartTitleForAccessibility - the inner chart title reflects the header", function(assert) {
+        this.oMDCChart.setProperty("header", "MyHeader");
+
+        ChartDelegate.setChartTitleForAccessibility(this.oMDCChart);
+
+        const oTitle = this.oInnerChart.getVizProperties().title;
+        assert.strictEqual(oTitle.text, "MyHeader", "The inner chart title text matches the header");
+        assert.strictEqual(oTitle.layout.height, "0px", "The inner chart title band is collapsed to zero height");
+    });
+
+    QUnit.test("setChartTitleForAccessibility - does not touch the inner chart title when there is no header", function(assert) {
+        this.oMDCChart.setProperty("header", "");
+        const oSetVizPropertiesSpy = sinon.spy(this.oInnerChart, "setVizProperties");
+
+        ChartDelegate.setChartTitleForAccessibility(this.oMDCChart);
+
+        assert.strictEqual(oSetVizPropertiesSpy.callCount, 0, "The inner chart title is left untouched when there is no header");
+        oSetVizPropertiesSpy.restore();
+    });
+
+    QUnit.test("setChartTitleForAccessibility - does not override a title set by the application", function(assert) {
+        this.oMDCChart.setProperty("header", "MyHeader");
+        this.oInnerChart.setVizProperties({ title: { text: "AppTitle", visible: true } });
+
+        ChartDelegate.setChartTitleForAccessibility(this.oMDCChart);
+
+        assert.strictEqual(this.oInnerChart.getVizProperties().title.text, "AppTitle", "The application title is preserved");
+    });
+
     // QUnit.test("getSorterForItem", function(assert) {
     //     var oAggrItem = new Item("aggrItem", {propertyKey: "Item1", type: "aggregatable"});
     //     var oGroupItem = new Item("groupItem", {propertyKey: "Item2", type: "groupable"});
