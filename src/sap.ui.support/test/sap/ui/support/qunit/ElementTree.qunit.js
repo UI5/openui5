@@ -485,6 +485,35 @@ sap.ui.define(['sap/ui/support/supportRules/ui/external/ElementTree'],
 			jQuery.sap.log.error.restore();
 		});
 
+		QUnit.test('Calling setSelectedElement() with an id containing selector special characters', function (assert) {
+			// arrange
+			var sId = "a'b\\c";
+			var oContainer = document.createElement('div');
+			oContainer.id = 'special-chars-tree';
+			document.getElementById('qunit-fixture').appendChild(oContainer);
+			var oElementTree = new ElementTree(oContainer.id, {
+				data: {
+					controls: [{ content: [], id: sId, name: 'sap.m.Button' }],
+					issuesIds: {}
+				}
+			});
+			var oResult;
+
+			// act
+			try {
+				oResult = oElementTree.setSelectedElement(sId);
+			} catch (oError) {
+				assert.ok(false, 'setSelectedElement() should not throw, but threw: ' + oError.name);
+			}
+
+			// assert
+			assert.strictEqual(oResult, oElementTree, 'The element tree instance should be returned');
+			assert.strictEqual(oElementTree.getSelectedElement().getAttribute('data-id'), sId, 'The element with the special-character id should be selected');
+
+			// clean
+			oContainer.parentNode.removeChild(oContainer);
+		});
+
 		QUnit.module('Method _selectTreeElement', {
 			beforeEach: function () {
 				setControlTreeHTML.call(this);
@@ -760,6 +789,84 @@ sap.ui.define(['sap/ui/support/supportRules/ui/external/ElementTree'],
 
 			// assert
 			assert.strictEqual(html, expectedHTML, 'The html output should be as expected');
+		});
+
+		QUnit.module('Method _createTreeHTML - XSS escaping', {
+			beforeEach: function () {
+				this.elementTree = new ElementTree(null, {});
+			},
+			afterEach: function () {
+				this.elementTree = null;
+			}
+		});
+
+		QUnit.test('A malicious control id is HTML-escaped in the output', function (assert) {
+			// arrange: id that would break out of the data-id/id attributes and inject an element
+			var sMaliciousId = 'x"><img src=x onerror="alert(1)">';
+			this.elementTree.setData({
+				controls: [{ content: [], id: sMaliciousId, name: 'sap.m.Button' }],
+				issuesIds: {}
+			});
+
+			// act
+			var sHtml = this.elementTree._createTreeHTML(this.elementTree.getData().controls, 0);
+
+			// assert
+			assert.notOk(sHtml.indexOf('<img') !== -1, 'No raw <img> tag should be present in the output');
+			assert.notOk(sHtml.indexOf('onerror="alert(1)"') !== -1, 'No raw event handler should be present in the output');
+			assert.ok(sHtml.indexOf('&lt;') !== -1 && sHtml.indexOf('&gt;') !== -1, 'The injected angle brackets should be HTML-escaped');
+			assert.ok(sHtml.indexOf('&quot;') !== -1, 'The injected quotes should be HTML-escaped');
+		});
+
+		QUnit.test('A malicious control name is HTML-escaped in the output', function (assert) {
+			// arrange: name containing markup; namespace and name are both derived from control.name
+			this.elementTree.setData({
+				controls: [{ content: [], id: 'safe-id', name: 'sap.m.<img src=x onerror="alert(2)">' }],
+				issuesIds: {}
+			});
+
+			// act
+			var sHtml = this.elementTree._createTreeHTML(this.elementTree.getData().controls, 0);
+
+			// assert
+			assert.notOk(sHtml.indexOf('<img') !== -1, 'No raw <img> tag should be present in the output');
+			assert.notOk(sHtml.indexOf('onerror="alert(2)"') !== -1, 'No raw event handler should be present in the output');
+			assert.ok(sHtml.indexOf('&lt;') !== -1 && sHtml.indexOf('&gt;') !== -1, 'The injected angle brackets should be HTML-escaped');
+		});
+
+		QUnit.test('Escaped id does not create an element when inserted into the DOM', function (assert) {
+			// arrange
+			var sMaliciousId = 'x"><img src=x onerror="alert(3)">';
+			this.elementTree.setData({
+				controls: [{ content: [], id: sMaliciousId, name: 'sap.m.Button' }],
+				issuesIds: {}
+			});
+			var oContainer = document.createElement('div');
+			document.getElementById('qunit-fixture').appendChild(oContainer);
+
+			// act: insert the generated HTML into a live DOM node, exactly like _createTree does
+			oContainer.innerHTML = this.elementTree._createTreeHTML(this.elementTree.getData().controls, 0);
+
+			// assert: if escaping failed, the browser would have parsed the payload into a real <img>
+			assert.strictEqual(oContainer.querySelector('img'), null, 'No <img> element should be created from the escaped id');
+			assert.strictEqual(oContainer.querySelector('li[data-id]').getAttribute('data-id'), sMaliciousId, 'The raw id is preserved as a plain attribute value, not parsed as markup');
+		});
+
+		QUnit.test('Benign ids and names are left unchanged by escaping', function (assert) {
+			// arrange
+			this.elementTree.setData({
+				controls: [{ content: [], id: '__label0', name: 'sap.m.Label' }],
+				issuesIds: {}
+			});
+
+			// act
+			var sHtml = this.elementTree._createTreeHTML(this.elementTree.getData().controls, 0);
+
+			// assert
+			assert.ok(sHtml.indexOf('data-id="__label0"') !== -1, 'A benign id should appear verbatim');
+			assert.ok(sHtml.indexOf('<attribute-value>__label0</attribute-value>') !== -1, 'A benign id should appear verbatim in the attribute value');
+			assert.ok(sHtml.indexOf('<namespace>sap.m.</namespace>') !== -1, 'A benign namespace should appear verbatim');
+			assert.notOk(sHtml.indexOf('&lt;img') !== -1, 'No spurious escaping should be introduced for benign values');
 		});
 
 		QUnit.module('Method _toggleCollapse', {
