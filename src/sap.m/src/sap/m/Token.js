@@ -187,7 +187,6 @@ sap.ui.define([
 			this._oDeleteIconTooltip = new TooltipEnablement(this, {
 				textProvider: () => Library.getResourceBundleFor("sap.m").getText("TOKEN_ICON_TOOLTIP"),
 				domRefProvider: () => oDeleteIcon.getDomRef(),
-				focusDomRefProvider: () => oDeleteIcon.getDomRef(),
 				invisibleTooltipIdSuffix: "-deleteIconTooltip"
 			});
 		}

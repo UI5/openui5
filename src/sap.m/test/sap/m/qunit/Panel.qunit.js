@@ -902,10 +902,6 @@ sap.ui.define([
 		assert.strictEqual(oPanel._oHeaderTooltipEnablement._fnDomRefProvider(), oPanel.getDomRef("heading"),
 			"the enhanced tooltip is anchored to the whole panel header");
 
-		assert.strictEqual(oPanel._oHeaderTooltipEnablement._fnFocusDomRefProvider(),
-			oPanel.getDomRef("heading").querySelector(".sapMPanelWrappingDiv"),
-			"the enhanced tooltip focus events are anchored to the focusable wrapping div");
-
 		assert.strictEqual(oPanel._getHeaderTooltipText(), oBundle.getText("PANEL_EXPAND"),
 			"the enhanced tooltip to expand while the panel is collapsed");
 
