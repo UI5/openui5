@@ -162,9 +162,9 @@ sap.ui.define([
 		}
 
 		if (bSideExpanded) {
-			oDomRef.querySelector(".sapTntToolPageContentWrapper").classList.remove("sapTntToolPageAsideCollapsed");
+			oDomRef.querySelector(".sapTntToolPageContentWrapper").classList.remove("sapTntToolPageSideCollapsed");
 		} else {
-			oDomRef.querySelector(".sapTntToolPageContentWrapper").classList.add("sapTntToolPageAsideCollapsed");
+			oDomRef.querySelector(".sapTntToolPageContentWrapper").classList.add("sapTntToolPageSideCollapsed");
 		}
 
 		return this;

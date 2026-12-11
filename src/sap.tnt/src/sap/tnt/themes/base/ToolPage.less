@@ -57,7 +57,7 @@
 /* Aside container
    ========================================================================== */
 
-.sapTntToolPageAside {
+.sapTntToolPageSide {
   max-width: 100%;
   display: flex;
   flex-direction: column;
@@ -65,19 +65,19 @@
   z-index: 2;
 }
 
-.sapTntToolPageAsideContent {
+.sapTntToolPageSideContent {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   height: 100%;
 }
 
-html:not([data-sap-ui-animation='off']) .sapTntToolPageAside {
+html:not([data-sap-ui-animation='off']) .sapTntToolPageSide {
   transition: transform @_sap_tnt_ToolPage_AnimationDuration;
 }
 
 .sapTntToolPage-LayoutS {
-  .sapTntToolPageAside {
+  .sapTntToolPageSide {
     z-index: 2;
     position: absolute;
     left: 0;
@@ -86,8 +86,8 @@ html:not([data-sap-ui-animation='off']) .sapTntToolPageAside {
     width: 100%;
   }
 
-  .sapTntToolPageAsideCollapsed {
-    .sapTntToolPageAside {
+  .sapTntToolPageSideCollapsed {
+    .sapTntToolPageSide {
       transform: translateX(@_sap_tnt_ToolPage_AsideCollapsedLayoutSTransform);
     }
   }
@@ -146,8 +146,8 @@ html:not([data-sap-ui-animation='off']) .sapTntToolPageAside {
 /* ========================================================================== */
 
 html[dir=rtl] {
-  .sapTntToolPage-LayoutS .sapTntToolPageAsideCollapsed {
-    .sapTntToolPageAside {
+  .sapTntToolPage-LayoutS .sapTntToolPageSideCollapsed {
+    .sapTntToolPageSide {
       transform: translateX(@_sap_tnt_ToolPage_AsideCollapsedLayoutSTransformRtl);
     }
   }
@@ -155,13 +155,13 @@ html[dir=rtl] {
 
 /* ========================================================================== */
 
-.sapTntToolPageAsideCollapsed {
+.sapTntToolPageSideCollapsed {
 
   .sapTntToolPageMain {
     z-index: 1;
   }
 
-  .sapTntToolPageAside {
+  .sapTntToolPageSide {
     z-index: 2;
   }
 }

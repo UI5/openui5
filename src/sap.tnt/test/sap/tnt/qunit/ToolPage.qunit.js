@@ -579,16 +579,16 @@ sap.ui.define([
 	QUnit.test("set side navigation visibility to true|false", async function (assert) {
 		var oSideNavigation = this.toolPage.getSideContent();
 
-		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageAsideContent").length, 1, "sapTntToolPageAsideContent is rendered");
+		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageSideContent").length, 1, "sapTntToolPageSideContent is rendered");
 
 		oSideNavigation.setVisible(false);
 		await nextUIUpdate();
 
-		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageAsideContent").length, 0, "sapTntToolPageAsideContent is not rendered");
+		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageSideContent").length, 0, "sapTntToolPageSideContent is not rendered");
 
 		oSideNavigation.setVisible(true);
 		await nextUIUpdate();
-		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageAsideContent").length, 1, "sapTntToolPageAsideContent is rendered");
+		assert.strictEqual(this.toolPage.$().find(".sapTntToolPageSideContent").length, 1, "sapTntToolPageSideContent is rendered");
 	});
 
 	QUnit.test("toggleSideContentMode", function (assert) {
@@ -602,14 +602,14 @@ sap.ui.define([
 	QUnit.test("setSideExpanded", async function (assert) {
 		this.toolPage.setSideExpanded(true);
 
-		assert.equal(this.toolPage.$('aside').parent().hasClass('sapTntToolPageAsideCollapsed'), false, "ToolPage should not be collapsed");
+		assert.equal(this.toolPage.$('side').parent().hasClass('sapTntToolPageSideCollapsed'), false, "ToolPage should not be collapsed");
 		assert.strictEqual(this.toolPage.getSideExpanded(), true, "ToolPage should be expanded");
 
 		this.toolPage.setSideExpanded(false);
 
 		await nextUIUpdate();
 
-		assert.equal(this.toolPage.$('aside').parent().hasClass('sapTntToolPageAsideCollapsed'), true, "ToolPage should be collapsed");
+		assert.equal(this.toolPage.$('side').parent().hasClass('sapTntToolPageSideCollapsed'), true, "ToolPage should be collapsed");
 		assert.strictEqual(this.toolPage.getSideExpanded(), false, "ToolPage should be collapsed");
 	});
 
