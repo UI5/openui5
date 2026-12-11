@@ -2,9 +2,6 @@
  * ${copyright}
  */
 
-/**
- * @typedef {object} EventListener
- */
 sap.ui.define([
 	"sap/ui/base/Object",
 	"sap/base/Log",
@@ -124,7 +121,7 @@ sap.ui.define([
 	 * @method
 	 * @name sap.ui.support.WindowCommunicationBus._onmessage
 	 * @memberof sap.ui.support.WindowCommunicationBus
-	 * @param {EventListener} eMessage Event fired by the channels attached to the WindowCommunicationBus
+	 * @param {MessageEvent} eMessage Event fired by the channels attached to the WindowCommunicationBus
 	 */
 	WindowCommunicationBus.prototype._onmessage = function (eMessage) {
 		if (!this._validate(eMessage)) {
@@ -161,23 +158,18 @@ sap.ui.define([
 	 * - Application window: validates origin, frame identifier, and URL path of messages from tool frame
 	 * @private
 	 * @method
-	 * @param {EventListener} eMessage Event fired by the channels attached to the WindowCommunicationBus
+	 * @param {MessageEvent} eMessage Event fired by the channels attached to the WindowCommunicationBus
 	 * @returns {boolean} true if the message is valid
 	 */
 	WindowCommunicationBus.prototype._validate = function (eMessage) {
-		// 1. Validate origin
-		// tool frame: validate against the configured opener origin
+		// Tool frame
 		if (isEmptyObject(this._frame)) {
-			var sExpectedOrigin = this._oConfig.getOrigin();
-
-			if (sExpectedOrigin) {
-				return WindowCommunicationBus._compareOrigins(eMessage.origin, sExpectedOrigin);
-			}
-
-			return true;
+			// Validate against the configured opener origin
+			return WindowCommunicationBus._compareOrigins(eMessage.origin, this._oConfig.getOrigin());
 		}
 
-		// application window: validate against the known tool frame origin
+		// Application window
+		// 1. Validate against the known tool frame origin
 		if (!WindowCommunicationBus._compareOrigins(eMessage.origin, this._frame.origin)) {
 			return false;
 		}
