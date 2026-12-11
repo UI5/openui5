@@ -27,7 +27,6 @@ sap.ui.define(['sap/ui/core/InvisibleText', "sap/ui/core/Lib", "sap/ui/unified/l
 			aCustomItems = oLeg.getItems(),
 			iCustomItemsLength = this.defineItemsLength(oLeg, aCustomItems.length),
 			iCount = (aStandardItems ? aStandardItems.length : 0) + (aCustomItems ? aCustomItems.length : 0),
-			sOwnedItemIds = "",
 			iSliceIndex = 4,
 			i,
 			iIdLength,
@@ -39,8 +38,6 @@ sap.ui.define(['sap/ui/core/InvisibleText', "sap/ui/core/Lib", "sap/ui/unified/l
 		oRm.class("sapUiUnifiedLegend");
 		oRm.attr("aria-label", oLeg._getLegendAriaLabel());
 		oRm.attr("role", "list");
-		sOwnedItemIds = oLeg._extractItemIdsString(oLeg._getAllItems());
-		oRm.attr("aria-owns", sOwnedItemIds);
 
 		oRm.openEnd();
 
@@ -49,6 +46,9 @@ sap.ui.define(['sap/ui/core/InvisibleText', "sap/ui/core/Lib", "sap/ui/unified/l
 		if (aStandardItems || aCustomItems) {
 			oRm.openStart("div");
 			oRm.class("sapUiUnifiedLegendItems");
+			// Presentational wrapper so its "listitem" children become direct children of the "list"
+			// root and the reading order follows the DOM order (instead of the removed aria-owns).
+			oRm.attr("role", "presentation");
 			sColumnWidth = oLeg.getColumnWidth();
 			oRm.style("column-width", sColumnWidth);
 			oRm.style("-moz-column-width", sColumnWidth);

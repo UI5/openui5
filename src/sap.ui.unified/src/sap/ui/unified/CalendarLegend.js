@@ -374,21 +374,6 @@ sap.ui.define([
 		return Object.keys(oFreeTypes);
 	};
 
-
-	CalendarLegend.prototype._extractItemIdsString = function(aItemArray) {
-		return aItemArray.map(
-			function (oItem) {
-				return oItem.getId();
-			}
-		).join(" ");
-	};
-
-	CalendarLegend.prototype._getAllItems = function() {
-		var aStandardItems = this.getAggregation("_standardItems") || [],
-			aCustomItems = this.getItems() || [];
-		return aStandardItems.concat(aCustomItems);
-	};
-
 	return CalendarLegend;
 
 });

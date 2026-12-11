@@ -89,6 +89,9 @@ sap.ui.define(['sap/ui/unified/CalendarLegendRenderer', 'sap/ui/core/Renderer'],
 
 			oRm.openStart("div");
 			oRm.class("sapUiUnifiedLegendItems");
+			// Presentational wrapper (see CalendarLegendRenderer.render) so the appointment items stay
+			// direct children of the "list" root and keep their DOM reading order.
+			oRm.attr("role", "presentation");
 			sColumnWidth = oLeg.getColumnWidth();
 			oRm.style("column-width", sColumnWidth);
 			oRm.style("-moz-column-width", sColumnWidth);
