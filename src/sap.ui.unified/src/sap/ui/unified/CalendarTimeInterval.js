@@ -221,14 +221,6 @@ sap.ui.define([
 		}
 	}, renderer: CalendarTimeIntervalRenderer});
 
-	/*
-	 * There are different modes (stored in this._iMode)
-	 * The standard is 0, that means a calendar showing a calendar with the time items.
-	 * If 1 a day picker is shown.
-	 * If 2 a month picker is shown.
-	 * if 3 a year picker is shown.
-	 */
-
 	// Holds the possible values for the "_currentPicker" property.
 	var CURRENT_PICKERS = {
 		TIMES_ROW: "timesRow", // represents the "timesRow" aggregation
@@ -237,9 +229,17 @@ sap.ui.define([
 		YEAR_PICKER: "yearPicker"  // represents the "yearPicker" aggregation
 	};
 
+	// Holds the possible values for the "_iMode" property, i.e. which picker view is currently shown.
+	var PICKER_MODE = {
+		TIMES: 0, // the time items are shown (default)
+		DAY: 1,   // the day picker is shown
+		MONTH: 2, // the month picker is shown
+		YEAR: 3   // the year picker is shown
+	};
+
 	CalendarTimeInterval.prototype.init = function(){
 
-		this._iMode = 0; // months are shown
+		this._iMode = PICKER_MODE.TIMES; // the time items are shown
 
 		// to format year with era in Japanese
 		this._oYearFormat = DateFormat.getDateInstance({format: "y"});
@@ -714,6 +714,84 @@ sap.ui.define([
 
 	};
 
+	/**
+	 * Returns the singular or plural navigation-button label depending on the count.
+	 * @param {module:sap/base/i18n/ResourceBundle} oRB The resource bundle
+	 * @param {int} iCount The number of units the button navigates by
+	 * @param {string} sSingularKey The i18n key used when the count is 1
+	 * @param {string} sPluralKey The i18n key used otherwise (with a {0} placeholder)
+	 * @returns {string} The label text
+	 * @private
+	 */
+	CalendarTimeInterval.prototype._getNavButtonLabel = function(oRB, iCount, sSingularKey, sPluralKey) {
+		return oRB.getText(iCount === 1 ? sSingularKey : sPluralKey, [iCount]);
+	};
+
+	/**
+	 * Builds a natural-language navigation label for the times view, e.g. "Next 2 hours and 30 minutes".
+	 * @param {module:sap/base/i18n/ResourceBundle} oRB The resource bundle
+	 * @param {string} sWrapperKey The i18n key wrapping the duration with the direction ("Next {0}"/"Previous {0}")
+	 * @param {int} iHours The whole hours part of the step
+	 * @param {int} iMinutes The remaining minutes part of the step
+	 * @returns {string} The label text
+	 * @private
+	 */
+	CalendarTimeInterval.prototype._getDurationNavLabel = function(oRB, sWrapperKey, iHours, iMinutes) {
+		const sHours = this._getNavButtonLabel(oRB, iHours, "CALENDAR_DURATION_HOUR_SINGULAR", "CALENDAR_DURATION_HOURS_PLURAL"),
+			sMinutes = this._getNavButtonLabel(oRB, iMinutes, "CALENDAR_DURATION_MINUTE_SINGULAR", "CALENDAR_DURATION_MINUTES_PLURAL");
+		let sDuration;
+
+		if (iHours && iMinutes) {
+			sDuration = oRB.getText("CALENDAR_DURATION_HOURS_AND_MINUTES", [sHours, sMinutes]);
+		} else if (iHours) {
+			sDuration = sHours;
+		} else {
+			sDuration = sMinutes;
+		}
+
+		return oRB.getText(sWrapperKey, [sDuration]);
+	};
+
+	/**
+	 * Updates the previous/next header button labels so they describe the navigation step of the current view.
+	 * @private
+	 */
+	CalendarTimeInterval.prototype._updateHeaderButtonsLabels = function(){
+		const oHeader = this.getAggregation("header"),
+			oRB = Library.getResourceBundleFor("sap.ui.unified");
+		let sPrev = "",
+			sNext = "",
+			iCount,
+			sUnit;
+
+		if (this._iMode === PICKER_MODE.DAY || this._iMode === PICKER_MODE.MONTH || this._iMode === PICKER_MODE.YEAR) {
+			if (this._iMode === PICKER_MODE.DAY && this.getAggregation("datesRow")) {
+				iCount = this.getAggregation("datesRow").getDays();
+				sUnit = "DAYS";
+			} else if (this._iMode === PICKER_MODE.MONTH && this._getMonthPicker()) {
+				iCount = this._getMonthPicker().getMonths();
+				sUnit = "MONTHS";
+			} else if (this._iMode === PICKER_MODE.YEAR && this._getYearPicker()) {
+				iCount = this._getYearPicker().getYears();
+				sUnit = "YEARS";
+			}
+			if (sUnit) {
+				sPrev = this._getNavButtonLabel(oRB, iCount, `CALENDAR_BTN_PREV_${sUnit}_SINGULAR`, `CALENDAR_BTN_PREV_${sUnit}_PLURAL`);
+				sNext = this._getNavButtonLabel(oRB, iCount, `CALENDAR_BTN_NEXT_${sUnit}_SINGULAR`, `CALENDAR_BTN_NEXT_${sUnit}_PLURAL`);
+			}
+		} else {
+			// Times view pages by items * intervalMinutes; announce it as a natural "H hours and M minutes".
+			const iTotalMinutes = this._getItems() * this.getIntervalMinutes(),
+				iHours = Math.floor(iTotalMinutes / 60),
+				iMinutes = iTotalMinutes % 60;
+			sPrev = this._getDurationNavLabel(oRB, "CALENDAR_BTN_PREV_DURATION", iHours, iMinutes);
+			sNext = this._getDurationNavLabel(oRB, "CALENDAR_BTN_NEXT_DURATION", iHours, iMinutes);
+		}
+
+		oHeader.setProperty("_prevButtonLabel", sPrev);
+		oHeader.setProperty("_nextButtonLabel", sNext);
+	};
+
 	/*
 	 * gets localeData for used locale
 	 * if no locale is given use rendered one
@@ -960,13 +1038,13 @@ sap.ui.define([
 			this.fireCancel();
 		} else {
 			switch (this._iMode) {
-			case 0: // time picker
+			case PICKER_MODE.TIMES: // time picker
 				this.fireCancel();
 				break;
 
-			case 1: // day picker
-			case 2: // month picker
-			case 3: // year picker
+			case PICKER_MODE.DAY: // day picker
+			case PICKER_MODE.MONTH: // month picker
+			case PICKER_MODE.YEAR: // year picker
 				this.setProperty("_currentPicker", CURRENT_PICKERS.TIMES_ROW);
 				break;
 				// no default
@@ -986,10 +1064,10 @@ sap.ui.define([
 				oWeeksRow.setVisible(false);
 			}
 			switch (sPropValue) {
-				case "timesRow": this._iMode = 0; break;
-				case "datesRow": this._iMode = 1; break;
-				case "monthPicker": this._iMode = 2; break;
-				case "yearPicker": this._iMode = 3; break;
+				case "timesRow": this._iMode = PICKER_MODE.TIMES; break;
+				case "datesRow": this._iMode = PICKER_MODE.DAY; break;
+				case "monthPicker": this._iMode = PICKER_MODE.MONTH; break;
+				case "yearPicker": this._iMode = PICKER_MODE.YEAR; break;
 				default: return;
 			}
 		}
@@ -1003,7 +1081,7 @@ sap.ui.define([
 			iItems, oStartDate, iMinutes, oDatesRow, oDate, iDays, oMonthPicker, oYearPicker;
 
 		switch (this._iMode) {
-		case 0: // time picker
+		case PICKER_MODE.TIMES: // time picker
 			iItems = this._getItems();
 			oStartDate = new UniversalDate(_getStartDate.call(this).getTime());
 			iMinutes = this.getIntervalMinutes();
@@ -1014,7 +1092,7 @@ sap.ui.define([
 
 			break;
 
-		case 1: // day picker
+		case PICKER_MODE.DAY: // day picker
 			if (!this.getPickerPopup()) {
 				oDatesRow = this.getAggregation("datesRow");
 				oDate = CalendarUtils._createUniversalUTCDate(oDatesRow.getDate());
@@ -1035,7 +1113,7 @@ sap.ui.define([
 			}
 			break;
 
-		case 2: // month picker
+		case PICKER_MODE.MONTH: // month picker
 			if (!this.getPickerPopup()) {
 				oMonthPicker = this._getMonthPicker();
 				if (oMonthPicker.getMonths() < 12) {
@@ -1052,7 +1130,7 @@ sap.ui.define([
 			}
 			break;
 
-		case 3: // year picker
+		case PICKER_MODE.YEAR: // year picker
 			if (!this.getPickerPopup()) {
 				oYearPicker = this._getYearPicker();
 				oYearPicker.previousPage();
@@ -1069,7 +1147,7 @@ sap.ui.define([
 		var oFocusedDate = this._getFocusedDate();
 
 		switch (this._iMode) {
-		case 0: // time picker
+		case PICKER_MODE.TIMES: // time picker
 			var iItems = this._getItems();
 			var oStartDate = new UniversalDate(_getStartDate.call(this).getTime());
 			var iMinutes = this.getIntervalMinutes();
@@ -1080,7 +1158,7 @@ sap.ui.define([
 
 			break;
 
-		case 1: // day picker
+		case PICKER_MODE.DAY: // day picker
 			if (!this.getPickerPopup()) {
 				var oDatesRow = this.getAggregation("datesRow");
 				var oDate = CalendarUtils._createUniversalUTCDate(oDatesRow.getDate());
@@ -1105,7 +1183,7 @@ sap.ui.define([
 
 			break;
 
-		case 2: // month picker
+		case PICKER_MODE.MONTH: // month picker
 			if (!this.getPickerPopup()) {
 				var oMonthPicker = this._getMonthPicker();
 				if (oMonthPicker.getMonths() < 12) {
@@ -1122,7 +1200,7 @@ sap.ui.define([
 			}
 			break;
 
-		case 3: // year picker
+		case PICKER_MODE.YEAR: // year picker
 			if (!this.getPickerPopup()) {
 				var oYearPicker = this._getYearPicker();
 				oYearPicker.nextPage();
@@ -1334,7 +1412,8 @@ sap.ui.define([
 		// set start date and focus date
 		_setDateInDatesRow.call(this, oDate);
 
-		this._iMode = 1;
+		this._iMode = PICKER_MODE.DAY;
+		this._updateHeaderButtonsLabels();
 		this._showWeeksRow();
 	}
 
@@ -1358,7 +1437,9 @@ sap.ui.define([
 		oMonthPicker.setMonth(oDate.getUTCMonth());
 		_setDisabledMonths.call(this, oDate.getUTCFullYear(), oMonthPicker);
 
-		this._iMode = 2;
+		this._iMode = PICKER_MODE.MONTH;
+
+		this._updateHeaderButtonsLabels();
 
 		_togglePrevNext.call(this);
 
@@ -1384,13 +1465,16 @@ sap.ui.define([
 
 		_togglePrevNexYearPicker.call(this);
 
-		this._iMode = 3;
+		this._iMode = PICKER_MODE.YEAR;
+
+		this._updateHeaderButtonsLabels();
 
 	}
 
 	function _updateHeader(){
 
 		_setHeaderText.call(this);
+		this._updateHeaderButtonsLabels();
 		_togglePrevNext.call(this);
 
 	}
@@ -1424,7 +1508,7 @@ sap.ui.define([
 		var iMinutesMin = this._oMinDate.getJSDate().getUTCMinutes();
 		var oHeader = this.getAggregation("header");
 
-		if (this._iMode == 2 && !bSkipMonthCheck) {
+		if (this._iMode === PICKER_MODE.MONTH && !bSkipMonthCheck) {
 			// in line month picker don't disable buttons
 			var oMonthPicker = this._getMonthPicker();
 			var iMonths = oMonthPicker.getMonths();
@@ -1451,7 +1535,7 @@ sap.ui.define([
 						(iMonth == iMonthMin && (iDate < iDateMin ||
 								(iDate == iDateMin && (iHours < iHoursMin ||
 										(iHours == iHoursMin && iMinutes <= iMinutesMin)))))))))
-				|| ((this._iMode == 1 || this._iMode == 2) && this.getPickerPopup())) {
+				|| ((this._iMode === PICKER_MODE.DAY || this._iMode === PICKER_MODE.MONTH) && this.getPickerPopup())) {
 			oHeader.setEnabledPrevious(false);
 		} else  {
 			oHeader.setEnabledPrevious(true);
@@ -1468,13 +1552,13 @@ sap.ui.define([
 						(iMonth == iMonthMax && (iDate > iDateMax ||
 								(iDate == iDateMax && (iHours > iHoursMax ||
 										(iHours == iHoursMax && iMinutes >= iMinutesMax)))))))))
-				|| ((this._iMode == 1 || this._iMode == 2) && this.getPickerPopup())) {
+				|| ((this._iMode === PICKER_MODE.DAY || this._iMode === PICKER_MODE.MONTH) && this.getPickerPopup())) {
 			oHeader.setEnabledNext(false);
 		} else  {
 			oHeader.setEnabledNext(true);
 		}
 
-		if (this._iMode === 1) {
+		if (this._iMode === PICKER_MODE.DAY) {
 			var oLastDayOfMonth = new UniversalDate(oDate.getTime());
 			oLastDayOfMonth.setUTCDate(1);
 			oLastDayOfMonth.setUTCMonth(oLastDayOfMonth.getUTCMonth() + 1);
@@ -1630,7 +1714,7 @@ sap.ui.define([
 
 			this._setFocusedDate(oDate);
 
-			if (this.getDomRef() && this._iMode == 0) {
+			if (this.getDomRef() && this._iMode === PICKER_MODE.TIMES) {
 				_renderTimesRow.call(this, bSkipFocus);
 			}
 		}
@@ -1642,7 +1726,7 @@ sap.ui.define([
 		if (oWeeksRow) {
 			oWeeksRow.setVisible(false);
 		}
-		if (this._iMode != 1) {
+		if (this._iMode !== PICKER_MODE.DAY) {
 			_showDayPicker.call(this);
 		} else {
 			this.setProperty("_currentPicker", CURRENT_PICKERS.TIMES_ROW);
@@ -1656,7 +1740,7 @@ sap.ui.define([
 		if (this.getPickerPopup()) {
 			this._showCalendarPicker();
 		} else {
-			if (this._iMode != 2) {
+			if (this._iMode !== PICKER_MODE.MONTH) {
 				fnMPDelegate = function () {
 					var oMonthPicker = this._getMonthPicker();
 
@@ -1675,7 +1759,7 @@ sap.ui.define([
 	function _handleButton2(oEvent){
 		var fnYPDelegate;
 
-		if (this._iMode != 3) {
+		if (this._iMode !== PICKER_MODE.YEAR) {
 			fnYPDelegate = function () {
 				var oYearPicker = this._getYearPicker();
 
