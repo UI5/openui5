@@ -1403,6 +1403,12 @@ sap.ui.define([
 					oResourceBundle.getText("TABLE_SELECTION_COLUMNHEADER_DESCRIPTION") + " " + oResourceBundle.getText("ACC_CTR_STATE_CHECKED"),
 					"Selection column header aria-description has updated to checked state");
 
+		sut.invalidate();
+		await nextUIUpdate();
+		assert.equal(sut.$("tblHeadModeCol").attr("aria-description"),
+					oResourceBundle.getText("TABLE_SELECTION_COLUMNHEADER_DESCRIPTION") + " " + oResourceBundle.getText("ACC_CTR_STATE_CHECKED"),
+					"Selection column header aria-description remains checked after rerendering");
+
 		$tblHeader = sut.$("tblHeader").trigger("focus");
 		oInvisibleText = document.getElementById($tblHeader.attr("aria-labelledby"));
 		assert.equal(oInvisibleText.innerHTML, oResourceBundle.getText("ACC_CTR_TYPE_HEADER_ROW") + " . All Selected . Name . Color . Number .",

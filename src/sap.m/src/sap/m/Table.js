@@ -942,9 +942,9 @@ sap.ui.define([
 				this._fireHeaderSelectorPress();
 			}, this);
 			this._selectAllCheckBox.useEnabledPropagator(false);
-			this.updateSelectAllCheckbox();
 		}
 
+		this.updateSelectAllCheckbox();
 		return this._selectAllCheckBox;
 	};
 
