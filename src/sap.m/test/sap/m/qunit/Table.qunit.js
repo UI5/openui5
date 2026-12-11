@@ -4954,6 +4954,32 @@ sap.ui.define([
 	});
 
 
+	QUnit.test("Screen reader text does not cause horizontal overflow", async function(assert) {
+		this.oTable.setWidth("400px");
+		this.o1stItem.setType("Navigation");
+		this.oTable.setMode("Delete");
+		await nextUIUpdate();
+
+		const oTableDomRef = this.oTable.getDomRef();
+		const aScreenReaderTexts = Array.from(oTableDomRef.querySelectorAll(".sapMTableScreenReaderOnly"));
+		assert.ok(aScreenReaderTexts.length, "Screen reader text is rendered");
+
+		aScreenReaderTexts.forEach((oText) => {
+			assert.ok(oText.textContent, "The announcement text is available");
+			assert.strictEqual(oText.getBoundingClientRect().width, 0, "Hidden text has no horizontal extent");
+		});
+
+		const iScrollWidth = oTableDomRef.scrollWidth;
+		const iTableWidth = this.oTable.getDomRef("listUl").getBoundingClientRect().width;
+		aScreenReaderTexts.forEach((oText) => {
+			oText.style.display = "none";
+		});
+
+		assert.strictEqual(oTableDomRef.scrollWidth, iScrollWidth, "Hidden text does not increase scrollable width");
+		assert.strictEqual(this.oTable.getDomRef("listUl").getBoundingClientRect().width, iTableWidth,
+			"Hidden text does not increase table width");
+	});
+
 	QUnit.test("Up/Down/Home/End/PageUp/PageDown/AltUp/AltDown", function(assert) {
 		const oTable = this.oTable;
 
