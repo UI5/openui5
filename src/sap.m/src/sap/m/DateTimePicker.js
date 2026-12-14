@@ -1520,7 +1520,12 @@ sap.ui.define([
 			// Discard tentative time edits so a next open shows the confirmed value.
 			this._resetTimeZoomInputs();
 		}
-		this.onsaphide(oEvent);
+		if (this.isOpen()) {
+			this._oPopup.close();
+			if ((Device.system.desktop || !Device.support.touch)) {
+				this.focus();
+			}
+		}
 		if (!this.getDateValue()) {
 			this._oCalendar.removeAllSelectedDates();
 		}
