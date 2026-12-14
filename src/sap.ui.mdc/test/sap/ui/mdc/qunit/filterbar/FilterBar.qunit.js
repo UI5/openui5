@@ -688,6 +688,23 @@ sap.ui.define([
 		oBasicSearchField.destroy();
 	});
 
+	QUnit.test("basic search FilterItemLayout label has no labelFor (search keeps its own aria-label)", function(assert) {
+		const oBasicSearchField = new FilterField("FF", { conditions: "{cm>/conditions/$search}", propertyKey: "$search" });
+		oFilterBar.setBasicSearchField(oBasicSearchField);
+
+		const oLayoutItem = oFilterBar.getAggregation("layout").getFilterFields()[0];
+		const oLabel = oLayoutItem.getContent()[0];
+		assert.notOk(oLabel.getLabelFor(), "search label is not connected via labelFor");
+
+		const oFilterField = new FilterField("FF2", { label: "Name" });
+		oFilterBar.addFilterItem(oFilterField);
+		const oRegularLabel = oFilterBar._getFilterItemLayout(oFilterField).getContent()[0];
+		assert.equal(oRegularLabel.getLabelFor(), oFilterField.getId(), "regular filter label stays connected via labelFor");
+
+		oFilterField.destroy();
+		oBasicSearchField.destroy();
+	});
+
 	QUnit.test("check _getFilterItemLayout", function(assert) {
 		const oFilterField = new FilterField("FF");
 		oFilterBar.addFilterItem(oFilterField);
