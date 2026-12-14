@@ -576,34 +576,35 @@ sap.ui.define([
 			aDates;
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter("17.01.2019 " + String.fromCharCode(45) + " 18.01.2019");
+		aDates = oDateRangeSelection._parseValue("17.01.2019 " + String.fromCharCode(45) + " 18.01.2019");
 		//assert
-		assert.notEqual(aDates[0], null, "Using hyphen(45) as delimiter: The first value exists");
-		assert.notEqual(aDates[1], undefined, "Using dash 45 as delimiter: The second value exists");
+		assert.ok(aDates[0], "Using hyphen(45) as delimiter: The first date is parsed");
+		assert.ok(aDates[1], "Using hyphen(45) as delimiter: The second date is parsed");
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter("17.01.2019 " + String.fromCharCode(8211) + " 18.01.2019");
+		aDates = oDateRangeSelection._parseValue("17.01.2019 " + String.fromCharCode(8211) + " 18.01.2019");
 		//assert
-		assert.notEqual(aDates[0], null, "Using endash(8211) as delimiter: The first value exists");
-		assert.notEqual(aDates[1], undefined, "Using dash 8211 as delimiter: The second value exists");
+		assert.ok(aDates[0], "Using endash(8211) as delimiter: The first date is parsed");
+		assert.ok(aDates[1], "Using endash(8211) as delimiter: The second date is parsed");
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter("17.01.2019 " + String.fromCharCode(8212) + " 18.01.2019");
+		aDates = oDateRangeSelection._parseValue("17.01.2019 " + String.fromCharCode(8212) + " 18.01.2019");
 		//assert
-		assert.notEqual(aDates[0], null, "Using emdash(8212) as delimiter: The first value exists");
-		assert.notEqual(aDates[1], undefined, "Using dash 8212 as delimiter: The second value exists");
+		assert.ok(aDates[0], "Using emdash(8212) as delimiter: The first date is parsed");
+		assert.ok(aDates[1], "Using emdash(8212) as delimiter: The second date is parsed");
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter("17.01.2019");
+		aDates = oDateRangeSelection._parseValue("17.01.2019");
 		//assert
-		assert.notEqual(aDates[0], null, "Passing only one date without a delimiter: The first value exists");
-		assert.ok(!aDates[1], "Passing only one date without a delimiter: The second value does not exist");
+		assert.ok(aDates[0], "Passing only one date without a delimiter: The first date is parsed");
+		assert.notOk(aDates[1], "Passing only one date without a delimiter: The second date is not parsed");
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter("");
+		aDates = oDateRangeSelection._parseValue("");
 		//assert
 		assert.ok(Array.isArray(aDates), "Passing an empty string as a value: The returned value is an array");
-		assert.equal(aDates.length, 0, "Passing an empty string as a value: The returned array is empty");
+		assert.notOk(aDates[0], "Passing an empty string as a value: The first date is not parsed");
+		assert.notOk(aDates[1], "Passing an empty string as a value: The second date is not parsed");
 
 		//clean
 		oDateRangeSelection.destroy();
@@ -622,15 +623,9 @@ sap.ui.define([
 				dateValue: UI5Date.getInstance(2019,0,17),
 				secondDateValue: UI5Date.getInstance(2019,0,18)
 			});
-		let aDates;
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter(sFirstDate + String.fromCharCode(45) + sSecondDate);
-		//assert
-		assert.strictEqual(aDates.length, 6, "When the same symbol is used as both the delimiter and separator, an array of all the date components is obtained");
-
-		// act
-		aDates = oDateRangeSelection._parseValue(sFirstDate + String.fromCharCode(45) + sSecondDate);
+		const aDates = oDateRangeSelection._parseValue(sFirstDate + String.fromCharCode(45) + sSecondDate);
 
 		//assert
 		assert.strictEqual(aDates.length, 2, "When the same symbol is used as both the delimiter and separator, the array contains only two dates");
@@ -638,6 +633,50 @@ sap.ui.define([
 		assert.ok(CalendarDate.fromLocalJSDate(oSecondDate).isSame(CalendarDate.fromLocalJSDate(aDates[1]), "The second date is correctly parsed"));
 
 		//clean
+		oDateRangeSelection.destroy();
+	});
+
+	QUnit.test("Delimiter without spaces is parsed correctly (dd/MM/yyyy with '-' delimiter)", function(assert) {
+		const oFirstDate = UI5Date.getInstance(2004, 11, 12);
+		const oSecondDate = UI5Date.getInstance(2005, 11, 13);
+		const oDateRangeSelection = new DateRangeSelection({
+			displayFormat: "dd/MM/yyyy",
+			displayFormatType: CalendarType.Gregorian,
+			delimiter: "-"
+		});
+
+		// no spaces around delimiter
+		let aDates = oDateRangeSelection._parseValue("12/12/2004-13/12/2005");
+		assert.ok(aDates[0], "No-space delimiter: first date is parsed");
+		assert.ok(aDates[1], "No-space delimiter: second date is parsed");
+		assert.ok(CalendarDate.fromLocalJSDate(oFirstDate).isSame(CalendarDate.fromLocalJSDate(aDates[0])), "No-space delimiter: first date is correct");
+		assert.ok(CalendarDate.fromLocalJSDate(oSecondDate).isSame(CalendarDate.fromLocalJSDate(aDates[1])), "No-space delimiter: second date is correct");
+
+		// with spaces around delimiter
+		aDates = oDateRangeSelection._parseValue("12/12/2004 - 13/12/2005");
+		assert.ok(aDates[0], "Spaced delimiter: first date is parsed");
+		assert.ok(aDates[1], "Spaced delimiter: second date is parsed");
+		assert.ok(CalendarDate.fromLocalJSDate(oFirstDate).isSame(CalendarDate.fromLocalJSDate(aDates[0])), "Spaced delimiter: first date is correct");
+		assert.ok(CalendarDate.fromLocalJSDate(oSecondDate).isSame(CalendarDate.fromLocalJSDate(aDates[1])), "Spaced delimiter: second date is correct");
+
+		oDateRangeSelection.destroy();
+	});
+
+	QUnit.test("Same-date range is not collapsed to a single date when delimiter is present", function(assert) {
+		const oDate = UI5Date.getInstance(2019, 0, 1);
+		const oDateRangeSelection = new DateRangeSelection({
+			displayFormat: "MMM d, yyyy",
+			displayFormatType: CalendarType.Gregorian,
+			delimiter: "-"
+		});
+
+		const aDates = oDateRangeSelection._parseValue("Jan 1, 2019 - Jan 1, 2019");
+
+		assert.ok(aDates[0], "First date is parsed");
+		assert.ok(aDates[1], "Second date is parsed and not collapsed to null");
+		assert.ok(CalendarDate.fromLocalJSDate(oDate).isSame(CalendarDate.fromLocalJSDate(aDates[0])), "First date is correct");
+		assert.ok(CalendarDate.fromLocalJSDate(oDate).isSame(CalendarDate.fromLocalJSDate(aDates[1])), "Second date equals first date");
+
 		oDateRangeSelection.destroy();
 	});
 
@@ -651,15 +690,9 @@ sap.ui.define([
 				delimiter:'-',
 				value: "Nov 1, 2022"
 			});
-		let aDates;
 
 		// act
-		aDates = oDateRangeSelection._splitValueByDelimiter(sFirstDate);
-		//assert
-		assert.strictEqual(aDates.length, 3, "");
-
-		// act
-		aDates = oDateRangeSelection._parseValue(sFirstDate);
+		const aDates = oDateRangeSelection._parseValue(sFirstDate);
 
 		//assert
 		assert.strictEqual(aDates.length, 2, "When a date is submitted, it is expected to be broken down into three components.");
