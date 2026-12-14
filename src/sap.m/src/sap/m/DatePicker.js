@@ -76,7 +76,7 @@ sap.ui.define([
 	"use strict";
 
 
-	var oResourceBundle = Library.getResourceBundleFor("sap.m");
+	const oResourceBundle = Library.getResourceBundleFor("sap.m");
 
 	/**
 	 * Constructor for a new <code>DatePicker</code>.
@@ -233,7 +233,7 @@ sap.ui.define([
 	 * @alias sap.m.DatePicker
 	 * @see {@link fiori:https://experience.sap.com/fiori-design-web/date-picker/ Date Picker}
 	 */
-	var DatePicker = DateTimeField.extend("sap.m.DatePicker", /** @lends sap.m.DatePicker.prototype */ {
+	const DatePicker = DateTimeField.extend("sap.m.DatePicker", /** @lends sap.m.DatePicker.prototype */ {
 		metadata : {
 
 			library : "sap.m",
@@ -452,7 +452,7 @@ sap.ui.define([
 		this._oMinDate.setFullYear(1); // otherwise year 1 will be converted to year 1901
 		this._oMaxDate = UI5Date.getInstance(9999, 11, 31, 23, 59, 59, 999); // set the date for the maximum possible for that day
 
-		var oIcon = this.addEndIcon({
+		const oIcon = this.addEndIcon({
 			id: this.getId() + "-icon",
 			src: this.getIconSrc(),
 			noTabStop: true,
@@ -478,15 +478,15 @@ sap.ui.define([
 		this._bShouldClosePicker = false;
 
 		oIcon.addEventDelegate({
-			onmousedown: function (oEvent) {
+			onmousedown: (oEvent) => {
 				// as the popup closes automatically on blur - we need to remember its state
 				this._bShouldClosePicker = !!this.isOpen();
 			}
-		}, this);
+		});
 
-		oIcon.attachPress(function () {
+		oIcon.attachPress(() => {
 			this.toggleOpen(this._bShouldClosePicker);
-		}, this);
+		});
 	};
 
 	/**
@@ -529,7 +529,7 @@ sap.ui.define([
 	DatePicker.prototype.toggleOpen = function (bOpened) {
 		if (this.getEditable() && this.getEnabled()) {
 			if (bOpened) {
-				var oSelectedDate = this._getCalendar() && this._getSelectedDate();
+				const oSelectedDate = this._getCalendar() && this._getSelectedDate();
 				if (oSelectedDate) {
 					this._selectDate();
 				} else {
@@ -611,7 +611,7 @@ sap.ui.define([
 
 		this._checkMinMaxDate();
 
-		var oValueHelpIcon = this._getValueHelpIcon();
+		const oValueHelpIcon = this._getValueHelpIcon();
 
 		if (oValueHelpIcon) {
 			oValueHelpIcon.setProperty("visible", this.getEditable());
@@ -786,7 +786,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype.onsappageup = function(oEvent){
-		var sConstructorName = this._getCalendarConstructor().getMetadata().getName();
+		const sConstructorName = this._getCalendarConstructor().getMetadata().getName();
 
 		oEvent.preventDefault(); // prevent scrolling
 
@@ -799,7 +799,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype.onsappageupmodifiers = function(oEvent){
-		var sConstructorName = this._getCalendarConstructor().getMetadata().getName();
+		const sConstructorName = this._getCalendarConstructor().getMetadata().getName();
 
 		oEvent.preventDefault(); // prevent scrolling
 
@@ -817,7 +817,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype.onsappagedown = function(oEvent){
-		var sConstructorName = this._getCalendarConstructor().getMetadata().getName();
+		const sConstructorName = this._getCalendarConstructor().getMetadata().getName();
 
 		oEvent.preventDefault(); // prevent scrolling
 
@@ -830,7 +830,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype.onsappagedownmodifiers = function(oEvent){
-		var sConstructorName = this._getCalendarConstructor().getMetadata().getName();
+		const sConstructorName = this._getCalendarConstructor().getMetadata().getName();
 
 		oEvent.preventDefault(); // prevent scrolling
 
@@ -855,8 +855,8 @@ sap.ui.define([
 			return;
 		}
 
-		var oFormatter = this._getFormatter(true);
-		var sChar = String.fromCharCode(oEvent.charCode);
+		const oFormatter = this._getFormatter(true);
+		const sChar = String.fromCharCode(oEvent.charCode);
 
 		if (sChar && oFormatter.sAllowedCharacters && oFormatter.sAllowedCharacters.indexOf(sChar) < 0) {
 			oEvent.preventDefault();
@@ -898,7 +898,7 @@ sap.ui.define([
 	 */
 
 	DatePicker.prototype._getValueHelpIcon = function () {
-		var oValueHelpIcon = this.getAggregation("_endIcon");
+		const oValueHelpIcon = this.getAggregation("_endIcon");
 
 		return oValueHelpIcon && oValueHelpIcon[0];
 	};
@@ -926,7 +926,7 @@ sap.ui.define([
 	DatePicker.prototype.setMinDate = function(oDate) {
 
 		if (!this._isValidDate(oDate)) {
-			throw new Error("Date must be a JavaScript or UI5Date date object; " + this);
+			throw new Error(`Date must be a JavaScript or UI5Date date object; ${this}`);
 		}
 
 		if (deepEqual(this.getMinDate(), oDate)) {
@@ -934,13 +934,13 @@ sap.ui.define([
 		}
 
 		if (oDate) {
-			var iYear = oDate.getFullYear();
+			const iYear = oDate.getFullYear();
 			if (iYear < 1 || iYear > 9999) {
-				throw new Error("Date must be between 0001-01-01 and 9999-12-31; " + this);
+				throw new Error(`Date must be between 0001-01-01 and 9999-12-31; ${this}`);
 			}
 
 			this._oMinDate = UI5Date.getInstance(oDate.getTime());
-			var oDateValue = this.getDateValue();
+			const oDateValue = this.getDateValue();
 			if (oDateValue && oDateValue.getTime() < oDate.getTime()) {
 				this._bValid = false;
 				Log.warning("DateValue not in valid date range", this);
@@ -973,7 +973,7 @@ sap.ui.define([
 	DatePicker.prototype.setMaxDate = function(oDate) {
 
 		if (!this._isValidDate(oDate)) {
-			throw new Error("Date must be a JavaScript or UI5Date date object; " + this);
+			throw new Error(`Date must be a JavaScript or UI5Date date object; ${this}`);
 		}
 
 		if (deepEqual(this.getMaxDate(), oDate)) {
@@ -981,13 +981,13 @@ sap.ui.define([
 		}
 
 		if (oDate) {
-			var iYear = oDate.getFullYear();
+			const iYear = oDate.getFullYear();
 			if (iYear < 1 || iYear > 9999) {
-				throw new Error("Date must be between 0001-01-01 and 9999-12-31; " + this);
+				throw new Error(`Date must be between 0001-01-01 and 9999-12-31; ${this}`);
 			}
 
 			this._oMaxDate = UI5Date.getInstance(oDate.getTime());
-			var oDateValue = this.getDateValue();
+			const oDateValue = this.getDateValue();
 			if (oDateValue && oDateValue.getTime() > oDate.getTime()) {
 				this._bValid = false;
 				Log.warning("DateValue not in valid date", this);
@@ -1010,7 +1010,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype.setCurrentDateButton = function(bShow) {
-		var oCalendar = this._getCalendar();
+		const oCalendar = this._getCalendar();
 		oCalendar && oCalendar.setCurrentDateButton(bShow);
 		return this.setProperty("showCurrentDateButton", bShow);
 	};
@@ -1019,8 +1019,8 @@ sap.ui.define([
 
 		if (this._oMinDate.getTime() > this._oMaxDate.getTime()) {
 			Log.warning("minDate > MaxDate -> dates switched", this);
-			var oMaxDate = UI5Date.getInstance(this._oMinDate.getTime());
-			var oMinDate = UI5Date.getInstance(this._oMaxDate.getTime());
+			const oMaxDate = UI5Date.getInstance(this._oMinDate.getTime());
+			const oMinDate = UI5Date.getInstance(this._oMaxDate.getTime());
 			oMaxDate.setHours(23, 59, 59, 999);
 			oMinDate.setHours(0, 0, 0, 0);
 			this._oMinDate = UI5Date.getInstance(oMinDate.getTime());
@@ -1033,14 +1033,14 @@ sap.ui.define([
 			}
 		}
 
-		var oDateValue = this.getDateValue();
+		const oDateValue = this.getDateValue();
 
 		if (oDateValue &&
 			(oDateValue.getTime() < this._oMinDate.getTime() || oDateValue.getTime() > this._oMaxDate.getTime())) {
 			this._bValid = false;
-			Log.error("dateValue " + oDateValue.toString() + "(value=" + this.getValue() + ") does not match " +
-				"min/max date range(" + this._oMinDate.toString() + " - " + this._oMaxDate.toString() + "). App. " +
-				"developers should take care to maintain dateValue/value accordingly.", this);
+			Log.error(`dateValue ${oDateValue.toString()}(value=${this.getValue()}) does not match ` +
+				`min/max date range(${this._oMinDate.toString()} - ${this._oMaxDate.toString()}). App. ` +
+				`developers should take care to maintain dateValue/value accordingly.`, this);
 		}
 	};
 
@@ -1051,17 +1051,17 @@ sap.ui.define([
 	 * @private
 	 */
 	DatePicker.prototype._syncMinMaxWithBindingConstraints = function () {
-		var oBinding = this.getBinding("value"),
-			oType = oBinding && oBinding.getType && oBinding.getType(),
-			oConstraints = oType && oType.oConstraints, oMin, oMax;
+		const oBinding = this.getBinding("value");
+		const oType = oBinding && oBinding.getType && oBinding.getType();
+		const oConstraints = oType && oType.oConstraints;
 
 		if (!oConstraints || !(oConstraints.minimum || oConstraints.maximum)) {
 			return;
 		}
 
 		// constraints may be Date objects or strings depending on the type/source format
-		oMin = this._toDate(oConstraints.minimum);
-		oMax = this._toDate(oConstraints.maximum);
+		const oMin = this._toDate(oConstraints.minimum);
+		const oMax = this._toDate(oConstraints.maximum);
 
 		if (oMin && oMin.getTime() > this._oMinDate.getTime()) {
 			this._oMinDate = UI5Date.getInstance(oMin.getTime());
@@ -1094,7 +1094,7 @@ sap.ui.define([
 			return vValue;
 		}
 
-		var oParsed = this._parseValue(vValue, false);
+		const oParsed = this._parseValue(vValue, false);
 
 		return (oParsed && oParsed.getTime) ? oParsed : undefined;
 	};
@@ -1112,7 +1112,7 @@ sap.ui.define([
 		}
 
 		// convert date object to value
-		var sValue = this._formatValue(oDate, true);
+		const sValue = this._formatValue(oDate, true);
 
 		if (sValue !== this.getValue()) {
 			this.setLastValue(sValue);
@@ -1128,15 +1128,15 @@ sap.ui.define([
 	DatePicker.prototype.setDisplayFormatType = function(sDisplayFormatType) {
 
 		if (sDisplayFormatType) {
-			var bFound = false;
-			for ( var sType in CalendarType) {
+			let bFound = false;
+			for (const sType in CalendarType) {
 				if (sType == sDisplayFormatType) {
 					bFound = true;
 					break;
 				}
 			}
 			if (!bFound) {
-				throw new Error(sDisplayFormatType + " is not a valid calendar type" + this);
+				throw new Error(`${sDisplayFormatType} is not a valid calendar type${this}`);
 			}
 		}
 
@@ -1170,8 +1170,8 @@ sap.ui.define([
 	 * @public
 	 */
 	DatePicker.prototype.setShowFooter = function(bFlag) {
-		var oPopup = this._oPopup,
-			oCalendar = this._getCalendar();
+		const oPopup = this._oPopup;
+		const oCalendar = this._getCalendar();
 
 		this.setProperty("showFooter", bFlag);
 
@@ -1237,7 +1237,7 @@ sap.ui.define([
 	 */
 	DatePicker.prototype.removeSpecialDate = function(oSpecialDate){
 
-		var oRemoved = this.removeAggregation("specialDates", oSpecialDate, true);
+		const oRemoved = this.removeAggregation("specialDates", oSpecialDate, true);
 
 		_invalidateCalendar.call(this);
 
@@ -1247,7 +1247,7 @@ sap.ui.define([
 
 	DatePicker.prototype.removeAllSpecialDates = function(){
 
-		var aRemoved = this.removeAllAggregation("specialDates", true);
+		const aRemoved = this.removeAllAggregation("specialDates", true);
 
 		_invalidateCalendar.call(this);
 
@@ -1278,12 +1278,12 @@ sap.ui.define([
 
 		this.setAssociation("legend", oLegend, true);
 
-		var sId = this.getLegend();
+		const sId = this.getLegend();
 		if (sId) {
-			var CalendarLegend = sap.ui.require("sap/ui/unified/CalendarLegend");
+			const CalendarLegend = sap.ui.require("sap/ui/unified/CalendarLegend");
 			oLegend = Element.getElementById(sId);
 			if (oLegend && !(typeof CalendarLegend == "function" && oLegend instanceof CalendarLegend)) {
-				throw new Error(oLegend + " is not an sap.ui.unified.CalendarLegend. " + this);
+				throw new Error(`${oLegend} is not an sap.ui.unified.CalendarLegend. ${this}`);
 			}
 		}
 
@@ -1324,9 +1324,9 @@ sap.ui.define([
 		}
 
 		// set date before fire change event
-		var sValue = this._$input.val(),
-			sOldValue = this._formatValue(this.getDateValue()),
-			oDate;
+		let sValue = this._$input.val();
+		const sOldValue = this._formatValue(this.getDateValue());
+		let oDate;
 
 		if (sValue == sOldValue && this._bValid) {
 			// only needed if value really changed
@@ -1366,7 +1366,7 @@ sap.ui.define([
 			this.setLastValue(sValue);
 
 			this.setProperty("value", sValue, true); // no rerendering
-			var sNewValue = this.getValue(); // in databinding a formatter could change the value (including dateValue) directly
+			const sNewValue = this.getValue(); // in databinding a formatter could change the value (including dateValue) directly
 
 			if (this._bValid && sValue == sNewValue) {
 				this.setProperty("dateValue", oDate, true); // no rerendering
@@ -1379,7 +1379,7 @@ sap.ui.define([
 					oDate = this.getDateValue(); // as in databinding a formatter could change the date
 				}
 				this._getCalendar().focusDate(oDate);
-				var oStartDate = this._oDateRange.getStartDate();
+				const oStartDate = this._oDateRange.getStartDate();
 				if ((!oStartDate && oDate) || (oStartDate && oDate && oStartDate.getTime() != oDate.getTime())) {
 					this._oDateRange.setStartDate(UI5Date.getInstance(oDate.getTime()));
 				} else if (oStartDate && !oDate) {
@@ -1401,7 +1401,7 @@ sap.ui.define([
 			sValue = (typeof sValue == "undefined") ? this._$input.val() : sValue.toString();
 			this._curpos = this._$input.cursorPos();
 
-			var oDate = this._parseValue(sValue, true);
+			const oDate = this._parseValue(sValue, true);
 			sValue = this._formatValue(oDate);
 
 			// if set to true, handle the user input and data
@@ -1429,8 +1429,8 @@ sap.ui.define([
 
 		// set displayFormatType as PrimaryCalendarType
 		// not only one because it depends on DataBinding
-		var sCalendarType;
-		var oBinding = this.getBinding("value");
+		let sCalendarType;
+		const oBinding = this.getBinding("value");
 
 		if (oBinding && oBinding.oType && oBinding.oType.oOutputFormat) {
 			sCalendarType = oBinding.oType.oOutputFormat.oFormatOptions.calendarType;
@@ -1446,7 +1446,7 @@ sap.ui.define([
 			this._getCalendar().setPrimaryCalendarType(sCalendarType);
 		}
 
-		var sValue = this._bValid ? this._formatValue(this.getDateValue()) : this.getValue();
+		const sValue = this._bValid ? this._formatValue(this.getDateValue()) : this.getValue();
 		if (sValue != this._$input.val()) {
 			this.onChange(); // to check manually typed in text
 		}
@@ -1537,7 +1537,7 @@ sap.ui.define([
 	 * @returns {string} The message bundle key
 	 */
 	DatePicker.prototype._getAccessibleNameBundleKey = function() {
-		var sConstructorName = this._getCalendarConstructor().getMetadata().getName();
+		const sConstructorName = this._getCalendarConstructor().getMetadata().getName();
 
 		switch (sConstructorName) {
 			case "sap.ui.unified.internal.CustomYearPicker":
@@ -1565,7 +1565,7 @@ sap.ui.define([
 		const aLabels = aExternalLabelRefs.length ? aExternalLabelRefs : aAriaLabelledBy;
 
 		return aLabels
-			.reduce(function(sAccumulator, sCurrent) {
+			.reduce((sAccumulator, sCurrent) => {
 				const oLabelTextControl = Element.getElementById(sCurrent);
 				const sLabelText = oLabelTextControl && oLabelTextControl.getText ? oLabelTextControl.getText() : "";
 				return `${sAccumulator} ${sLabelText}`;
@@ -1618,7 +1618,7 @@ sap.ui.define([
 	 * @private
 	 */
 	DatePicker.prototype._getVisibleDatesRange = function (oCalendar) {
-		var aVisibleDays = oCalendar._getVisibleDays();
+		const aVisibleDays = oCalendar._getVisibleDays();
 
 		// Convert to local date instance
 		return new DateRange({
@@ -1640,11 +1640,11 @@ sap.ui.define([
 				minDate: this.getMinDate(),
 				maxDate: this.getMaxDate(),
 				legend: this.getLegend(),
-				startDateChange: function () {
+				startDateChange: () => {
 						this.fireNavigate({
 							dateRange: this._getVisibleDatesRange(this._getCalendar())
 						});
-					}.bind(this)
+					}
 				});
 
 			this._oCalendar.setShowCurrentDateButton(this.getShowCurrentDateButton());
@@ -1656,12 +1656,12 @@ sap.ui.define([
 
 			// Handle Alt+Up/Down to close the picker when focus is on the calendar
 			this._getCalendar().addDelegate({
-				onsapshow: function(oEvent) {
+				onsapshow: (oEvent) => {
 					this._handleShowHideOnCalendar(oEvent);
-				}.bind(this),
-				onsaphide: function(oEvent) {
+				},
+				onsaphide: (oEvent) => {
 					this._handleShowHideOnCalendar(oEvent);
-				}.bind(this)
+				}
 			});
 
 			if (this.getDomRef()?.closest(".sapUiSizeCompact")) {
@@ -1677,7 +1677,7 @@ sap.ui.define([
 				this._oPopup._getButtonFooter().setVisible(Device.system.phone || this.getShowFooter());
 				this._getCalendar()._bSkipCancelButtonRendering = true;
 				if (!this._oPopup.getContent().length) {
-					var oHeader = this._getValueStateHeader();
+					const oHeader = this._getValueStateHeader();
 					this._oPopup.addContent(this._getValueStateHeader());
 					oHeader.setPopup(this._oPopup._oControl);
 				}
@@ -1698,14 +1698,14 @@ sap.ui.define([
 
 	DatePicker.prototype._attachAfterRenderingDelegate = function()	{
 		this._oCalendarAfterRenderDelegate = {
-			onAfterRendering: function() {
-				var oPopup = this._oPopup && this._oPopup._getPopup();
+			onAfterRendering: () => {
+				const oPopup = this._oPopup && this._oPopup._getPopup();
 				oPopup && oPopup._oLastPosition && oPopup._applyPosition(oPopup._oLastPosition);
 
 				if (this._oPopup.isOpen()) {
 					this._oCalendar.focus();
 				}
-			}.bind(this)
+			}
 		};
 		this._oCalendar.addDelegate(this._oCalendarAfterRenderDelegate);
 	};
@@ -1717,14 +1717,12 @@ sap.ui.define([
 	 * @private
 	 */
 	DatePicker.prototype._getCalendarConstructor = function() {
-		var aPatternSymbolTypes = this._getFormatter(true)
+		const aPatternSymbolTypes = this._getFormatter(true)
 			.aFormatArray
-			.map(function(oPatternSymbolSettings) {
-				return oPatternSymbolSettings.type.toLowerCase();
-			}),
-			bDay = aPatternSymbolTypes.indexOf("day") >= 0,
-			bMonth = aPatternSymbolTypes.indexOf("month") >= 0 || aPatternSymbolTypes.indexOf("monthstandalone") >= 0,
-			bYear =  aPatternSymbolTypes.indexOf("year") >= 0;
+			.map((oPatternSymbolSettings) => oPatternSymbolSettings.type.toLowerCase());
+		const bDay = aPatternSymbolTypes.indexOf("day") >= 0;
+		const bMonth = aPatternSymbolTypes.indexOf("month") >= 0 || aPatternSymbolTypes.indexOf("monthstandalone") >= 0;
+		const bYear =  aPatternSymbolTypes.indexOf("year") >= 0;
 
 		if (bDay && bMonth && bYear) {
 			return Calendar;
@@ -1756,7 +1754,7 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype._fillDateRange = function(){
-		var oDate = this.getDateValue();
+		const oDate = this.getDateValue();
 
 		if (oDate &&
 			oDate.getTime() >= this._oMinDate.getTime() &&
@@ -1767,8 +1765,8 @@ sap.ui.define([
 				this._oDateRange.setStartDate(UI5Date.getInstance(oDate.getTime()));
 			}
 		} else {
-			var oInitialFocusedDateValue = this.getInitialFocusedDateValue();
-			var oFocusDate = oInitialFocusedDateValue ? oInitialFocusedDateValue : UI5Date.getInstance();
+			const oInitialFocusedDateValue = this.getInitialFocusedDateValue();
+			let oFocusDate = oInitialFocusedDateValue ? oInitialFocusedDateValue : UI5Date.getInstance();
 
 			if (oFocusDate.getTime() < this._oMinDate.getTime()) {
 				oFocusDate = this._oMinDate;
@@ -1790,13 +1788,13 @@ sap.ui.define([
 	 * @protected
 	 */
 	DatePicker.prototype.getAccessibilityInfo = function() {
-		var oRenderer = this.getRenderer();
-		var oInfo = InputBase.prototype.getAccessibilityInfo.apply(this, arguments);
-		var sValue = this.getValue() || "";
-		var sRequired = this.getRequired() ? Library.getResourceBundleFor("sap.m").getText("ELEMENT_REQUIRED") : '';
+		const oRenderer = this.getRenderer();
+		const oInfo = InputBase.prototype.getAccessibilityInfo.apply(this, arguments);
+		let sValue = this.getValue() || "";
+		const sRequired = this.getRequired() ? Library.getResourceBundleFor("sap.m").getText("ELEMENT_REQUIRED") : '';
 
 		if (this._bValid) {
-			var oDate = this.getDateValue();
+			const oDate = this.getDateValue();
 			if (oDate) {
 				sValue = this._formatValue(oDate);
 			}
@@ -1807,9 +1805,9 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype._selectDate = function() {
-		var oDateOld = this.getDateValue(),
-			oDate = this._getSelectedDate(),
-			sValue = "";
+		const oDateOld = this.getDateValue();
+		const oDate = this._getSelectedDate();
+		let sValue = "";
 
 		// do not use this.onChange() because output pattern will change date (e.g. only last 2 number of year -> 1966 -> 2066 )
 		if (!deepEqual(oDate, oDateOld)) {
@@ -1876,8 +1874,8 @@ sap.ui.define([
 	};
 
 	DatePicker.prototype._getSelectedDate = function(){
-		var aSelectedDates = this._getCalendar().getSelectedDates(),
-			oDate;
+		const aSelectedDates = this._getCalendar().getSelectedDates();
+		let oDate;
 
 		if (aSelectedDates.length > 0) {
 			oDate = aSelectedDates[0].getStartDate();
@@ -1919,13 +1917,13 @@ sap.ui.define([
 	 */
 	DatePicker.prototype._increaseDate = function(iNumber, sUnit) {
 
-		var oOldDate = this.getDateValue();
-		var iCurpos = this._$input.cursorPos();
+		let oOldDate = this.getDateValue();
+		const iCurpos = this._$input.cursorPos();
 
 		if (oOldDate && this.getEditable() && this.getEnabled()) {
 			// use UniversalDate to calculate new date based on used calendar
-			var sCalendarType;
-			var oBinding = this.getBinding("value");
+			let sCalendarType;
+			const oBinding = this.getBinding("value");
 
 			if (oBinding && oBinding.oType && oBinding.oType.oOutputFormat) {
 				sCalendarType = oBinding.oType.oOutputFormat.oFormatOptions.calendarType;
@@ -1937,16 +1935,16 @@ sap.ui.define([
 				sCalendarType = this.getDisplayFormatType();
 			}
 
-			var oDate = UniversalDate.getInstance(UI5Date.getInstance(oOldDate.getTime()), sCalendarType);
+			let oDate = UniversalDate.getInstance(UI5Date.getInstance(oOldDate.getTime()), sCalendarType);
 			oOldDate = UniversalDate.getInstance(UI5Date.getInstance(oOldDate.getTime()), sCalendarType);
 
 			switch (sUnit) {
 			case "day":
 				oDate.setDate(oDate.getDate() + iNumber);
 				break;
-			case "month":
+			case "month": {
 				oDate.setMonth(oDate.getMonth() + iNumber);
-				var iMonth = (oOldDate.getMonth() + iNumber) % 12;
+				let iMonth = (oOldDate.getMonth() + iNumber) % 12;
 				if (iMonth < 0) {
 					iMonth = 12 + iMonth;
 				}
@@ -1955,6 +1953,7 @@ sap.ui.define([
 					oDate.setDate(oDate.getDate() - 1);
 				}
 				break;
+			}
 			case "year":
 				oDate.setFullYear(oDate.getFullYear() + iNumber);
 				while (oDate.getMonth() != oOldDate.getMonth()) {
@@ -1979,7 +1978,7 @@ sap.ui.define([
 				this._curpos = iCurpos;
 				this._$input.cursorPos(this._curpos);
 
-				var sValue = this.getValue();
+				const sValue = this.getValue();
 				this.fireChangeEvent(sValue, {valid: true});
 			}
 		}
@@ -2016,8 +2015,8 @@ sap.ui.define([
 
 	function _resizeCalendar(oEvent){
 
-		var iDays = oEvent.getParameter("days"),
-			oPopup = this._oPopup._getPopup();
+		const iDays = oEvent.getParameter("days");
+		const oPopup = this._oPopup._getPopup();
 
 		if (iDays > this._renderedDays) {
 			// calendar gets larger, so it could move out of the page -> reposition
@@ -2029,10 +2028,10 @@ sap.ui.define([
 
 	function _checkSpecialDate(oSpecialDate) {
 
-		var DateTypeRange = sap.ui.require("sap/ui/unified/DateTypeRange");
+		const DateTypeRange = sap.ui.require("sap/ui/unified/DateTypeRange");
 
 		if (oSpecialDate && !(DateTypeRange && oSpecialDate instanceof DateTypeRange)) {
-			throw new Error(oSpecialDate + "is not valid for aggregation \"specialDates\" of " + this);
+			throw new Error(`${oSpecialDate}is not valid for aggregation "specialDates" of ${this}`);
 		}
 
 	}

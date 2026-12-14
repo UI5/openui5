@@ -97,10 +97,10 @@ sap.ui.define([
 	"use strict";
 
 	// shortcut for sap.ui.unified.CalendarDayType
-	var CalendarDayType = unifiedLibrary.CalendarDayType;
+	const CalendarDayType = unifiedLibrary.CalendarDayType;
 
 	createAndAppendDiv("content");
-	var sMyxml =
+	const sMyxml =
 		"<mvc:View xmlns:mvc=\"sap.ui.core.mvc\" xmlns=\"sap.m\">" +
 		"	<VBox binding=\"{/EdmTypesCollection(ID='1')}\">" +
 		"		<DatePicker id=\"picker1\"" +
@@ -152,27 +152,27 @@ sap.ui.define([
 		"</mvc:View>";
 
 
-	var bChange = false;
-	var sValue = "";
-	var bValid = false;
-	var sId = "";
+	let bChange = false;
+	let sValue = "";
+	let bValid = false;
+	let sId = "";
 
-	var oDefaultMinDate = new DatePicker()._oMinDate;
-	var oDefaultMaxDate = new DatePicker()._oMaxDate;
+	const oDefaultMinDate = new DatePicker()._oMinDate;
+	const oDefaultMaxDate = new DatePicker()._oMaxDate;
 
 	function handleChange(oEvent){
-		var oDP = oEvent.oSource;
+		const oDP = oEvent.oSource;
 		sValue = oEvent.getParameter("newValue");
 		bValid = oEvent.getParameter("valid");
 		bChange = true;
 		sId = oDP.getId();
 	}
 
-	var oDP1 = new DatePicker("DP1", {
+	const oDP1 = new DatePicker("DP1", {
 		change: handleChange
 		}).placeAt("content");
 
-	var oDP2 = new DatePicker("DP2", {
+	const oDP2 = new DatePicker("DP2", {
 		width: "250px",
 		value: "2014-04-01",
 		valueFormat: "yyyy-MM-dd",
@@ -180,13 +180,13 @@ sap.ui.define([
 		change: handleChange
 		}).placeAt("content");
 
-	var oDP3 = new DatePicker("DP3", {
+	const oDP3 = new DatePicker("DP3", {
 		dateValue: UI5Date.getInstance("2014", "03", "01"),
 		displayFormat: "long",
 		change: handleChange
 		}).placeAt("content");
 
-	var oDP5 = new DatePicker("DP5", {
+	const oDP5 = new DatePicker("DP5", {
 		dateValue: UI5Date.getInstance("2015", "10", "23"),
 		displayFormat: "long",
 		displayFormatType: "Islamic",
@@ -194,14 +194,14 @@ sap.ui.define([
 		change: handleChange
 		}).placeAt("content");
 
-	var oDP6 = new DatePicker("DP6", {
+	const oDP6 = new DatePicker("DP6", {
 		width: "250px",
 		value: {
 			path: "/dateValue",
 			type: new TypeDate({style: "short", strictParsing: true})}
 		}).placeAt("content");
 
-	var oDP7 = new DatePicker("DP7", {
+	const oDP7 = new DatePicker("DP7", {
 		width: "250px",
 		value: {
 			path: "/dateValue1",
@@ -211,14 +211,14 @@ sap.ui.define([
 	// attach the model and central parse and validation handlers to the UIArea
 	const oUIArea = UIAreaRegistry.get("content");
 
-	var oModel = new JSONModel();
+	const oModel = new JSONModel();
 	oModel.setData({
 		dateValue: UI5Date.getInstance("2015", "10", "23"),
 		dateValue1: UI5Date.getInstance("2015", "10", "23")
 	});
 	oUIArea.setModel(oModel);
 
-	var bParseError = false;
+	let bParseError = false;
 	oUIArea.attachParseError(
 			function(oEvent) {
 				sId = oEvent.getParameter("element").getId();
@@ -227,7 +227,7 @@ sap.ui.define([
 				bParseError = true;
 			});
 
-	var bValidationSuccess = false;
+	let bValidationSuccess = false;
 	oUIArea.attachValidationSuccess(
 			function(oEvent) {
 				sId = oEvent.getParameter("element").getId();
@@ -521,7 +521,7 @@ sap.ui.define([
 
 	QUnit.test("data binding with sap.ui.model.type.Date", function(assert) {
 		// arrange
-		var oDatePicker = new DatePicker({
+		const oDatePicker = new DatePicker({
 			value: {
 				path: "/myTimestamp",
 				type: new TypeDate({
@@ -531,7 +531,7 @@ sap.ui.define([
 				})
 			}
 		});
-		var oExpectedDate = UI5Date.getInstance(2015, 0, 6);
+		const oExpectedDate = UI5Date.getInstance(2015, 0, 6);
 
 		// act
 		oDatePicker.setModel(new JSONModel({
@@ -551,7 +551,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("data binding with OData", function(assert) {
-		var done = assert.async();
+		const done = assert.async();
 
 		TestUtils.useFakeServer(sinon.sandbox.create(),
 			"sap/ui/core/demokit/sample/ViewTemplate/types/data", {
@@ -563,7 +563,7 @@ sap.ui.define([
 				}
 			});
 
-		var oModelV2 = new ODataModel({
+		const oModelV2 = new ODataModel({
 			serviceUrl : "/sap/opu/odata/sap/ZUI5_EDM_TYPES/",
 			useBatch : false
 		});
@@ -576,7 +576,7 @@ sap.ui.define([
 				.placeAt("qunit-fixture");
 
 			oModelV2.attachRequestCompleted(function () {
-				var oDate = UI5Date.getInstance(1420529121547); // Tue Jan 06 2015 09:25:21 GMT+0200 (FLE Standard Time)
+				const oDate = UI5Date.getInstance(1420529121547); // Tue Jan 06 2015 09:25:21 GMT+0200 (FLE Standard Time)
 
 				assert.equal(view.byId("picker1")._$input.val(), DateFormat.getDateTimeInstance().format(oDate), "picker1 has correct value!");
 				assert.equal(view.byId("picker1").isValidValue(), true, "picker1 has valid value!");
@@ -592,17 +592,17 @@ sap.ui.define([
 	});
 
 	QUnit.test("data binding with sap.ui.model.odata.type.DateTime", function(assert) {
-		var oDate = UI5Date.getInstance(2017, 0, 1, 0, 0, 0);
-		var oModel = new JSONModel({
+		const oDate = UI5Date.getInstance(2017, 0, 1, 0, 0, 0);
+		const oModel = new JSONModel({
 			myDate: undefined
 		});
-		var oDateTimeType = new DateTime({
+		const oDateTimeType = new DateTime({
 			//Format Options
 		},{
 			//Constraints
 			displayFormat: "Date"
 		});
-		var oDatePicker = new DatePicker({
+		const oDatePicker = new DatePicker({
 			value: {
 				path: "/myDate",
 				type: oDateTimeType
@@ -786,17 +786,17 @@ sap.ui.define([
 	});
 
 	QUnit.test("setMinDate when dateValue does not match the new min date", async function(assert) {
-		var oDateValue = UI5Date.getInstance(2017, 0, 1),
-			oNewMinDate = UI5Date.getInstance(2018, 0, 1),
-			oSut = new DatePicker({
+		const oDateValue = UI5Date.getInstance(2017, 0, 1);
+		const oNewMinDate = UI5Date.getInstance(2018, 0, 1);
+		const oSut = new DatePicker({
 				valueFormat: "yyyyMMdd",
 				dateValue: oDateValue
-			}),
-			sExpectedErrorMsg = "dateValue " + oDateValue.toString() + "(value=20170101) does not match" +
-				" min/max date range(" + oNewMinDate.toString() + " - " + oDefaultMaxDate.toString() + ")." +
-				" App. developers should take care to maintain dateValue/value accordingly.",
-			oSpySetProperty = this.spy(oSut, "setProperty"),
-			oSpyLogError = this.spy(Log, "error");
+			});
+		const sExpectedErrorMsg = `dateValue ${oDateValue.toString()}(value=20170101) does not match` +
+				` min/max date range(${oNewMinDate.toString()} - ${oDefaultMaxDate.toString()}).` +
+				` App. developers should take care to maintain dateValue/value accordingly.`;
+		const oSpySetProperty = this.spy(oSut, "setProperty");
+		const oSpyLogError = this.spy(Log, "error");
 
 		oSut.placeAt("qunit-fixture");
 		await nextUIUpdate();
@@ -818,17 +818,17 @@ sap.ui.define([
 	});
 
 	QUnit.test("setMaxDate when dateValue does not match the new max date", async function(assert) {
-		var oDateValue = UI5Date.getInstance(2017, 0, 1),
-			oNewMaxDate = UI5Date.getInstance(2016, 0, 1),
-			oSut = new DatePicker({
+		const oDateValue = UI5Date.getInstance(2017, 0, 1);
+		const oNewMaxDate = UI5Date.getInstance(2016, 0, 1);
+		const oSut = new DatePicker({
 				valueFormat: "yyyyMMdd",
 				dateValue: oDateValue
-			}),
-			sExpectedErrorMsg = "dateValue " + oDateValue.toString() + "(value=20170101) does not match" +
-				" min/max date range(" + oDefaultMinDate.toString() + " - " + UI5Date.getInstance(oNewMaxDate.setHours(23, 59, 59)).toString() + ")." +
-				" App. developers should take care to maintain dateValue/value accordingly.",
-			oSpySetProperty = this.spy(oSut, "setProperty"),
-			oSpyLogError = this.spy(Log, "error");
+			});
+		const sExpectedErrorMsg = `dateValue ${oDateValue.toString()}(value=20170101) does not match` +
+				` min/max date range(${oDefaultMinDate.toString()} - ${UI5Date.getInstance(oNewMaxDate.setHours(23, 59, 59)).toString()}).` +
+				` App. developers should take care to maintain dateValue/value accordingly.`;
+		const oSpySetProperty = this.spy(oSut, "setProperty");
+		const oSpyLogError = this.spy(Log, "error");
 
 		oSut.placeAt("qunit-fixture");
 		await nextUIUpdate();
@@ -1253,14 +1253,12 @@ sap.ui.define([
 	});
 
 	QUnit.test("Year and year range pickers are correctly managed when the year is the first one available", async function (assert) {
-		var oCalendar;
-
 		// prepare
 		this.oDp.setMaxDate(UI5Date.getInstance(2020, 0, 1));
 
 		// act
 		this.oDp.toggleOpen();
-		oCalendar = this.oDp._getCalendar();
+		const oCalendar = this.oDp._getCalendar();
 		oCalendar._showYearPicker();
 		await nextUIUpdate();
 
@@ -1293,14 +1291,12 @@ sap.ui.define([
 	});
 
 	QUnit.test("Year and year range pickers are correctly managed when the year is the last one available", async function (assert) {
-		var oCalendar;
-
 		// prepare
 		this.oDp.setMinDate(UI5Date.getInstance(9999, 11, 1));
 
 		// act
 		this.oDp.toggleOpen();
-		oCalendar = this.oDp._getCalendar();
+		const oCalendar = this.oDp._getCalendar();
 		oCalendar._showYearPicker();
 		await nextUIUpdate();
 
