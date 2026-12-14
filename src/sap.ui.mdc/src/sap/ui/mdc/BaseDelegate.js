@@ -24,7 +24,7 @@ sap.ui.define(['sap/ui/mdc/enums/BaseType', 'sap/ui/mdc/DefaultTypeMap', "sap/ba
 	/**
 	 * Returns a TypeUtil for this delegate.
 	 *
-	 * @param {sap.ui.mdc.Control} oControl Delegate payload object
+	 * @param {sap.ui.mdc.Control} oControl control instance
 	 * @return {sap.ui.mdc.util.TypeUtil|module:sap/ui/mdc/util/TypeMap} configured TypeUtil/TypeMap
 	 * @since 1.79.0
 	 * @deprecated since 1.115.0 - please see {@link #getTypeMap}
@@ -39,7 +39,7 @@ sap.ui.define(['sap/ui/mdc/enums/BaseType', 'sap/ui/mdc/DefaultTypeMap', "sap/ba
 	/**
 	 * Returns the typeutil configuration for this delegate.
 	 *
-	 * @param {sap.ui.mdc.Control} oControl Delegate payload object
+	 * @param {sap.ui.mdc.Control} oControl control instance
 	 * @return {module:sap/ui/mdc/util/TypeMap} typeMap configuration for this delegate
 	 * Note: The returned array will also serve as a key in the weakmap-based typeutil cache of BaseDelegate
 	 * @since 1.114.0
