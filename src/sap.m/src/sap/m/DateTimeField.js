@@ -49,7 +49,7 @@ sap.ui.define([
 	"use strict";
 
 	// shortcut for sap.ui.core.ValueState
-	var ValueState = coreLibrary.ValueState;
+	const ValueState = coreLibrary.ValueState;
 
 	/**
 	 * Constructor for a new <code>sap.m.DateTimeField</code>.
@@ -155,7 +155,7 @@ sap.ui.define([
 	DateTimeField.prototype.setValue = function (sValue) {
 		sValue = this.validateProperty("value", sValue); // to convert null and undefined to ""
 
-		var sOldValue = this.getValue();
+		const sOldValue = this.getValue();
 		if (sValue === sOldValue) {
 			return this;
 		} else {
@@ -163,7 +163,7 @@ sap.ui.define([
 		}
 
 		// convert to date object and check validity on output
-		var oDate = this._parseAndValidateValue(sValue);
+		const oDate = this._parseAndValidateValue(sValue);
 		this.setProperty("dateValue", oDate, this._bPreferUserInteraction);
 
 		// do not call InputBase.setValue because the displayed value and the output value might have different pattern
@@ -177,7 +177,7 @@ sap.ui.define([
 		this._bValid = true;
 
 		// convert to date object
-		var oDate;
+		let oDate;
 		if (sValue) {
 			try {
 				oDate = this._parseValue(sValue);
@@ -203,7 +203,7 @@ sap.ui.define([
 			return;
 		}
 		// convert to output
-		var sOutputValue = oDate ? this._formatValue(oDate) : sValue;
+		const sOutputValue = oDate ? this._formatValue(oDate) : sValue;
 
 		if (this._bPreferUserInteraction) {
 			// Handle the value concurrency before setting the value property of the control,
@@ -223,10 +223,10 @@ sap.ui.define([
 	 */
 	DateTimeField.prototype._inPreferredUserInteraction = function() {
 		if (this._bPreferUserInteraction && this.getDomRef()) {
-			var oInnerDomRef = this.getFocusDomRef(),
-				sInputDOMValue = oInnerDomRef && this._getInputValue(),
-				sInputPropertyValue = this.getProperty("value"),
-				bInputFocused = document.activeElement === oInnerDomRef;
+			const oInnerDomRef = this.getFocusDomRef();
+			const sInputDOMValue = oInnerDomRef && this._getInputValue();
+			const sInputPropertyValue = this.getProperty("value");
+			const bInputFocused = document.activeElement === oInnerDomRef;
 
 			// if the user is currently in the field and he has typed a value,
 			// the changes from the model should not overwrite the user input
@@ -271,7 +271,7 @@ sap.ui.define([
 		oDate = this._dateValidation(oDate);
 
 		// convert date object to value
-		var sValue = this._formatValue(oDate, true);
+		const sValue = this._formatValue(oDate, true);
 
 		if (sValue !== this.getValue()) {
 			this.setLastValue(sValue);
@@ -281,7 +281,7 @@ sap.ui.define([
 
 		if (this.getDomRef()) {
 			// convert to output
-			var sOutputValue = this._formatValue(oDate);
+			const sOutputValue = this._formatValue(oDate);
 
 			if (this._$input.val() !== sOutputValue) {
 				this._$input.val(sOutputValue);
@@ -296,7 +296,7 @@ sap.ui.define([
 		// if valueFormat changes the value must be parsed again
 		this.setProperty("valueFormat", sValueFormat, true); // no rerendering
 
-		var sValue = this.getValue();
+		const sValue = this.getValue();
 
 		if (sValue) {
 			this._handleDateValidation(this._parseValue(sValue));
@@ -360,7 +360,7 @@ sap.ui.define([
 			return;
 		}
 
-		var sValue = this.getDOMValue();
+		const sValue = this.getDOMValue();
 
 		if (sValue !== this._sPreviousValue) {
 			this.fireLiveChange({
@@ -419,11 +419,11 @@ sap.ui.define([
 
 	DateTimeField.prototype._getPlaceholder = function() {
 
-		var sPlaceholder = this.getPlaceholder(),
-			oBinding = this.getBinding("value"),
-			oBindingType = oBinding && oBinding.getType && oBinding.getType();
+		let sPlaceholder = this.getPlaceholder();
+		const oBinding = this.getBinding("value");
+		const oBindingType = oBinding && oBinding.getType && oBinding.getType();
 
-		if (!sPlaceholder) {
+if (!sPlaceholder) {
 			if (oBindingType instanceof SimpleDateType) {
 				return oBindingType.getPlaceholderText(this._oMinDate, this._oMaxDate);
 			}
@@ -447,14 +447,14 @@ sap.ui.define([
 	};
 
 	DateTimeField.prototype._parseValue = function (sValue, bDisplayFormat) {
-		var oBinding = this.getBinding("value"),
-			oBindingType = oBinding && oBinding.getType && oBinding.getType(),
-			// The internal "_getFormatter" method gets called now if there is a binding to the "value" property with
-			// a supported binding type. As a result all needed internal control variables are created.
-			oFormatter = this._getFormatter(bDisplayFormat),
-			oFormatOptions,
-			oDateLocal,
-			oDate;
+		const oBinding = this.getBinding("value");
+		const oBindingType = oBinding && oBinding.getType && oBinding.getType();
+		// The internal "_getFormatter" method gets called now if there is a binding to the "value" property with
+		// a supported binding type. As a result all needed internal control variables are created.
+		const oFormatter = this._getFormatter(bDisplayFormat);
+		let oFormatOptions;
+		let oDateLocal;
+		let oDate;
 
 		if (this._isSupportedBindingType(oBindingType)) {
 			try {
@@ -495,10 +495,10 @@ sap.ui.define([
 			return "";
 		}
 
-		var oBinding = this.getBinding("value"),
-			oBindingType = oBinding && oBinding.getType && oBinding.getType(),
-			oFormatOptions,
-			oDateUTC;
+		const oBinding = this.getBinding("value");
+		const oBindingType = oBinding && oBinding.getType && oBinding.getType();
+		let oFormatOptions;
+		let oDateUTC;
 
 		if (this._isSupportedBindingType(oBindingType)) {
 			if ((oBindingType.oFormatOptions && oBindingType.oFormatOptions.UTC) || (oBindingType.oConstraints && oBindingType.oConstraints.isDateOnly)) {
@@ -547,11 +547,11 @@ sap.ui.define([
 
 	/* The bDisplayFormat variable defines whether the result is in displayFormat(true) or valueFormat(false) */
 	DateTimeField.prototype._getFormatter = function (bDisplayFormat) {
-		var sPattern = this._getBoundValueTypePattern(),
-			bRelative = false, // if true strings like "Tomorrow" are parsed fine
-			oFormat,
-			oBinding = this.getBinding("value"),
-			sCalendarType;
+		let sPattern = this._getBoundValueTypePattern();
+		const oBinding = this.getBinding("value");
+		let bRelative = false; // if true strings like "Tomorrow" are parsed fine
+		let oFormat;
+		let sCalendarType;
 
 		if (oBinding && oBinding.oType && oBinding.oType.oOutputFormat) {
 			bRelative = !!oBinding.oType.oOutputFormat.oFormatOptions.relative;
@@ -621,7 +621,7 @@ sap.ui.define([
 	};
 
 	DateTimeField.prototype._getDisplayFormatPattern = function () {
-		var sPattern = this._getBoundValueTypePattern();
+		let sPattern = this._getBoundValueTypePattern();
 
 		if (sPattern) {
 			return sPattern;
@@ -637,10 +637,10 @@ sap.ui.define([
 	};
 
 	DateTimeField.prototype._getBoundValueTypePattern = function () {
-		var oBinding = this.getBinding("value"),
-			oBindingType = oBinding && oBinding.getType && oBinding.getType();
+		const oBinding = this.getBinding("value");
+		const oBindingType = oBinding && oBinding.getType && oBinding.getType();
 
-		if (oBindingType instanceof SimpleDateType) {
+if (oBindingType instanceof SimpleDateType) {
 			return oBindingType.getOutputPattern();
 		}
 
@@ -673,15 +673,15 @@ sap.ui.define([
 	 * @private
 	 */
 	DateTimeField.prototype._getDefaultTextForPickerValueStateContent = function() {
-		var sValueState = this.getValueState(),
-			oResourceBundle,
-			sText;
+		const sValueState = this.getValueState();
+		let oResourceBundle;
+		let sText;
 
 		if (sValueState === ValueState.None) {
 			sText = "";
 		} else {
 			oResourceBundle = Library.getResourceBundleFor("sap.ui.core");
-			sText = oResourceBundle.getText("VALUE_STATE_" + sValueState.toUpperCase());
+			sText = oResourceBundle.getText(`VALUE_STATE_${sValueState.toUpperCase()}`);
 		}
 
 		return sText;
@@ -689,7 +689,7 @@ sap.ui.define([
 
 	// support for SemanticFormElement
 	DateTimeField.prototype.getFormFormattedValue = function() {
-		var oDate = this.getDateValue();
+		const oDate = this.getDateValue();
 		return this._formatValue(oDate);
 	};
 

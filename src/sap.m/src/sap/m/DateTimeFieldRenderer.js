@@ -10,7 +10,7 @@ sap.ui.define(['sap/ui/core/Renderer', './InputBaseRenderer'], function(Renderer
 	 * @namespace
 	 * @alias sap.m.DateTimeFieldRenderer
 	 */
-	var DateTimeFieldRenderer = Renderer.extend(InputBaseRenderer);
+	const DateTimeFieldRenderer = Renderer.extend(InputBaseRenderer);
 	DateTimeFieldRenderer.apiVersion = 2;
 
 	/**
