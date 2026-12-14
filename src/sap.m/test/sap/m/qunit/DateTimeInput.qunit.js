@@ -33,60 +33,59 @@ sap.ui.define([
 	"use strict";
 
 	createAndAppendDiv("content");
-	var sDtiView =
-		"<mvc:View xmlns:mvc=\"sap.ui.core.mvc\" xmlns=\"sap.m\">" +
-		"	<VBox>" +
-		"		<DateTimeInput id=\"typeDate\"" +
-		"			type=\"Date\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.Date'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"typeTime\"" +
-		"			type=\"Time\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.Time'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"typeDateTime\"" +
-		"			type=\"DateTime\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.DateTime'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"dateVSdate\"" +
-		"			type=\"Date\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.Date'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"dateVSdatetime\"" +
-		"			type=\"Date\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.DateTime'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"datetimeVSdate\"" +
-		"			type=\"DateTime\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.Date'" +
-		"			}\"" +
-		"		/>" +
-		"		<DateTimeInput id=\"datetimeVSdatetime\"" +
-		"			type=\"DateTime\"" +
-		"			value=\"{" +
-		"				path: '/dateVal'," +
-		"				type: 'sap.ui.model.type.DateTime'" +
-		"			}\"" +
-		"		/>" +
-		"	</VBox>" +
-		"</mvc:View>";
+	const sDtiView = `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m">
+	<VBox>
+		<DateTimeInput id="typeDate"
+			type="Date"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.Date'
+			}"
+		/>
+		<DateTimeInput id="typeTime"
+			type="Time"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.Time'
+			}"
+		/>
+		<DateTimeInput id="typeDateTime"
+			type="DateTime"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.DateTime'
+			}"
+		/>
+		<DateTimeInput id="dateVSdate"
+			type="Date"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.Date'
+			}"
+		/>
+		<DateTimeInput id="dateVSdatetime"
+			type="Date"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.DateTime'
+			}"
+		/>
+		<DateTimeInput id="datetimeVSdate"
+			type="DateTime"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.Date'
+			}"
+		/>
+		<DateTimeInput id="datetimeVSdatetime"
+			type="DateTime"
+			value="{
+				path: '/dateVal',
+				type: 'sap.ui.model.type.DateTime'
+			}"
+		/>
+	</VBox>
+</mvc:View>`;
 
 
 
@@ -96,32 +95,32 @@ sap.ui.define([
 	};
 
 
-	var oNow = UI5Date.getInstance(),
-		sValueFormat = "yyyy-MM-dd",
-		sDateValue1 = "2012-05-29",
-		sDateValue2 = "1984-03-26",
-		sDateValue3 = "1984-03-04",
-		oModel = new JSONModel(),
-		oFormatter = DateFormat.getDateInstance({
-			pattern : sValueFormat
-		});
+	const oNow = UI5Date.getInstance();
+	const sValueFormat = "yyyy-MM-dd";
+	const sDateValue1 = "2012-05-29";
+	const sDateValue2 = "1984-03-26";
+	const sDateValue3 = "1984-03-04";
+	const oModel = new JSONModel();
+	const oFormatter = DateFormat.getDateInstance({
+		pattern : sValueFormat
+	});
 
 	oModel.setData({
 		dateVal : UI5Date.getInstance(+oNow)
 	});
 
-	var sValue = "";
-	var bValid = false;
-	var sId = "";
+	let sValue = "";
+	let bValid = false;
+	let sId = "";
 
 	function handleChange(oEvent){
-			var oDTI = oEvent.oSource;
+			const oDTI = oEvent.oSource;
 			sValue = oEvent.getParameter("newValue");
 			bValid = oEvent.getParameter("valid");
 			sId = oDTI.getId();
 		}
 
-	var dti0 = new DateTimeInput({
+	const dti0 = new DateTimeInput({
 			displayFormat : "dd MMMM, yyyy",
 			valueFormat : sValueFormat,
 			placeholder : "Test",
@@ -161,19 +160,19 @@ sap.ui.define([
 
 	QUnit.test("Set and Get Date Value ", function(assert) {
 
-		var oDateValue1 = oFormatter.parse(sDateValue1);
+		const oDateValue1 = oFormatter.parse(sDateValue1);
 		dti0.setValue(sDateValue1);
 		oCore.applyChanges();
 		assert.strictEqual(dti0.getValue(), sDateValue1, "value after setValue: " + sDateValue1);
-		assert.strictEqual(+dti0.getDateValue(), +oDateValue1, "dateValue after setValue : " + oDateValue1 + " " + dti0.getDateValue());
+		assert.strictEqual(+dti0.getDateValue(), +oDateValue1, `dateValue after setValue : ${oDateValue1} ${dti0.getDateValue()}`);
 
-		var oDateValue2 = oFormatter.parse(sDateValue2);
+		const oDateValue2 = oFormatter.parse(sDateValue2);
 		dti0.setDateValue(oDateValue2);
 		oCore.applyChanges();
 		assert.strictEqual(dti0.getValue(), sDateValue2, "value after setDateValue: " + sDateValue2);
 		assert.strictEqual(+dti0.getDateValue(), +oDateValue2, "dateValue after setDateValue : " + oDateValue2);
 
-		var oDateValue3 = oFormatter.parse(sDateValue3);
+		const oDateValue3 = oFormatter.parse(sDateValue3);
 		oModel.setData({
 			dateVal : oDateValue3
 		});
@@ -189,7 +188,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("picker properties", function(assert) {
-		var oDatePicker = dti0.getAggregation("_picker");
+		let oDatePicker = dti0.getAggregation("_picker");
 		assert.equal(dti0.getValue(), oDatePicker.getValue(), "DatePicker value");
 		assert.equal(dti0.getDateValue().getTime(), oDatePicker.getDateValue().getTime(), "DatePicker Datealue");
 		assert.equal(dti0.getValueFormat(), oDatePicker.getValueFormat(), "DatePicker valueFormat");
@@ -207,10 +206,10 @@ sap.ui.define([
 	// BCP: 1880065660
 	QUnit.test("setDateValue with iframe's JS date object should set properly the date", function (assert) {
 		// arrange
-		var oDTI = new DateTimeInput(),
-				iframe = document.createElement('iframe');
+		let oDTI = new DateTimeInput();
+				let iframe = document.createElement('iframe');
 		document.body.appendChild(iframe);
-		var oWindow = iframe.contentWindow;
+		const oWindow = iframe.contentWindow;
 		oWindow.dateObj = new oWindow.Date(2017, 11, 12);
 
 		// act
@@ -228,7 +227,7 @@ sap.ui.define([
 
 
 	QUnit.test("Invalid Value", function(assert) {
-		var sInvalidValue = ":)";
+		const sInvalidValue = ":)";
 
 		dti2.setValue(sInvalidValue);
 		oCore.applyChanges();
@@ -240,8 +239,8 @@ sap.ui.define([
 	QUnit.module("Interaction");
 
 	QUnit.test("Change event", function(assert) {
-		var oDateValue2 = oFormatter.parse(sDateValue2);
-		var oDatePicker = dti0.getAggregation("_picker");
+		const oDateValue2 = oFormatter.parse(sDateValue2);
+		const oDatePicker = dti0.getAggregation("_picker");
 		sValue = "";
 		bValid = true;
 		sId = "";
@@ -272,35 +271,35 @@ sap.ui.define([
 
 	QUnit.test("Databinding type of 'value' property vs DateTimeInput type", function (assert) {
 		//Prepare
-		var oMyLocalModel = new JSONModel({dateVal: UI5Date.getInstance()});
+		const oMyLocalModel = new JSONModel({dateVal: UI5Date.getInstance()});
 
 		return XMLView.create({
 			definition: sDtiView
-		}).then(function(oView) {
-			var oDateVSdate = oView.byId("dateVSdate"),
-				oDateVSdatetime = oView.byId("dateVSdatetime"),
-				oDatetimeVSdate = oView.byId("datetimeVSdate"),
-				oDatetimeVSdatetime = oView.byId("datetimeVSdatetime"),
-				aAllDateTimeInputs = [oDateVSdate, oDateVSdatetime, oDatetimeVSdate, oDatetimeVSdatetime];
+		}).then((oView) => {
+			const oDateVSdate = oView.byId("dateVSdate");
+				const oDateVSdatetime = oView.byId("dateVSdatetime");
+				const oDatetimeVSdate = oView.byId("datetimeVSdate");
+				const oDatetimeVSdatetime = oView.byId("datetimeVSdatetime");
+				const aAllDateTimeInputs = [oDateVSdate, oDateVSdatetime, oDatetimeVSdate, oDatetimeVSdatetime];
 
 			oView.setModel(oMyLocalModel);
 			oView.placeAt("qunit-fixture");
 			oCore.applyChanges();
 
-			aAllDateTimeInputs.forEach(function (oDTI) {
+			aAllDateTimeInputs.forEach((oDTI) => {
 				//Act
 				oDTI.focus();
 				this.clock.tick(500);
-				jQuery("#" + oDTI.getId() + "-Picker-icon").trigger("click");
+				jQuery(`#${oDTI.getId()}-Picker-icon`).trigger("click");
 
 				//Assert
-				var oPicker = jQuery("#" + oDTI.getId() + "-Picker-cal");
+				const oPicker = jQuery(`#${oDTI.getId()}-Picker-cal`);
 				assert.ok(oPicker, "There should be a calendar in the DOM");
-			}.bind(this));
+			});
 
 			//Cleanup
 			oView.destroy();
-		}.bind(this));
+		});
 	});
 
 	QUnit.test("Destroy", function(assert) {
@@ -310,7 +309,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("value state and value state message", function(assert) {
-		var oPicker = dti4.getAggregation("_picker");
+		const oPicker = dti4.getAggregation("_picker");
 		dti4.focus();
 		this.clock.tick(0); // need some time the popup to be opened in IE
 		assert.ok(oPicker._oValueStateMessage._oPopup.isOpen(), "error message is open");
@@ -325,9 +324,9 @@ sap.ui.define([
 	QUnit.module("Accessibility");
 
 	QUnit.test("getAccessibilityInfo", function(assert) {
-		var oInput = new DateTimeInput();
+		const oInput = new DateTimeInput();
 		assert.ok(!!oInput.getAccessibilityInfo, "DateTimeInput has a getAccessibilityInfo function");
-		var oInfo = oInput.getAccessibilityInfo();
+		const oInfo = oInput.getAccessibilityInfo();
 		assert.ok(!!oInfo, "getAccessibilityInfo returns a info object");
 		//Rest is tested in unit tests of inner controls
 		oInput.destroy();
@@ -335,11 +334,11 @@ sap.ui.define([
 
 	QUnit.module("Private");
 	QUnit.test("_getPickerByTypeAndPattern", function(assert) {
-		var sDatePattern = DateFormat.getDateInstance().oFormatOptions.pattern,
-				sTimePattern = DateFormat.getTimeInstance().oFormatOptions.pattern,
-				sDateTimePattern = DateFormat.getDateTimeInstance().oFormatOptions.pattern,
-				oPicker,
-				oNewPicker;
+		const sDatePattern = DateFormat.getDateInstance().oFormatOptions.pattern;
+		const sTimePattern = DateFormat.getTimeInstance().oFormatOptions.pattern;
+		const sDateTimePattern = DateFormat.getDateTimeInstance().oFormatOptions.pattern;
+		let oPicker;
+		let oNewPicker;
 
 		return Promise.all([
 			//1.1 sap.m.DateTimeInput.Date vs date pattern
@@ -373,11 +372,11 @@ sap.ui.define([
 		//helpers
 
 		function prepare() { //creates view with 3 DateTimeInputs where the type and its binding type are equal
-			var oMyLocalModel = new JSONModel({dateVal: UI5Date.getInstance()});
+			const oMyLocalModel = new JSONModel({dateVal: UI5Date.getInstance()});
 
 			return XMLView.create({
 				definition: sDtiView
-			}).then(function(oView) {
+			}).then((oView) => {
 				oView.setModel(oMyLocalModel);
 				oView.placeAt("qunit-fixture");
 				oCore.applyChanges();
@@ -390,15 +389,14 @@ sap.ui.define([
 		//DateTimeInput.prototype.type property and verifies that the picker is of correct type
 		function test(sDateTimeInputId, sPattern, sExpectedCtrType) {
 			//Prepare
-			return prepare().then(function(oView) {
-				var oDateTimeInput = oView.byId(sDateTimeInputId);
+			return prepare().then((oView) => {
+				const oDateTimeInput = oView.byId(sDateTimeInputId);
 
 				oPicker = oDateTimeInput.getAggregation("_picker");
 				//Act
 				oNewPicker = oDateTimeInput._getPickerByTypeAndPattern(oDateTimeInput.getType(), oPicker, sPattern);
 				//Assert
-				assert.equal(oNewPicker.getMetadata().getName(), sExpectedCtrType, "DateTimeInput.type='" + oDateTimeInput.getType() +
-					"', pattern='" + sPattern + "' should render a '" + sExpectedCtrType + "'");
+				assert.equal(oNewPicker.getMetadata().getName(), sExpectedCtrType, `DateTimeInput.type='${oDateTimeInput.getType()}', pattern='${sPattern}' should render a '${sExpectedCtrType}'`);
 				//Cleanup
 				oView.destroy();
 			});

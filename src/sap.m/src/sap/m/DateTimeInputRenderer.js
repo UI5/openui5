@@ -9,7 +9,7 @@ sap.ui.define([],
 	 * DateTimeInput renderer.
 	 * @namespace
 	 */
-	var DateTimeInputRenderer = {
+	const DateTimeInputRenderer = {
 		apiVersion: 2
 	};
 
@@ -18,14 +18,14 @@ sap.ui.define([],
 		oRm.openStart("div", oControl);
 		oRm.class("sapMDTI");
 
-		var sWidth = oControl.getWidth();
+		const sWidth = oControl.getWidth();
 		if (sWidth) {
 			oRm.style("width", sWidth);
 		}
 
 		oRm.openEnd();
 
-		var oPicker = oControl.getAggregation("_picker");
+		const oPicker = oControl.getAggregation("_picker");
 		if (oPicker) {
 			oRm.renderControl(oPicker);
 		}

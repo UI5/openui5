@@ -42,16 +42,16 @@ function(
 	"use strict";
 
 	// shortcut for sap.m.DateTimeInputType
-	var DateTimeInputType = library.DateTimeInputType;
+	const DateTimeInputType = library.DateTimeInputType;
 
 	// shortcut for sap.ui.core.TextDirection
-	var TextDirection = coreLibrary.TextDirection;
+	const TextDirection = coreLibrary.TextDirection;
 
 	// shortcut for sap.ui.core.TextAlign
-	var TextAlign = coreLibrary.TextAlign;
+	const TextAlign = coreLibrary.TextAlign;
 
 	// shortcut for sap.ui.core.ValueState
-	var ValueState = coreLibrary.ValueState;
+	const ValueState = coreLibrary.ValueState;
 
 	/**
 	 * Constructor for a new DateTimeInput.
@@ -74,7 +74,7 @@ function(
 	 * @deprecated as of version 1.32.8, replaced by {@link sap.m.DatePicker}, {@link sap.m.TimePicker} or {@link sap.m.DateTimePicker}
 	 * @alias sap.m.DateTimeInput
 	 */
-	var DateTimeInput = Control.extend("sap.m.DateTimeInput", /** @lends sap.m.DateTimeInput.prototype */ {
+	const DateTimeInput = Control.extend("sap.m.DateTimeInput", /** @lends sap.m.DateTimeInput.prototype */ {
 		metadata : {
 			interfaces : [
 				"sap.m.IToolbarInteractiveControl"
@@ -223,7 +223,7 @@ function(
 
 	!(function(oPrototype, $, oDevice) {
 
-		var oi18n = library.getLocaleData();
+		const oi18n = library.getLocaleData();
 
 		jQuery.extend(oPrototype, {
 			_types : {
@@ -243,10 +243,10 @@ function(
 		});
 
 		// build DateTime formats from Date And Time values
-		["Time", "Date"].forEach(function(sType, nIndex) {
-			["valueFormat", "displayFormat"].forEach(function(sFormat) {
-				var oTypes = oPrototype._types;
-				oTypes.DateTime[sFormat] = oTypes.DateTime[sFormat].replace("{" + nIndex + "}", oTypes[sType][sFormat]);
+		["Time", "Date"].forEach((sType, nIndex) => {
+			["valueFormat", "displayFormat"].forEach((sFormat) => {
+				const oTypes = oPrototype._types;
+				oTypes.DateTime[sFormat] = oTypes.DateTime[sFormat].replace(`{${nIndex}}`, oTypes[sType][sFormat]);
 			});
 		});
 
@@ -267,14 +267,14 @@ function(
 
 	DateTimeInput.prototype.getFocusDomRef = function() {
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		return oPicker.getFocusDomRef();
 
 	};
 
 	DateTimeInput.prototype.getIdForLabel = function() {
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		return oPicker.getIdForLabel();
 
 	};
@@ -286,20 +286,20 @@ function(
 	 * <code>sap.m.TimePicker</code> or <code>sap.m.DateTimePicker</code>.
 	 */
 	function buildPickerByType(type){
-		var oPicker;
+		let oPicker;
 
 		switch (type) {
 			case DateTimeInputType.DateTime:
-				oPicker = new DateTimePicker(this.getId() + "-Picker");
+				oPicker = new DateTimePicker(`${this.getId()}-Picker`);
 				break;
 
 			case DateTimeInputType.Time:
-				oPicker = new TimePicker(this.getId() + "-Picker",
+				oPicker = new TimePicker(`${this.getId()}-Picker`,
 					{localeId: new Locale(Formatting.getLanguageTag()).toString()});
 				break;
 
 			default: // default is date
-				oPicker = new DatePicker(this.getId() + "-Picker");
+				oPicker = new DatePicker(`${this.getId()}-Picker`);
 				break;
 		}
 
@@ -321,8 +321,8 @@ function(
 		oPicker.setWidth("100%");
 		oPicker.attachChange(_handleChange, this);
 
-		var aAriaLabelledBy = this.getAriaLabelledBy();
-		for (var i = 0; i < aAriaLabelledBy.length; i++) {
+		const aAriaLabelledBy = this.getAriaLabelledBy();
+		for (let i = 0; i < aAriaLabelledBy.length; i++) {
 			oPicker.addAriaLabelledBy(aAriaLabelledBy[i]);
 		}
 		return oPicker;
@@ -335,7 +335,7 @@ function(
 		}
 
 		this.destroyAggregation("_picker");
-		var oPicker = buildPickerByType.call(this, sType);
+		const oPicker = buildPickerByType.call(this, sType);
 
 		this.setAggregation("_picker", oPicker);
 		this.setProperty("type", sType); // re-render because picker control changes
@@ -372,10 +372,10 @@ function(
 
 		this.setProperty("value", sValue, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setValue(sValue);
 
-		var oDate = oPicker.getDateValue();
+		const oDate = oPicker.getDateValue();
 		this.setProperty("dateValue", oDate, true);
 
 		return this;
@@ -392,17 +392,17 @@ function(
 	DateTimeInput.prototype.setDateValue = function(oDate) {
 
 		if (!this._isValidDate(oDate)) {
-			throw new Error("Date must be a JavaScript date object; " + this);
+			throw new Error(`Date must be a JavaScript date object; ${this}`);
 		}
 
 		_updateFormatFromBinding.call(this); // to be sure to have the right format
 
 		this.setProperty("dateValue", oDate, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setDateValue(oDate);
 
-		var sValue = oPicker.getValue();
+		const sValue = oPicker.getValue();
 		this.setProperty("value", sValue, true);
 
 		return this;
@@ -413,7 +413,7 @@ function(
 
 		this.setProperty("displayFormat", sDisplayFormat, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setDisplayFormat(sDisplayFormat || this._types[this.getType()].displayFormat);
 
 		return this;
@@ -424,7 +424,7 @@ function(
 
 		this.setProperty("valueFormat", sValueFormat, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setValueFormat(sValueFormat || this._types[this.getType()].ValueFormat);
 
 		return this;
@@ -435,7 +435,7 @@ function(
 
 		this.setProperty("enabled", bEnabled, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setEnabled(bEnabled);
 
 		return this;
@@ -446,7 +446,7 @@ function(
 
 		this.setProperty("editable", bEditable, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setEditable(bEditable);
 
 		return this;
@@ -457,7 +457,7 @@ function(
 
 		this.setProperty("valueState", sValueState, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setValueState(sValueState);
 
 		return this;
@@ -468,7 +468,7 @@ function(
 
 		this.setProperty("valueStateText", sValueStateText, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setValueStateText(sValueStateText);
 
 		return this;
@@ -479,7 +479,7 @@ function(
 
 		this.setProperty("showValueStateMessage", bShowValueStateMessage, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setShowValueStateMessage(bShowValueStateMessage);
 
 		return this;
@@ -490,7 +490,7 @@ function(
 
 		this.setProperty("name", sName, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setName(sName);
 
 		return this;
@@ -501,7 +501,7 @@ function(
 
 		this.setProperty("placeholder", sPlaceholder, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setPlaceholder(sPlaceholder);
 
 		return this;
@@ -512,7 +512,7 @@ function(
 
 		this.setProperty("textAlign", sTextAlign, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setTextAlign(sTextAlign);
 
 		return this;
@@ -523,7 +523,7 @@ function(
 
 		this.setProperty("textDirection", sTextDirection, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.setTextDirection(sTextDirection);
 
 		return this;
@@ -534,7 +534,7 @@ function(
 
 		this.addAssociation("ariaLabelledBy", sID, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.addAriaLabelledBy(sID);
 
 		return this;
@@ -545,7 +545,7 @@ function(
 
 		this.removeAssociation("ariaLabelledBy", sID, true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.removeAriaLabelledBy(sID);
 
 		return this;
@@ -556,7 +556,7 @@ function(
 
 		this.removeAssociation("ariaLabelledBy", true);
 
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		oPicker.removeAllAriaLabelledBy();
 
 		return this;
@@ -569,7 +569,7 @@ function(
 	 * @protected
 	 */
 	DateTimeInput.prototype.getAccessibilityInfo = function() {
-		var oPicker = _getPicker.call(this);
+		const oPicker = _getPicker.call(this);
 		return oPicker && oPicker.getAccessibilityInfo ? oPicker.getAccessibilityInfo() : null;
 	};
 
@@ -585,15 +585,15 @@ function(
 	 * In this case the method will return an instance of sap.m.DatePicker if <picker> is empty or is currently not of this type.
 	 */
 	DateTimeInput.prototype._getPickerByTypeAndPattern = function(type, picker, pattern) {
-		var sRegexDates = /[DdYyMLWwGQUur]/,
-			sRegexTime = /[HhKkmsa]/,
-			bTimePattern = sRegexTime.test(pattern),
-			bDatePattern = sRegexDates.test(pattern),
-			bTimeOnlyPattern = bTimePattern && !bDatePattern,
-			bDateOnlyPattern = bDatePattern && !bTimePattern,
-			bDateTimePattern = bDatePattern && bTimePattern,
-			sNewPickerType,
-			oNewPicker;
+		const sRegexDates = /[DdYyMLWwGQUur]/;
+		const sRegexTime = /[HhKkmsa]/;
+		const bTimePattern = sRegexTime.test(pattern);
+		const bDatePattern = sRegexDates.test(pattern);
+		const bTimeOnlyPattern = bTimePattern && !bDatePattern;
+		const bDateOnlyPattern = bDatePattern && !bTimePattern;
+		const bDateTimePattern = bDatePattern && bTimePattern;
+		let sNewPickerType;
+		let oNewPicker;
 
 		switch  (type) {
 			case DateTimeInputType.Time:
@@ -608,7 +608,7 @@ function(
 				}
 				break;
 			default: {
-				throw "Invalid type: " + type + ". Expected is one of the sap.m.DateTimeInputType";
+				throw `Invalid type: ${type}. Expected is one of the sap.m.DateTimeInputType`;
 			}
 		}
 		if (sNewPickerType) {
@@ -627,8 +627,8 @@ function(
 	 * @private
 	 **/
 	DateTimeInput.prototype._getBoundValueTypePattern = function() {
-		var oBinding = this.getBinding("value"),
-			oBindingType = oBinding && oBinding.getType() && oBinding.getType();
+		const oBinding = this.getBinding("value");
+		const oBindingType = oBinding && oBinding.getType() && oBinding.getType();
 
 		if (oBindingType instanceof Date1 || oBindingType instanceof  Time || oBindingType  instanceof DateTime) {
 			return oBindingType.getOutputPattern();
@@ -670,8 +670,8 @@ function(
 	function _updateFormatFromBinding(){
 
 		if (this._getBoundValueTypePattern()) {
-			var sPattern = this._getBoundValueTypePattern();
-			var oPicker = _getPicker.call(this);
+			const sPattern = this._getBoundValueTypePattern();
+			let oPicker = _getPicker.call(this);
 			oPicker = this._getPickerByTypeAndPattern(this.getType(), oPicker, sPattern);
 
 			if (oPicker.getValueFormat() != sPattern) {
@@ -686,9 +686,9 @@ function(
 
 	function _handleChange(oEvent) {
 
-		var sValue = oEvent.getParameter("value");
-		var oDateValue;
-		var bValid = oEvent.getParameter("valid");
+		const sValue = oEvent.getParameter("value");
+		let oDateValue;
+		const bValid = oEvent.getParameter("valid");
 
 		this.setProperty("value", sValue, true);
 
