@@ -458,5 +458,25 @@
         "text": " sap.m.Dialog: Initial focus in Firefox is now fixed"
       }
     ]
+  },
+  "1.148.12": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "3209b4d449e43f20995da89fab0d282d63f96021",
+        "type": "FIX",
+        "text": " sap.m.MultiComboBox: Invalid values are now cleared on focusout"
+      },
+      {
+        "id": "7cf5727a8561ca1a9c464c2916ea8ed7584084b5",
+        "type": "FIX",
+        "text": " We now correctly expose an errorType parameter on the PDFViewer error event enabling consumers to distinguish the plugin-not-enabled case from real load failures"
+      },
+      {
+        "id": "3ffedf293c7e8d9196c661147a4d9130a88c25cd",
+        "type": "FIX",
+        "text": " sap.m.GenericTag: setValue(null) throws null exception"
+      }
+    ]
   }
 }

@@ -93,5 +93,15 @@
         "text": " sap.f.DynamicPageTitle: refresh accessible name on title text changes"
       }
     ]
+  },
+  "1.148.12": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "1546ca70f321f6dc680e67cea3ef8eeffb71d43b",
+        "type": "FIX",
+        "text": " sap.f.DynamicPageHeader: Fix pin button tooltip in pinned state"
+      }
+    ]
   }
 }

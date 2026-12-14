@@ -58,5 +58,15 @@
         "text": " We've now fixed the visual clipping of the remove button in the ScopeActions scope on the sap_horizon and sap_horizon_dark themes in the slide tile control"
       }
     ]
+  },
+  "1.148.12": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "23763efc8f6ef139519d6561529a8207f511fac2",
+        "type": "FIX",
+        "text": " sap.m.ProgressIndicator: fix vertical centering in sap.m.Bar"
+      }
+    ]
   }
 }
