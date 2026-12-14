@@ -1457,6 +1457,31 @@ sap.ui.define([
 		assert.strictEqual(iActiveTouch, undefined, "Active touch is not defined when using right click");
 	});
 
+	QUnit.test("Click on the expand arrow of a removed filter doesn't throw", async function (assert) {
+		// Arrange
+		const oFilter = new IconTabFilter({
+			text: "Tab1",
+			key: "tab1",
+			items: new IconTabFilter({ text: "Nested", key: "nested" }),
+			content: new Text({ text: "Content" })
+		});
+		this.oITH.addItem(oFilter);
+		await nextUIUpdate();
+
+		const oExpandIconDomRef = oFilter.getDomRef("expandIcon");
+		assert.ok(oExpandIconDomRef, "expand arrow is rendered");
+
+		// Act - DOM stays until the next rendering
+		this.oITH.removeItem(oFilter);
+		QUnitUtils.triggerEvent("click", oExpandIconDomRef);
+
+		// Assert
+		assert.ok(true, "no error is thrown");
+
+		// Clean-up
+		oFilter.destroy();
+	});
+
 	QUnit.module("Focusing");
 
 	QUnit.test("Focused index on focus leave", async function(assert) {
