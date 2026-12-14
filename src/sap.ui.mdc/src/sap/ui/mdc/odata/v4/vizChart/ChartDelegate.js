@@ -395,6 +395,60 @@ sap.ui.define([
 		}
 	};
 
+	ChartDelegate.setChartTitleForAccessibility = function(oChart) {
+		const oInnerChart = this._getChart(oChart);
+		if (!oInnerChart) {
+			return;
+		}
+		const oState = this._getState(oChart) || {};
+		const oCurrentTitle = oInnerChart.getVizProperties().title || {};
+		const sText = oChart.getHeader();
+
+		// Do not override a title that the application has set on the inner chart itself.
+		// If the current title text is neither empty nor the one we set last, the application owns it.
+		if (oCurrentTitle.text && oCurrentTitle.text !== oState.ariaTitleText) {
+			// We previously collapsed the title band for our own hidden title; restore the height
+			// so the application title is shown at its normal size. Leave visibility to the application.
+			if (oState.ariaTitleCollapsed) {
+				oState.ariaTitleCollapsed = false;
+				oInnerChart.setVizProperties({
+					title: {
+						layout: {
+							height: null
+						}
+					}
+				});
+			}
+			return;
+		}
+
+		// Without a header there is nothing to contribute to the accessible name, so leave the
+		// inner chart title untouched (the application may set its own title).
+		if (!sText) {
+			oState.ariaTitleText = "";
+			return;
+		}
+
+		// Only write when something actually changes; setVizProperties re-renders the chart,
+		// so an unconditional write on every renderComplete would loop.
+		if (oCurrentTitle.text === sText && oCurrentTitle.visible === true && oCurrentTitle.layout?.height === "0px") {
+			return;
+		}
+		oState.ariaTitleText = sText;
+		oState.ariaTitleCollapsed = true;
+		oInnerChart.setVizProperties({
+			title: {
+				text: sText,
+				visible: true,
+				// The viz framework only includes the title in the chart's accessible name when it is
+				// visible, so the title is kept visible but collapsed. The visible title is in the toolbar
+				layout: {
+					height: "0px"
+				}
+			}
+		});
+	};
+
 	/**
 	 * Creates a Sorter for a given property.
 	 * @param {sap.ui.mdc.chart.Item} oItem Item to create a sorter for
@@ -1166,6 +1220,8 @@ sap.ui.define([
 						oChart._updateToolbar();
 						this._getState(oChart).toolbarUpdateRequested = false;
 					}
+					// Re-apply the header as the inner chart's hidden title; the application may have set its own title
+					this.setChartTitleForAccessibility(oChart);
 				});
 
 				//this._getInnerStructure(oChart).removeAllContent();

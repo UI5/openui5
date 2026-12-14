@@ -209,6 +209,18 @@ sap.ui.define([
 	ChartDelegate.setLegendVisible = function(oChart, bVisible) { };
 
 	/**
+	 * Updates the inner chart's title so that the chart's header is part of the inner chart's
+	 * accessible name and is announced when the chart body is focused.
+	 * <b>Note:</b> This function is called by the chart only. You must not call it directly.
+	 *
+	 * @param {sap.ui.mdc.Chart} oChart Chart for which the accessible title is updated
+	 *
+	 * @private
+	 * @ui5-restricted sap.ui.mdc
+	 */
+	ChartDelegate.setChartTitleForAccessibility = function(oChart) { };
+
+	/**
 	 * Inserts a chart item (measure / dimension for <code>sap.chart.Chart</code>) into the inner chart.<br>
 	 * This function is called by the chart for a change of the <code>Items</code> aggregation.<br>
 	 * <b>Note:</b> Do not call this yourself, as it would not be synced with the chart, but insert the item into the chart instead.

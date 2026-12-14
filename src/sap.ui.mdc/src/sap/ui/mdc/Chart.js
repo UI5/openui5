@@ -1560,6 +1560,7 @@ sap.ui.define([
 			this.setLegendVisible(this.getLegendVisible());
 			this.setShowChartTooltip(this.getShowChartTooltip());
 			this.setChartType(this.getChartType());
+			this.setHeader(this.getHeader());
 		};
 
 		/**
@@ -1850,6 +1851,13 @@ sap.ui.define([
 
 			this._oTitle?.setText(sHeader);
 			oToolbar?._oInvTitle?.setText(sHeader);
+
+			//Skip if no control delegate; gets propagated by _propagatePropertiesToInnerChart after init
+			try {
+				this.getControlDelegate().setChartTitleForAccessibility(this);
+			} catch (e) {
+				Log.info("Trying to set the accessible chart title before delegate was initialized");
+			}
 
 			return this;
 		};
