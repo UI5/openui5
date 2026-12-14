@@ -2,7 +2,6 @@
 <mvc:View
 	class="sapUiSizeCompact" displayBlock="true"
 	controllerName="sap.ui.mdc.demokit.sample.Chart.ChartJS.controller.Demo"
-	xmlns:html="http://www.w3.org/1999/xhtml"
 	xmlns:mvc="sap.ui.core.mvc"
 	xmlns:mdc="sap.ui.mdc"
 	xmlns:mdcc="sap.ui.mdc.chart"

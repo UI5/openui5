@@ -3,7 +3,7 @@
 		xmlns="sap.uxap"
 		xmlns:m="sap.m"
 		xmlns:forms="sap.ui.layout.form"
-		xmlns:core="sap.ui.core"
+		xmlns:html="sap.html"
 		height="100%">
 
 	<ObjectPageLayout id="ObjectPageLayout" enableLazyLoading="false" subSectionLayout="TitleOnLeft">
@@ -16,56 +16,56 @@
 			<ObjectPageSection title="2014 Goals Plan">
 				<subSections>
 					<ObjectPageSubSection title="Goal summary">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 				</subSections>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Anchor1">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Anchor2">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Anchor3">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 
 			<ObjectPageSection title="Anchor4">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Anchor5">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Anchor6">
 				<ObjectPageSubSection title="Anchor summary">
-					<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+					<html:div class="dummyBlockContentA" />
 				</ObjectPageSubSection>
 			</ObjectPageSection>
 
 			<ObjectPageSection title="Personal">
 				<subSections>
 					<ObjectPageSubSection title="Connect">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="Payment information">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 				</subSections>
 			</ObjectPageSection>
@@ -107,43 +107,43 @@
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="Job information">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection1">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection2">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection3">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection4">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection5">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection6">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="SubSection7">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="Employee Details" mode="Collapsed">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 
 					<ObjectPageSubSection title="Job Relationship" mode="Collapsed">
-						<core:HTML content="&lt;div class=&quot;dummyBlockContentA&quot; /&gt;" />
+						<html:div class="dummyBlockContentA" />
 					</ObjectPageSubSection>
 				</subSections>
 			</ObjectPageSection>

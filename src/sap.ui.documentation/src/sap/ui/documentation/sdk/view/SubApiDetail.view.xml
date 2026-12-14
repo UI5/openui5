@@ -7,7 +7,6 @@
 		xmlns:layout="sap.ui.layout"
 		xmlns:custom="sap.ui.documentation"
 		xmlns:template="http://schemas.sap.com/sapui5/extension/sap.ui.core.template/1"
-		xmlns:html="http://www.w3.org/1999/xhtml"
 		template:require="{formatter: 'sap/ui/documentation/sdk/model/formatter'}">
 
 	<m:Page

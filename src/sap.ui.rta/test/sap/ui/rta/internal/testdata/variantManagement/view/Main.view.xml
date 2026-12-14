@@ -9,9 +9,7 @@
 	xmlns:smartForm="sap.ui.comp.smartform"
 	xmlns:smartField="sap.ui.comp.smartfield"
 	xmlns:smartLink="sap.ui.comp.navpopover"
-	xmlns:html="http://www.w3.org/1999/xhtml"
-	controllerName="sap.ui.rta.test.variantManagement.controller.Main"
->
+	controllerName="sap.ui.rta.test.variantManagement.controller.Main">
 	<!--The view is is bound to EntityType01 in the controller -->
 	<App id="app">
 		<Page title="{i18n>appTitleMain}" id="page" enableScrolling="false">

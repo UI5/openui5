@@ -3,7 +3,7 @@
 	xmlns="sap.uxap"
 	xmlns:m="sap.m"
 	xmlns:layout="sap.ui.layout"
-	xmlns:html="http://www.w3.org/1999/xhtml"
+	xmlns:html="sap.html"
 	displayBlock="true"
 	height="100%">
 	<m:App>

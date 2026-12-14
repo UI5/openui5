@@ -1,8 +1,6 @@
 <mvc:View
 		xmlns:mvc="sap.ui.core.mvc"
 		xmlns="sap.uxap"
-		xmlns:m="sap.m"
-		xmlns:html="http://www.w3.org/1999/xhtml"
 		xmlns:formblocks="sap.uxap.testblocks.simpleform"
 		xmlns:testblocks="sap.uxap.testblocks"
 		height="100%">

@@ -3,7 +3,6 @@
 	xmlns:mvc="sap.ui.core.mvc"
 	xmlns:main="testdata.fastnavigation.webc.gen.ui5.webcomponents"
 	xmlns:form="sap.ui.layout.form"
-	xmlns:html="http://www.w3.org/1999/xhtml"
 	xmlns="sap.m">
 	<main:Button text="Button1" id="button1"></main:Button>
 	<main:Panel id="Panel1" headerText="Panel Header">
