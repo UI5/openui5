@@ -343,6 +343,43 @@ sap.ui.define([
 		assert.ok(this.oQuickViewCard.$().attr('aria-label'), 'aria-label is set');
 	});
 
+	QUnit.test("Levels of headings", function (assert) {
+		var oCard = new QuickViewCard({
+			pages: [
+				new QuickViewPage({
+					title: "Test Title",
+					groups: [
+						new QuickViewGroup({
+							heading: "Test Group",
+							elements: [
+								new QuickViewGroupElement({
+									label: "Label",
+									value: "Value"
+								})
+							]
+						})
+					]
+				})
+			]
+		});
+		oPage.addContent(oCard);
+		oCore.applyChanges();
+
+		var oNavContainer = oCard.getNavContainer();
+		var oScrollContainer = oNavContainer.getCurrentPage();
+		var $scrollContainer = oScrollContainer.$();
+
+		var $pageTitle = $scrollContainer.find(".sapUiVltCell .sapMTitle");
+		assert.ok($pageTitle.length, "page title element exists");
+		assert.strictEqual($pageTitle[0].tagName, "H1", "page title is H1 in QuickViewCard");
+
+		var $groupTitle = $scrollContainer.find(".sapUiFormTitle");
+		assert.ok($groupTitle.length, "group title element exists");
+		assert.strictEqual($groupTitle[0].tagName, "H2", "group heading is H2 in QuickViewCard");
+
+		oCard.destroy();
+	});
+
 	QUnit.test("Checking if all link have width of 'auto'", function(assert) {
 		// act
 		var aLinks = this.oQuickViewCard.$().find(".sapMLnk");

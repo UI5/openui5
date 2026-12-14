@@ -326,7 +326,8 @@ sap.ui.define([
 
 		oCustomHeader.addContentMiddle(
 			new Title({
-				text : this.getHeader()
+				text : this.getHeader(),
+				level : this.getHeader() ? CoreTitleLevel.H1 : CoreTitleLevel.Auto
 			}).addStyleClass("sapMQuickViewTitle")
 		);
 
@@ -459,7 +460,7 @@ sap.ui.define([
 		} else if (sTitle) {
 			oTitle = new Title({
 				text: sTitle,
-				level: CoreTitleLevel.H3
+				level: this._getContentTitleLevel()
 			});
 
 			/**
@@ -521,7 +522,7 @@ sap.ui.define([
 		if (oGroup.getHeading()) {
 			oForm.addContent(new CoreTitle({
 				text: oGroup.getHeading(),
-				level: CoreTitleLevel.H4
+				level: this._getGroupTitleLevel()
 			}));
 		}
 
@@ -729,6 +730,18 @@ sap.ui.define([
 			return oParent;
 		}
 		return null;
+	};
+
+	QuickViewPage.prototype._getContentTitleLevel = function () {
+		var mNavContext = this.getNavContext();
+		if (mNavContext && mNavContext.quickView && mNavContext.quickView.isA("sap.m.QuickView") && this.getHeader()) {
+			return CoreTitleLevel.H2;
+		}
+		return CoreTitleLevel.H1;
+	};
+
+	QuickViewPage.prototype._getGroupTitleLevel = function () {
+		return this._getContentTitleLevel() === CoreTitleLevel.H1 ? CoreTitleLevel.H2 : CoreTitleLevel.H3;
 	};
 
 	QuickViewPage.prototype._getAvatar = function () {
