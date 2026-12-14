@@ -1361,7 +1361,7 @@ sap.ui.define([
 
 		this.iDeletedContexts += 1;
 		const bSelected = oContext.isSelected();
-		that.setOutdated("delete", undefined, undefined, oContext);
+		that.setOutdated("delete", undefined, oContext);
 
 		return oContext.doDelete(oGroupLock, sEditUrl, sPath, oETagEntity, this,
 			function (iIndex, iOffset, bCountChanged) {
@@ -1833,8 +1833,7 @@ sap.ui.define([
 			 */
 			fnProcessChanges = () => {
 				if (aSideEffectsPaths.length) {
-					this.setOutdated("requestSideEffects", aSideEffectsPaths, false, aContexts[0],
-						oOld);
+					this.setOutdated("requestSideEffects", aSideEffectsPaths, aContexts[0], oOld);
 				}
 			};
 		} else {
@@ -1922,7 +1921,9 @@ sap.ui.define([
 		// must not be set, or the outdated flags have been set already while creating the entity;
 		// client-side annotation updates do not influence the outdated flags
 		if (!sPath.startsWith("($uid=") && !sPath.includes("/@$ui5.")) {
-			this.setOutdated("setProperty", [_Helper.getMetaPath(sPath)], oGroupLock === null);
+			this.setOutdated(
+				oGroupLock === null ? "setPropertyWithoutGrandTotalUpdate" : "setProperty",
+				[_Helper.getMetaPath(sPath)]);
 		}
 	};
 
@@ -5596,17 +5597,19 @@ sap.ui.define([
 	 *       are used for filtering. The grand total is marked as outdated if the given properties
 	 *       are used for filtering. A manual refresh is needed if the given properties are used for
 	 *       sorting.
+	 *     <li> "setPropertyWithoutGrandTotalUpdate": Properties given in <code>aPaths</code> are
+	 *       updated but the grand total is not requested. Uses the same rules as "setProperty";
+	 *       additionally, the grand total is marked as outdated if an affected property contributes
+	 *       to it. This also marks the header context as outdated, but does not affect unrelated
+	 *       subtotals.
 	 *   </ul>
 	 * @param {string[]} [aPaths]
 	 *   An optional array of "14.4.1.5 Expression edm:NavigationPropertyPath" or
 	 *   "14.4.1.6 Expression edm:PropertyPath" strings describing which properties may have changed
 	 *   due to an update or side effects of a previous update, see
-	 *   {@link sap.ui.model.odata.v4.Context#requestSideEffects}; must be given only if
-	 *   <code>sUseCase</code> is "requestSideEffects" or "setProperty"; must not contain an empty
-	 *   path
-	 * @param {boolean} [bNoRequest]
-	 *   Whether the properties given in <code>aPaths</code> are updated without sending a PATCH
-	 *   request to the server; if <code>true</code>, <code>aPaths</code> is mandatory
+	 *   {@link sap.ui.model.odata.v4.Context#requestSideEffects}; must be given if and only if
+	 *   <code>sUseCase</code> is "requestSideEffects", "setProperty", or
+	 *   "setPropertyWithoutGrandTotalUpdate"; must not contain an empty path
 	 * @param {sap.ui.model.odata.v4.Context} [oContext]
 	 *   The affected context; supported for "delete", "deleteWithoutGrandTotalUpdate", and
 	 *   "requestSideEffects"
@@ -5617,16 +5620,14 @@ sap.ui.define([
 	 *   If <code>sUseCase</code> is unknown, <code>aPaths</code> is not supported by the given use
 	 *   case or contains <code>""</code>, <code>oContext</code> is provided for a use case other
 	 *   than "delete", "deleteWithoutGrandTotalUpdate" or "requestSideEffects", or if
-	 *   <code>oOld</code> is provided for a use case other than "requestSideEffects", or if
-	 *   <code>bNoRequest</code> is set and the header context would be marked as outdated or a
-	 *   property affected by the given paths contributes to the grand total
+	 *   <code>oOld</code> is provided for a use case other than "requestSideEffects"
 	 *
 	 * @private
 	 */
-	ODataListBinding.prototype.setOutdated = function (sUseCase, aPaths, bNoRequest, oContext,
-			oOld) {
+	ODataListBinding.prototype.setOutdated = function (sUseCase, aPaths, oContext, oOld) {
 		if (_Helper.isDataAggregation(this.mParameters)) {
-			if (sUseCase !== "setProperty" && sUseCase !== "requestSideEffects" && aPaths) {
+			if (sUseCase !== "setProperty" && sUseCase !== "setPropertyWithoutGrandTotalUpdate"
+					&& sUseCase !== "requestSideEffects" && aPaths) {
 				throw new Error(`Use case '${sUseCase}' does not support paths`);
 			}
 			if (oContext && !sUseCase.startsWith("delete") && sUseCase !== "requestSideEffects") {
@@ -5672,6 +5673,7 @@ sap.ui.define([
 					break;
 				case "requestSideEffects":
 				case "setProperty":
+				case "setPropertyWithoutGrandTotalUpdate":
 					bGrandTotalOutdated = bHasSearchOrCustomQueryOptions
 						|| this.isFilteredBy(aPaths);
 					bSubtotalsOutdated = bGrandTotalOutdated
@@ -5680,12 +5682,10 @@ sap.ui.define([
 						// when scrolling, then the subtotals may be inconsistent
 						|| _AggregationHelper.isUsedForGroupLevels(aPaths, oAggregation);
 					bHeaderContextOutdated = bSubtotalsOutdated || this.isSortedBy(aPaths);
-					if (bNoRequest
-							&& (bHeaderContextOutdated
-							|| _AggregationHelper.isUsedForGrandTotal(aPaths,
-								oAggregation.aggregate))) {
-						throw new Error(
-							"Missing PATCH request when @$ui5.context.isOutdated would be set");
+
+					if (sUseCase === "setPropertyWithoutGrandTotalUpdate"
+						&& _AggregationHelper.isUsedForGrandTotal(aPaths, oAggregation.aggregate)) {
+						bHeaderContextOutdated = bGrandTotalOutdated = true;
 					}
 					break;
 				default:

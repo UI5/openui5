@@ -4593,7 +4593,7 @@ sap.ui.define([
 		let oSetOutdatedExpectation;
 		if (bOutdated) {
 			oSetOutdatedExpectation = this.mock(oBinding).expects("setOutdated")
-				.withExactArgs("deleteWithoutGrandTotalUpdate", undefined, undefined,
+				.withExactArgs("deleteWithoutGrandTotalUpdate", undefined,
 					sinon.match.same(oContext));
 		}
 		const oDeleteExpectation = this.mock(oBinding).expects("delete")

@@ -5278,7 +5278,7 @@ sap.ui.define([
 			oBindingMock.expects("destroyPreviousContexts").never();
 			oContext1Mock.expects("resetKeepAlive").never();
 			oBindingMock.expects("setOutdated")
-				.withExactArgs("delete", undefined, undefined, sinon.match.same(oContext1));
+				.withExactArgs("delete", undefined, sinon.match.same(oContext1));
 			oDeleteCall = oContext1Mock.expects("doDelete")
 				.withExactArgs("myGroup", "EMPLOYEES('1')", "42", sinon.match.same(oETagEntity),
 					sinon.match.same(oBinding), sinon.match.func)
@@ -5514,7 +5514,7 @@ sap.ui.define([
 		oHelperMock.expects("getRelativePath")
 			.withExactArgs("~contextPath~", "/EMPLOYEES").returns("~predicate~");
 		oBindingMock.expects("setOutdated")
-			.withExactArgs("delete", undefined, undefined, sinon.match.same(oKeptAliveContext));
+			.withExactArgs("delete", undefined, sinon.match.same(oKeptAliveContext));
 		oDeleteFromCacheExpectation = this.mock(oKeptAliveContext).expects("doDelete")
 			.withExactArgs(sinon.match.same(oGroupLock), "EMPLOYEES('1')", "~predicate~",
 				"oETagEntity", sinon.match.same(oBinding), sinon.match.func)
@@ -10425,7 +10425,7 @@ sap.ui.define([
 			? ["meta/path/A", "meta/path/B"]
 			: ["meta/path/message", "meta/path/A", "meta/path/B"];
 		oBindingMock.expects("setOutdated")
-			.withExactArgs("requestSideEffects", aExpectedSideEffectPaths, false,
+			.withExactArgs("requestSideEffects", aExpectedSideEffectPaths,
 				sinon.match.same(oContext), "~oOld~");
 
 		// code under test
@@ -11284,7 +11284,8 @@ sap.ui.define([
 		const oBinding = this.bindList("/EMPLOYEES");
 		this.mock(_Helper).expects("getMetaPath").withExactArgs(sPath).returns("~metaPath~");
 		this.mock(oBinding).expects("setOutdated")
-			.withExactArgs("setProperty", ["~metaPath~"], !bWithGroupLock);
+			.withExactArgs(bWithGroupLock ? "setProperty" : "setPropertyWithoutGrandTotalUpdate",
+				["~metaPath~"]);
 
 		// code under test
 		assert.strictEqual(
@@ -11417,10 +11418,8 @@ sap.ui.define([
 				&& (bForceHeader || sUseCase !== "delete" && oFixture.headerContext) ? 1 : 0)
 			.withExactArgs(true);
 
-		assert.strictEqual(
-			// code under test
-			oBinding.setOutdated(sUseCase, undefined, undefined, oContext),
-			undefined);
+		// code under test
+		assert.strictEqual(oBinding.setOutdated(sUseCase, undefined, oContext), undefined);
 	});
 					});
 				});
@@ -11511,13 +11510,20 @@ sap.ui.define([
 			subTotals : false,
 			headerContext : false
 		}].forEach((oFixture) => {
-			[undefined, false, true].forEach((bNoRequest) => {
-				["setProperty", "requestSideEffects"].forEach((sUseCase) => {
+			[
+				"setProperty", "setPropertyWithoutGrandTotalUpdate", "requestSideEffects"
+			].forEach((sUseCase) => {
 	const sTitle = "setOutdated: sUseCase='" + sUseCase + "', bDataAggregation=" + bDataAggregation
 		+ ", bWithAggregationCache=" + bWithAggregationCache
-		+ ", bNoRequest=" + bNoRequest + ", " + oFixture.title;
+		+ ", " + oFixture.title;
 
 	QUnit.test(sTitle, function (assert) {
+		const bWithoutGrandTotalUpdate = sUseCase === "setPropertyWithoutGrandTotalUpdate";
+		const bGrandTotalOutdated = oFixture.grandTotal
+			|| bWithoutGrandTotalUpdate && !!oFixture.isUsedForGrandTotal;
+		const bSubtotalsOutdated = oFixture.grandTotal || oFixture.subTotals;
+		const bHeaderContextOutdated = bGrandTotalOutdated || bSubtotalsOutdated
+			|| oFixture.headerContext;
 		const oBinding = this.bindList("/EMPLOYEES");
 		oBinding.mParameters.$$aggregation = {
 			aggregate : "~aggregate~",
@@ -11533,72 +11539,65 @@ sap.ui.define([
 			.withExactArgs(sinon.match.same(aPaths))
 			.returns(oFixture.isFilteredByResult);
 		this.mock(_AggregationHelper).expects("isUsedForSubtotals")
-			.exactly(bDataAggregation && "isUsedForSubtotals" in oFixture ? 1 : 0)
+			.exactly(bDataAggregation && !oFixture.grandTotal
+				&& "isUsedForSubtotals" in oFixture ? 1 : 0)
 			.withExactArgs(sinon.match.same(aPaths),
 				sinon.match.same(oBinding.mParameters.$$aggregation))
 			.returns(oFixture.isUsedForSubtotals);
 		this.mock(_AggregationHelper).expects("isUsedForGroupLevels")
-			.exactly(bDataAggregation && "isUsedForGroupLevels" in oFixture ? 1 : 0)
+			.exactly(bDataAggregation && !oFixture.grandTotal
+				&& "isUsedForGroupLevels" in oFixture ? 1 : 0)
 			.withExactArgs(sinon.match.same(aPaths),
 				sinon.match.same(oBinding.mParameters.$$aggregation))
 			.returns(oFixture.isUsedForGroupLevels);
 		this.mock(oBinding).expects("isSortedBy")
-			.exactly(bDataAggregation && "isSortedByResult" in oFixture ? 1 : 0)
+			.exactly(bDataAggregation && !bSubtotalsOutdated
+				&& "isSortedByResult" in oFixture ? 1 : 0)
 			.withExactArgs(sinon.match.same(aPaths))
 			.returns(oFixture.isSortedByResult);
 		this.mock(_AggregationHelper).expects("isUsedForGrandTotal")
-			.exactly(bDataAggregation && bNoRequest && !oFixture.headerContext
-				? 1 : 0)
+			.exactly(bDataAggregation && bWithoutGrandTotalUpdate ? 1 : 0)
 			.withExactArgs(sinon.match.same(aPaths), "~aggregate~")
 			.returns(oFixture.isUsedForGrandTotal);
 
-		if (bDataAggregation && bNoRequest
-				&& (oFixture.headerContext || oFixture.isUsedForGrandTotal)) {
-			assert.throws(() => {
-				// code under test
-				oBinding.setOutdated(sUseCase, aPaths, true);
-			}, new Error("Missing PATCH request when @$ui5.context.isOutdated would be set"));
-		} else {
-			const bIsSideEffect = sUseCase === "requestSideEffects";
-			const oContext = bIsSideEffect ? {getPath : mustBeMocked} : undefined;
-			const oOld = bIsSideEffect ? "~oOld" : undefined;
-			const bCallSetSubtotalsOutdated = bDataAggregation && !bNoRequest && oFixture.subTotals;
-			if (bWithAggregationCache) {
-				oBinding.oCache.setGrandTotalOutdated = mustBeMocked;
-				this.mock(oBinding.oCache).expects("setGrandTotalOutdated")
-					.exactly(bDataAggregation && oFixture.grandTotal && !bNoRequest ? 1 : 0)
-					.withExactArgs(true);
-
-				if (bIsSideEffect) {
-					this.mock(oContext).expects("getPath")
-						.exactly(bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
-						.returns("~contextPath~");
-				}
-				this.mock(oBinding.oHeaderContext).expects("getPath")
-					.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
-					.returns("~headerContextPath~");
-				this.mock(_Helper).expects("getRelativePath")
-					.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0)
-					.withExactArgs("~contextPath~", "~headerContextPath~")
-					.returns("~predicate~");
-				oBinding.oCache.setSubtotalsOutdated = mustBeMocked;
-				this.mock(oBinding.oCache).expects("setSubtotalsOutdated")
-					.exactly(bCallSetSubtotalsOutdated ? 1 : 0)
-					.withExactArgs(bIsSideEffect ? "~predicate~" : undefined,
-						bIsSideEffect ? "~oOld" : undefined);
-			}
-			this.mock(oBinding.oHeaderContext).expects("setOutdated")
-				.exactly(bDataAggregation && !bNoRequest && oFixture.headerContext ? 1 : 0)
+		const bIsSideEffect = sUseCase === "requestSideEffects";
+		const oContext = bIsSideEffect ? {getPath : mustBeMocked} : undefined;
+		const oOld = bIsSideEffect ? "~oOld" : undefined;
+		const bCallSetSubtotalsOutdated = bDataAggregation && bSubtotalsOutdated;
+		if (bWithAggregationCache) {
+			oBinding.oCache.setGrandTotalOutdated = mustBeMocked;
+			this.mock(oBinding.oCache).expects("setGrandTotalOutdated")
+				.exactly(bDataAggregation && bGrandTotalOutdated ? 1 : 0)
 				.withExactArgs(true);
 
-			// code under test
-			assert.strictEqual(
-				oBinding.setOutdated(sUseCase, aPaths, bNoRequest, oContext, oOld),
-				undefined);
+			if (bIsSideEffect) {
+				this.mock(oContext).expects("getPath")
+					.exactly(bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
+					.returns("~contextPath~");
+			}
+			this.mock(oBinding.oHeaderContext).expects("getPath")
+				.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0).withExactArgs()
+				.returns("~headerContextPath~");
+			this.mock(_Helper).expects("getRelativePath")
+				.exactly(bIsSideEffect && bCallSetSubtotalsOutdated ? 1 : 0)
+				.withExactArgs("~contextPath~", "~headerContextPath~")
+				.returns("~predicate~");
+			oBinding.oCache.setSubtotalsOutdated = mustBeMocked;
+			this.mock(oBinding.oCache).expects("setSubtotalsOutdated")
+				.exactly(bCallSetSubtotalsOutdated ? 1 : 0)
+				.withExactArgs(bIsSideEffect ? "~predicate~" : undefined,
+					bIsSideEffect ? "~oOld" : undefined);
 		}
+		this.mock(oBinding.oHeaderContext).expects("setOutdated")
+			.exactly(bDataAggregation && bHeaderContextOutdated ? 1 : 0)
+			.withExactArgs(true);
+
+		// code under test
+		assert.strictEqual(
+			oBinding.setOutdated(sUseCase, aPaths, oContext, oOld),
+			undefined);
 	});
 				});
-			});
 		});
 	});
 });
@@ -11617,7 +11616,9 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-["setProperty", "createActive", "refreshEntity", "foo"].forEach((sUseCase) => {
+[
+	"setProperty", "setPropertyWithoutGrandTotalUpdate", "createActive", "refreshEntity", "foo"
+].forEach((sUseCase) => {
 	QUnit.test("setOutdated: use case does not support a context: " + sUseCase, function (assert) {
 		const oBinding = this.bindList("/EMPLOYEES");
 		this.mock(_Helper).expects("isDataAggregation")
@@ -11626,13 +11627,15 @@ sap.ui.define([
 
 		assert.throws(() => {
 			// code under test
-			oBinding.setOutdated(sUseCase, undefined, undefined, "~context~");
+			oBinding.setOutdated(sUseCase, undefined, "~context~");
 		}, new Error(`Use case '${sUseCase}' does not support a context`));
 	});
 });
 
-["createActive", "delete", "deleteWithoutGrandTotalUpdate", "foo", "refreshEntity", "setProperty"]
-	.forEach((sUseCase) => {
+[
+	"createActive", "delete", "deleteWithoutGrandTotalUpdate", "foo", "refreshEntity",
+	"setProperty", "setPropertyWithoutGrandTotalUpdate"
+].forEach((sUseCase) => {
 		const sTitle = "setOutdated: use case does not support an old instance: " + sUseCase;
 
 	QUnit.test(sTitle, function (assert) {
@@ -11643,7 +11646,7 @@ sap.ui.define([
 
 		assert.throws(() => {
 			// code under test
-			oBinding.setOutdated(sUseCase, undefined, undefined, undefined, "~oOld~");
+			oBinding.setOutdated(sUseCase, undefined, undefined, "~oOld~");
 		}, new Error(`Use case '${sUseCase}' does not support an old instance`));
 	});
 });

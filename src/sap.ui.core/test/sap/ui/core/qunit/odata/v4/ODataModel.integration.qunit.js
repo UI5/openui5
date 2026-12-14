@@ -26272,9 +26272,9 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 	// flag at the header context if the updated property is not part of a filter or a sorter.
 	// If the grand total has been requested but in between the grand total has been marked as
 	// outdated, the grand total is updated but still marked as outdated.
-	// It is not supported to update a property w/o PATCH which would set any outdated flag or
-	// affect the grand total.
-	// JIRA: CPOUI5ODATAV4-3436
+	// Updating a property w/o PATCH sets the same outdated flags. Additionally, the grand total is
+	// marked as outdated if the property is used to compute it (amount or currency).
+	// JIRA: CPOUI5ODATAV4-3436, CPOUI5ODATAV4-3782
 	//
 	// With Context#requestSideEffects the grand total is read again only if the property is used to
 	// compute the grand total (amount or currency). Support also "*" as a side-effects path.
@@ -26416,8 +26416,6 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 		const sGrandTotalURL = "SalesOrderList?sap-client=123&$apply=" + sFilter
 			+ "aggregate(GrossAmount,CurrencyCode)";
-		const sNoPatchError = "Missing PATCH request when @$ui5.context.isOutdated would be set";
-
 		if (sScenario === "context refresh") {
 			const sQuery = "?sap-client=123"
 				+ "&$select=CurrencyCode,GrossAmount,LifecycleStatus,SalesOrderID";
@@ -26507,23 +26505,15 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				this.waitForChanges(assert, "update GrossAmount -> grand total is requested")
 			]);
 
-			this.oLogMock.expects("error")
-				.withArgs("Failed to update path /SalesOrderList('25')/GrossAmount",
-					sinon.match(sNoPatchError), sContext);
-			this.expectMessage({
-				message : sNoPatchError,
-				persistent : true,
-				technical : true,
-				type : "Error"
-			});
+			this.expectChange("isOutdated", [true,,, true])
+				.expectChange("isOutdatedHeader", true)
+				.expectChange("grossAmount", [, "41"]);
 
 			await Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3436)
-				oContext25.setProperty("GrossAmount", "41", null)
-					.then(mustFail(assert), (oError) => {
-						assert.strictEqual(oError.message, sNoPatchError);
-					}),
-				this.waitForChanges(assert, "update GrossAmount w/o PATCH always fails")
+				// code under test (JIRA: CPOUI5ODATAV4-3436, CPOUI5ODATAV4-3782)
+				oContext25.setProperty("GrossAmount", "41", null),
+				this.waitForChanges(assert,
+					"update GrossAmount w/o PATCH -> grand total is outdated")
 			]);
 		} else if (sScenario === "requestSideEffects-GrossAmount") {
 			this.expectRequest("#2 SalesOrderList('25')?sap-client=123&$select=GrossAmount",
@@ -26562,23 +26552,17 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					"update CurrencyCode -> grand total is updated if there is no filter")
 			]);
 
-			this.oLogMock.expects("error")
-				.withArgs("Failed to update path /SalesOrderList('25')/CurrencyCode",
-					sinon.match(sNoPatchError), sContext);
-			this.expectMessage({
-				message : sNoPatchError,
-				persistent : true,
-				technical : true,
-				type : "Error"
-			});
+			await this.resetOutdated(assert, oBinding);
+
+			this.expectChange("isOutdated", [true,,, true])
+				.expectChange("isOutdatedHeader", true)
+				.expectChange("currencyCode", [, "USD"]);
 
 			await Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3436)
-				oContext25.setProperty("CurrencyCode", "USD", null)
-					.then(mustFail(assert), (oError) => {
-						assert.strictEqual(oError.message, sNoPatchError);
-					}),
-				this.waitForChanges(assert, "update CurrencyCode w/o PATCH always fails")
+				// code under test (JIRA: CPOUI5ODATAV4-3436, CPOUI5ODATAV4-3782)
+				oContext25.setProperty("CurrencyCode", "USD", null),
+				this.waitForChanges(assert,
+					"update CurrencyCode w/o PATCH -> grand total is outdated")
 			]);
 		} else if (sScenario === "requestSideEffects-CurrencyCode") {
 			this.expectRequest("#2 SalesOrderList('25')?sap-client=123&$select=CurrencyCode",
@@ -26616,30 +26600,17 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 					+ " but header context gets outdated if there are sorters or filters")
 			]);
 
-			if (iSorterCase || bWithFilter) {
-				this.oLogMock.expects("error")
-					.withArgs("Failed to update path /SalesOrderList('25')/LifecycleStatus",
-						sinon.match(sNoPatchError), sContext);
-				this.expectMessage({
-					message : sNoPatchError,
-					persistent : true,
-					technical : true,
-					type : "Error"
-				});
-			} else {
-				this.expectChange("lifecycleStatus", [, "Y**"]);
-			}
+			await this.resetOutdated(assert, oBinding);
+
+			this.expectChangeIf(bWithFilter, "isOutdated", [true,,, true])
+				.expectChangeIf(iSorterCase || bWithFilter, "isOutdatedHeader", true)
+				.expectChange("lifecycleStatus", [, "Y**"]);
 
 			await Promise.all([
-				// code under test (JIRA: CPOUI5ODATAV4-3436)
-				oContext25.setProperty("LifecycleStatus", "Y**", null)
-					.then(() => {
-						assert.notOk(iSorterCase || bWithFilter, "Unexpected success");
-					}, (oError) => {
-						assert.strictEqual(oError.message, sNoPatchError);
-					}),
+				// code under test (JIRA: CPOUI5ODATAV4-3436, CPOUI5ODATAV4-3782)
+				oContext25.setProperty("LifecycleStatus", "Y**", null),
 				this.waitForChanges(assert,
-					"update LifecycleStatus w/o PATCH only fails if used in filter or sorter")
+					"update LifecycleStatus w/o PATCH -> grand total is outdated only with filters")
 			]);
 		} else if (sScenario === "requestSideEffects-LifecycleStatus") {
 			this.expectRequest("SalesOrderList('25')?sap-client=123"
@@ -34171,6 +34142,107 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		], 6);
 	});
 });
+
+	//*********************************************************************************************
+	// Scenario: Verify outdated handling for local property updates without PATCH requests. A
+	// change to a measure used only for the grand total or its unit, marks the grand total and
+	// header context as outdated. Independent subtotals don't get outdated. A change to a measure
+	// used only for subtotals marks the subtotals, their copies, and the header context asoutdated.
+	// The grand total doesn't get outdated.
+	// JIRA: CPOUI5ODATAV4-3782
+	QUnit.test("Data Aggregation: outdated handling for local updates", async function (assert) {
+		const oModel = this.createAggregationModel({autoExpandSelect : true});
+		const sView = `
+<Text id="isOutdatedHeader" text="{= %{@$ui5.context.isOutdated} }"/>
+<t:Table id="table" rows="{path : '/BusinessPartners',
+		parameters : {
+			$$aggregation : {
+				aggregate : {
+					SalesAmount : {grandTotal : true, unit : 'Currency'},
+					SalesNumber : {subtotals : true}
+				},
+				groupLevels : ['Country', 'Id'],
+				subtotalsAtBottomOnly : false
+			}
+		}}" threshold="0" visibleRowCount="5">
+	<Text id="isOutdated" text="{= %{@$ui5.context.isOutdated} }"/>
+	<Text text="{= %{@$ui5.node.isTotal} }"/>
+	<Text text="{Country}"/>
+	<Text text="{Id}"/>
+	<Text text="{SalesAmount}"/>
+	<Text text="{Currency}"/>
+	<Text text="{SalesNumber}"/>
+</t:Table>`;
+
+		this.expectRequest("BusinessPartners?$apply=concat(aggregate(SalesAmount,Currency)"
+				+ ",groupby((Country),aggregate(SalesNumber))"
+				+ "/concat(aggregate($count as UI5__count),top(4)))", {
+				value : [
+					{Currency : "EUR", SalesAmount : "900"},
+					{UI5__count : "2", "UI5__count@odata.type" : "#Decimal"},
+					{Country : "A", SalesNumber : 10},
+					{Country : "B", SalesNumber : 20}
+				]
+			})
+			.expectChange("isOutdated", [undefined, undefined, undefined])
+			.expectChange("isOutdatedHeader");
+
+		await this.createView(assert, sView, oModel);
+
+		const oTable = this.oView.byId("table");
+		const oListBinding = oTable.getBinding("rows");
+
+		this.expectChange("isOutdatedHeader", undefined);
+
+		this.oView.byId("isOutdatedHeader").setBindingContext(oListBinding.getHeaderContext());
+
+		await this.waitForChanges(assert, "set header context");
+
+		const [oGrandTotal, oGroupA, oGroupB] = oListBinding.getCurrentContexts();
+		this.expectRequest("BusinessPartners?$count=true&$filter=Country eq 'A'"
+				+ "&$select=Country,Currency,Id,SalesAmount,SalesNumber&$skip=0&$top=5", {
+				"@odata.count" : "1",
+				value : [{Country : "A", Currency : "EUR", Id : 7, SalesAmount : "100",
+					SalesNumber : 10}]
+			})
+			.expectChange("isOutdated", [,,, undefined, undefined]);
+
+		await Promise.all([
+			oGroupA.expand(),
+			this.waitForChanges(assert, "Expand A")
+		]);
+
+		const [,, oLeaf, oSubtotal] = oListBinding.getCurrentContexts();
+		const checkTotals = (sTitle, aOutdated, aLeafValues) => {
+			checkTable(sTitle, assert, oTable, [oGrandTotal, oGroupA, oLeaf, oSubtotal, oGroupB], [
+				// isOutdated|isTotal|Country|Id|SalesAmount|Currency|SalesNumber
+				[aOutdated[0], true, "", "", "900", "EUR", ""],
+				[aOutdated[1], true, "A", "", "", "", "10"],
+				[undefined, false, "A", "7", ...aLeafValues],
+				[aOutdated[3], true, "", "", "", "", "10"],
+				[aOutdated[4], true, "B", "", "", "", "20"]
+			]);
+		};
+		checkTotals("after expanding A", [], ["100", "EUR", "10"]);
+
+		const updateTotals = async (sProperty, vValue, aOutdated, aLeafValues) => {
+			this.expectChange("isOutdated", aOutdated)
+				.expectChange("isOutdatedHeader", true);
+
+			await Promise.all([
+				// code under test
+				oLeaf.setProperty(sProperty, vValue, null),
+				this.waitForChanges(assert, "local update of " + sProperty)
+			]);
+
+			checkTotals("after local update of " + sProperty, aOutdated, aLeafValues);
+			await this.resetOutdated(assert, oListBinding);
+		};
+
+		await updateTotals("SalesAmount", "101", [true], ["101", "EUR", "10"]);
+		await updateTotals("Currency", "USD", [true], ["101", "USD", "10"]);
+		await updateTotals("SalesNumber", 11, [, true,, true, true], ["101", "USD", "11"]);
+	});
 
 	//*********************************************************************************************
 	// Scenario: Create at end is supported (JIRA: CPOUI5ODATAV4-3410)
