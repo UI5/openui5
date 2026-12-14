@@ -493,13 +493,14 @@ sap.ui.define([
 		 */
 		getParameters() {
 			const mElementSignature = {
+				type: { type: "string", required: true, "enum": ["invisible", "delegate"] },
 				label: { type: "string" },
 				tooltip: { type: "string" },
 				originalLabel: { type: "string" },
 				duplicateName: { type: "boolean" },
 				sourceAggregation: { type: "string" },
-				elementId: { type: "string" },
-				bindingPath: { type: "string" },
+				elementId: { type: "string", description: "Required when type is 'invisible': ID of the existing element to reveal" },
+				bindingPath: { type: "string", description: "Required when type is 'delegate': binding path of the field to add" },
 				entityType: { type: "string" },
 				name: { type: "string" },
 				oDataServiceVersion: { type: "string" },
@@ -525,24 +526,8 @@ sap.ui.define([
 					type: "array",
 					minItems: 1,
 					items: {
-						oneOf: [
-							{
-								type: "object",
-								signature: {
-									...mElementSignature,
-									type: { type: "string", required: true, "enum": ["invisible"] },
-									elementId: { type: "string", required: true }
-								}
-							},
-							{
-								type: "object",
-								signature: {
-									...mElementSignature,
-									type: { type: "string", required: true, "enum": ["delegate"] },
-									bindingPath: { type: "string", required: true }
-								}
-							}
-						]
+						type: "object",
+						signature: mElementSignature
 					},
 					required: true,
 					description: "Elements to add, selected from `getContext().availableElements`"

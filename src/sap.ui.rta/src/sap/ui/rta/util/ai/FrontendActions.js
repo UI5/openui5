@@ -51,6 +51,9 @@ sap.ui.define([
 	 * Each action returns a uniform {@link sap.ui.rta.util.ai.FrontendActionResult}
 	 * envelope. The lightweight {@link sap.ui.rta.api.FrontendActionsAPI} facade
 	 * loads this module only when an action is executed.
+	 * Overlay discovery returns parameter summaries without nested object or array schemas.
+	 * Call <code>getContext</code> for the selected control and action to obtain the complete
+	 * <code>actionParameters</code> before constructing its payload.
 	 *
 	 * <h3>Status reporting</h3>
 	 * The core actions emit progress via an injectable <i>status reporter</i>.
@@ -173,14 +176,19 @@ sap.ui.define([
 		return Object.fromEntries(aEntries.filter(Boolean));
 	}
 
-	// Serializes the action into the rich form consumed by the agent.
+	// Discovery carries parameter summaries; getContext supplies the full schemas
+	// for the selected action without the catalog's extra nesting levels.
 	function serializeAction(oAction) {
 		const oBundle = Lib.getResourceBundleFor("sap.ui.rta");
 		return {
 			id: oAction.id,
 			label: oBundle.hasText?.(oAction.id) ? oBundle.getText(oAction.id) : oAction.id,
 			...(oAction.description && { description: oAction.description }),
-			parameters: oAction.parameters || []
+			parameters: (oAction.parameters || []).map((oParameter) => Object.fromEntries(
+				["name", "type", "required", "description", "enum", "minimum", "minItems", "additionalProperties"]
+				.filter((sKey) => oParameter[sKey] !== undefined)
+				.map((sKey) => [sKey, oParameter[sKey]])
+			))
 		};
 	}
 
@@ -361,9 +369,9 @@ sap.ui.define([
 
 				// Fetch the available actions for every editable overlay in parallel.
 				// Each overlay carries only the action IDs it supports; the rich
-				// per-action metadata (label, description, parameters with their own
-				// descriptions and signatures) lives in a top-level actionsCatalog
-				// keyed by action ID.
+				// per-action metadata (label, description and parameter summaries)
+				// lives in a top-level actionsCatalog keyed by action ID. Full parameter
+				// schemas are available through getContext for the selected action.
 				const oActionService = actionService(oRta);
 				const aActionLists = await Promise.all(
 					aEditableOverlays.map((oOverlay) => (
