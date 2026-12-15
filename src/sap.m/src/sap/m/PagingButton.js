@@ -21,7 +21,11 @@ sap.ui.define([
 		 * @param {object} [mSettings] Initial settings for the new control
 		 *
 		 * @class
-		 * Enables users to navigate between items/entities.
+		 * A pair of previous/next arrow buttons for stepping through a sequence of items/entities.
+		 *
+		 * The buttons track the current <code>position</code> within the total <code>count</code>,
+		 * disabling at the first and last position. Each step fires the
+		 * {@link #event:positionChange positionChange} event.
 		 * @extends sap.ui.core.Control
 		 *
 		 * @author SAP SE
