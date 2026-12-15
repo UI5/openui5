@@ -137,6 +137,61 @@ sap.ui.define([
 		await test("Focus data cell in column 4, row 2 (scrollable column)", oTable.qunit.getDataCell(1, 3), 150, false);
 	});
 
+	QUnit.module("Touch scrolling", {
+		beforeEach: async function() {
+			this.bOriginalPointerSupport = Device.support.pointer;
+			this.bOriginalTouchSupport = Device.support.touch;
+			Device.support.pointer = false;
+			Device.support.touch = true;
+
+			this.oTable = TableQUnitUtils.createTable({
+				rows: {path: "/"},
+				models: TableQUnitUtils.createJSONModelWithEmptyRows(100),
+				rowMode: new FixedRowMode({rowCount: 5}),
+				columns: [
+					TableQUnitUtils.createTextColumn().setWidth("400px"),
+					TableQUnitUtils.createTextColumn().setWidth("400px"),
+					TableQUnitUtils.createTextColumn().setWidth("400px"),
+					TableQUnitUtils.createTextColumn().setWidth("400px")
+				]
+			});
+
+			await this.oTable.qunit.rendered();
+		},
+		afterEach: function() {
+			Device.support.pointer = this.bOriginalPointerSupport;
+			Device.support.touch = this.bOriginalTouchSupport;
+			this.oTable.destroy();
+		}
+	});
+
+	QUnit.test("Horizontal touch and momentum scrolling", async function(assert) {
+		const oTable = this.oTable;
+		const oHSb = oTable._getScrollExtension().getHorizontalScrollbar();
+
+		oHSb.scrollLeft = 0;
+
+		// In RTL, the scroll origin is at the right with scrollLeft 0. Scrolling to the left results in negative values.
+		TableQUnitUtils.startTouchScrolling(oTable.qunit.getDataCell(0, 0));
+		TableQUnitUtils.doTouchScrolling(-100, 0);
+		assert.ok(Math.abs(oHSb.scrollLeft + 100) <= 1, `Swiping to the right scrolls to the left. scrollLeft: ${oHSb.scrollLeft}`);
+
+		TableQUnitUtils.doTouchScrolling(50, 0);
+		assert.ok(Math.abs(oHSb.scrollLeft + 50) <= 1, `Swiping back to the left scrolls back to the right. scrollLeft: ${oHSb.scrollLeft}`);
+		TableQUnitUtils.endTouchScrolling();
+		await TableQUnitUtils.waitForMomentumScrollEnd(oHSb);
+
+		oHSb.scrollLeft = 0;
+		TableQUnitUtils.startTouchScrolling(oTable.qunit.getDataCell(0, 0));
+		TableQUnitUtils.doTouchScrolling(-80, 0);
+		await TableQUnitUtils.sleep(10);
+		TableQUnitUtils.doTouchScrolling(-80, 0);
+		TableQUnitUtils.endTouchScrolling();
+		await TableQUnitUtils.waitForMomentumScrollEnd(oHSb);
+
+		assert.ok(oHSb.scrollLeft < -160, `Horizontal momentum scrolling works. scrollLeft: ${oHSb.scrollLeft}`);
+	});
+
 	QUnit.module("Special cases");
 
 	QUnit.test("Scrolling inside the cell", async function(assert) {

@@ -3,17 +3,109 @@
 /* Base theme                         */
 /* ================================== */
 
+.sapUiTableIOSScrollBar {
+	--_sap_ui_table_Scrolling_TouchSize: ~'max(24px, var(--sapScrollBar_Dimension))';
+	--_sap_ui_table_Scrolling_TrackVWidth: var(--_sap_ui_table_Scrolling_VScrollbarWidth);
+
+	html.sap-tablet:not(.sap-desktop) &,
+	html.sap-phone & {
+		--_sap_ui_table_Scrolling_TrackVWidth: var(--_sap_ui_table_Scrolling_VScrollbarWidthMobile);
+	}
+}
+
 .sapUiTableVSbIOS {
 	position: absolute;
-	width: 100%;
+	right: 0;
+	width: var(--_sap_ui_table_Scrolling_TouchSize);
 	bottom: 0;
+	box-sizing: border-box;
 	z-index: 5;
+
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: var(--_sap_ui_table_Scrolling_TrackVWidth);
+		box-sizing: border-box;
+		border-left: var(--_sap_ui_table_BaseBorderWidth) solid var(--sapList_BorderColor);
+		background-color: var(--sapScrollBar_TrackColor);
+		pointer-events: none;
+	}
 
 	.sapUiTableVSbIOSThumb {
 		position: relative;
-		background-color: #949494;
-		border-radius: 0.25rem;
-		left: var(--_sap_ui_table_BaseBorderWidth);
-		width: ~"calc(100% - 2 * var(--_sap_ui_table_BaseBorderWidth))";
+		box-sizing: border-box;
+		width: 100%;
+
+		&::before {
+			left: auto;
+			right: ~'max(0px, calc((var(--_sap_ui_table_Scrolling_TrackVWidth) - var(--sapScrollBar_Dimension)) / 2))';
+			width: var(--sapScrollBar_Dimension);
+		}
+	}
+}
+
+.sapUiTableHSbIOS {
+	position: absolute;
+	z-index: 5;
+	box-sizing: border-box;
+	height: var(--_sap_ui_table_Scrolling_TouchSize);
+	transform: translateY(-100%);
+
+	&::before {
+		content: '';
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		height: 16px;
+		background-color: var(--sapScrollBar_TrackColor);
+		pointer-events: none;
+	}
+
+	.sapUiTableHSbIOSThumb {
+		/* No left/right here, because the RTL mirroring would turn it into "right" and override the inline left offset */
+		position: absolute;
+		box-sizing: border-box;
+		height: 100%;
+
+		&::before {
+			top: auto;
+			bottom: ~'max(0px, calc((16px - var(--sapScrollBar_Dimension)) / 2))';
+			height: var(--sapScrollBar_Dimension);
+		}
+	}
+
+	html.sap-tablet:not(.sap-desktop) &,
+	html.sap-phone & {
+
+		&::before {
+			height: 8px;
+		}
+
+		.sapUiTableHSbIOSThumb::before {
+			bottom: ~'max(0px, calc((8px - var(--sapScrollBar_Dimension)) / 2))';
+		}
+	}
+}
+
+.sapUiTableVSbIOSThumb,
+.sapUiTableHSbIOSThumb {
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		background-color: var(--sapScrollBar_FaceColor);
+		border: 0.125rem solid var(--sapScrollBar_TrackColor);
+		border-radius: var(--sapElement_BorderCornerRadius);
+		pointer-events: none;
+	}
+
+	&:hover::before {
+		background-color: var(--sapScrollBar_Hover_FaceColor);
 	}
 }

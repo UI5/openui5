@@ -2215,6 +2215,32 @@ sap.ui.define([
 	};
 
 	/**
+	 * Gets the horizontal scroll position, counted from the leftmost position also in RTL mode.
+	 *
+	 * @param {sap.ui.table.Table} oTable Instance of the table.
+	 * @param {HTMLElement} oHSb The horizontal scrollbar.
+	 * @returns {number} The horizontal scroll position.
+	 */
+	function getNormalizedScrollLeft(oTable, oHSb) {
+		return oTable._bRtlMode ? jQuery(oHSb).scrollLeftRTL() : oHSb.scrollLeft;
+	}
+
+	/**
+	 * Sets the horizontal scroll position, counted from the leftmost position also in RTL mode.
+	 *
+	 * @param {sap.ui.table.Table} oTable Instance of the table.
+	 * @param {HTMLElement} oHSb The horizontal scrollbar.
+	 * @param {number} nScrollLeft The horizontal scroll position.
+	 */
+	function setNormalizedScrollLeft(oTable, oHSb, nScrollLeft) {
+		if (oTable._bRtlMode) {
+			jQuery(oHSb).scrollLeftRTL(nScrollLeft);
+		} else {
+			oHSb.scrollLeft = nScrollLeft;
+		}
+	}
+
+	/**
 	 * Provides mouse wheel and touch event handlers for scrolling.
 	 *
 	 * @private
@@ -2332,7 +2358,7 @@ sap.ui.define([
 					initialPageX: oTouchObject.pageX,
 					initialPageY: oTouchObject.pageY,
 					initialScrollTop: oVSb ? oVSb.scrollTop : 0,
-					initialScrollLeft: oHSb ? oHSb.scrollLeft : 0,
+					initialScrollLeft: oHSb ? getNormalizedScrollLeft(this, oHSb) : 0,
 					initialScrolledToEnd: null,
 					touchMoveDirection: null,
 					// Velocity tracking for momentum scrolling
@@ -2426,15 +2452,17 @@ sap.ui.define([
 						this._getKeyboardExtension().setActionMode(false);
 
 						if (mTouchSessionData.initialScrolledToEnd == null) {
+							const iScrollLeft = getNormalizedScrollLeft(this, oHSb);
+
 							if (iTouchDistanceX < 0) { // Scrolling to the right.
-								mTouchSessionData.initialScrolledToEnd = oHSb.scrollLeft === oHSb.scrollWidth - oHSb.offsetWidth;
+								mTouchSessionData.initialScrolledToEnd = iScrollLeft === oHSb.scrollWidth - oHSb.offsetWidth;
 							} else { // Scrolling to the left.
-								mTouchSessionData.initialScrolledToEnd = oHSb.scrollLeft === 0;
+								mTouchSessionData.initialScrolledToEnd = iScrollLeft === 0;
 							}
 						}
 
 						if (!mTouchSessionData.initialScrolledToEnd) {
-							oHSb.scrollLeft = mTouchSessionData.initialScrollLeft - iTouchDistanceX;
+							setNormalizedScrollLeft(this, oHSb, mTouchSessionData.initialScrollLeft - iTouchDistanceX);
 							bScrollingPerformed = true;
 						}
 					}
@@ -2625,20 +2653,20 @@ sap.ui.define([
 						if (oHSb && (mOptions.scrollDirection === ScrollDirection.HORIZONAL
 							|| mOptions.scrollDirection === ScrollDirection.BOTH)) {
 
-							const fNewScrollLeft = oHSb.scrollLeft - fDeltaX;
+							const fNewScrollLeft = getNormalizedScrollLeft(oTable, oHSb) - fDeltaX;
 							const fMaxScrollLeft = oHSb.scrollWidth - oHSb.offsetWidth;
 
 							// Boundary check - stop at edges
 							if (fNewScrollLeft < 0) {
-								oHSb.scrollLeft = 0;
+								setNormalizedScrollLeft(oTable, oHSb, 0);
 								delete _private(oTable).mTouchSessionData;
 								return;
 							} else if (fNewScrollLeft > fMaxScrollLeft) {
-								oHSb.scrollLeft = fMaxScrollLeft;
+								setNormalizedScrollLeft(oTable, oHSb, fMaxScrollLeft);
 								delete _private(oTable).mTouchSessionData;
 								return;
 							} else {
-								oHSb.scrollLeft = fNewScrollLeft;
+								setNormalizedScrollLeft(oTable, oHSb, fNewScrollLeft);
 								bDidScroll = true;
 							}
 						}
