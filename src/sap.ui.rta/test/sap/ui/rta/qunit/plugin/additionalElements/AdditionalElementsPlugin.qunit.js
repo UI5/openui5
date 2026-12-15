@@ -1471,6 +1471,19 @@ sap.ui.define([
 				assert.ok(aNames.includes(sName), `then the '${sName}' parameter is exposed`);
 			});
 			assert.ok(aParameters.every((mParameter) => !!mParameter.description), "then every parameter has a description");
+			const mSelectedElements = aParameters.find((mParameter) => mParameter.name === "selectedElements");
+			assert.strictEqual(mSelectedElements.required, true, "then selectedElements is required");
+			assert.strictEqual(mSelectedElements.minItems, 1, "then at least one element must be selected");
+			assert.strictEqual(mSelectedElements.items.type, "object", "then selected elements share an object schema");
+			assert.strictEqual(mSelectedElements.items.oneOf, undefined, "then no alternative-schema nesting is added");
+			const mSignature = mSelectedElements.items.signature;
+			assert.deepEqual(mSignature.type.enum, ["invisible", "delegate"], "then both element types are supported");
+			assert.strictEqual(mSignature.type.required, true, "then the element type is required");
+			assert.ok(mSignature.elementId.description.includes("Required when type is 'invisible'"), "then reveal requires an element ID");
+			assert.ok(
+				mSignature.bindingPath.description.includes("Required when type is 'delegate'"),
+				"then field addition requires a binding path"
+			);
 		});
 
 		QUnit.test("when getContext is called", async function(assert) {

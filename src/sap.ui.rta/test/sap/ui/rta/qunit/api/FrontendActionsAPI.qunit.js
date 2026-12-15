@@ -1,6 +1,7 @@
 /* global QUnit */
 
 sap.ui.define([
+	"sap/base/util/deepClone",
 	"sap/ui/dt/ElementOverlay",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/fl/apply/api/DelegateMediatorAPI",
@@ -11,12 +12,14 @@ sap.ui.define([
 	"sap/ui/rta/util/ai/FrontendActions",
 	"sap/ui/rta/api/FrontendActionsAPI",
 	"sap/ui/rta/RuntimeAuthoring",
+	"sap/ui/rta/plugin/additionalElements/AdditionalElementsPlugin",
 	"sap/ui/rta/Utils",
 	"sap/ui/rta/service/Action",
 	"sap/ui/rta/util/ReloadManager",
 	"sap/ui/thirdparty/sinon-4",
 	"test-resources/sap/ui/rta/qunit/RtaQunitUtils"
 ], function(
+	deepClone,
 	ElementOverlay,
 	OverlayRegistry,
 	DelegateMediatorAPI,
@@ -27,6 +30,7 @@ sap.ui.define([
 	FrontendActions,
 	FrontendActionsAPI,
 	RuntimeAuthoring,
+	AdditionalElementsPlugin,
 	RtaUtils,
 	actionService,
 	ReloadManager,
@@ -431,6 +435,91 @@ sap.ui.define([
 			aAllListedActionIds.forEach((sActionId) => {
 				assert.ok(oResult.payload.actionsCatalog[sActionId], `then listed action '${sActionId}' has a catalog entry`);
 			});
+		});
+
+		QUnit.test("when add-elements metadata is transported through the FLP MessageBroker", async function(assert) {
+			await FrontendActionsAPI.startRTA({ agentName: "TestAgent" });
+			const oRtaInstance = this.aStartedInstances[0];
+			const oOverlay = OverlayRegistry.getOverlays().find((oCandidate) => (
+				oCandidate instanceof ElementOverlay && oCandidate.isEditable()
+				&& !oCandidate.getIsPartOfTemplate()
+			));
+			assert.ok(oOverlay, "given an editable overlay");
+			// QUnit resets the fixture DOM between tests; provide deterministic geometry for discovery.
+			const oDomRef = document.createElement("div");
+			sandbox.stub(oDomRef, "getBoundingClientRect").returns({ width: 100, height: 20 });
+			sandbox.stub(oOverlay.getElement(), "getDomRef").returns(oDomRef);
+			sandbox.stub(oOverlay, "isVisible").returns(true);
+			const oPlugin = oRtaInstance._oDesignTime.getPlugins().find((oCandidate) => oCandidate instanceof AdditionalElementsPlugin);
+			assert.ok(oPlugin, "given the real additional-elements plugin");
+			const aParameters = oPlugin.getParameters();
+			sandbox.stub(oPlugin, "getAllElements").resolves([{
+				aggregation: "content",
+				elements: [
+					{ type: "invisible", elementId: "hiddenField", label: "Hidden field" },
+					{ type: "delegate", bindingPath: "Name", entityType: "Entity", name: "Name", label: "Name" }
+				]
+			}]);
+			const aActions = ["CTX_ADD_ELEMENTS_AS_CHILD", "CTX_ADD_ELEMENTS_AS_SIBLING"].map((sId) => ({
+				id: sId,
+				description: "Add additional elements",
+				parameters: aParameters,
+				getContext: oPlugin.getContext.bind(oPlugin)
+			}));
+			aActions.push({
+				id: "CTX_TEST_PARAMETER_SUMMARIES",
+				description: "Test parameter summaries",
+				parameters: [
+					{ name: "count", type: "int", required: false, minimum: 0, description: "Number of elements" },
+					{ name: "mode", type: "string", "enum": ["first", "second"], description: "Selection mode" },
+					{
+						name: "options", type: "object", description: "Options", additionalProperties: false,
+						signature: { enabled: { type: "boolean" } }
+					},
+					{
+						name: "value", description: "Text or number",
+						oneOf: [{ type: "string" }, { type: "number" }]
+					}
+				]
+			});
+			sandbox.stub(oPlugin, "getMenuItems").resolves(aActions);
+
+			const oOverlaysResult = await FrontendActionsAPI.getOverlaysInformation();
+			assert.strictEqual(oOverlaysResult.isSuccess, true, "then overlay discovery succeeds");
+			assert.ok(oOverlaysResult.payload.overlays.length > 0, "then editable overlays are discovered");
+			for (const oAction of aActions) {
+				const aCatalogParameters = oOverlaysResult.payload.actionsCatalog[oAction.id].parameters;
+				assert.deepEqual(
+					aCatalogParameters,
+					oAction.parameters.map((oParameter) => {
+						const oSummary = { ...oParameter };
+						delete oSummary.items;
+						delete oSummary.signature;
+						delete oSummary.oneOf;
+						return oSummary;
+					}),
+					"then the catalog preserves parameter summaries without nested schemas"
+				);
+			}
+			// MessageBroker clones the bridge envelope, not just the RTA payload.
+			// Check the result's data shape independently of its class prototype.
+			const oMessage = { correlationId: "test", payload: { ...oOverlaysResult } };
+			assert.deepEqual(deepClone(oMessage), oMessage, "then the complete overlay response fits the default clone depth limit");
+
+			const sControlId = oOverlaysResult.payload.overlays[0].controlId;
+			for (const oAction of aActions) {
+				const oContextResult = await FrontendActionsAPI.getContext({ controlId: sControlId, actionId: oAction.id });
+				assert.strictEqual(oContextResult.isSuccess, true, "then context discovery succeeds");
+				assert.deepEqual(
+					oContextResult.payload.actionParameters, oAction.parameters,
+					"then context preserves the complete parameters"
+				);
+				const oContextMessage = { correlationId: "test", payload: { ...oContextResult } };
+				assert.deepEqual(
+					deepClone(oContextMessage), oContextMessage,
+					"then the complete context response fits the default clone depth limit"
+				);
+			}
 		});
 
 		QUnit.test("when the first startRTA fails and startRTA is called again", async function(assert) {
