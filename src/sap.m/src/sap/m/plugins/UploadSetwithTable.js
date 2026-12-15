@@ -640,7 +640,6 @@ sap.ui.define([
 			this._oFileUploader = new FileUploader(this.getId() + "-uploader", {
 				buttonOnly: true,
 				buttonText: sTooltip,
-				tooltip: sTooltip,
 				iconOnly: false,
 				enabled: this.getUploadEnabled(),
 				icon: "",

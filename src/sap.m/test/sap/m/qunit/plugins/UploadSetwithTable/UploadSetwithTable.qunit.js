@@ -1410,6 +1410,23 @@ sap.ui.define([
 
 	});
 
+	QUnit.test("Default FileUploader has no tooltip to prevent duplicate screen reader announcement", async function (assert) {
+		// arrange
+		const oTable = await createMDCTable();
+		const oPlugin = new UploadSetwithTable();
+		oTable.addDependent(oPlugin);
+		await oTable.initialized();
+
+		// act
+		const oFileUploader = oPlugin.getDefaultFileUploader();
+
+		// assert
+		assert.notOk(oFileUploader.getTooltip_AsString(), "FileUploader has no tooltip set — prevents 'Upload' being prepended to aria-describedby and announced twice by screen readers");
+		assert.equal(oFileUploader.getButtonText(), oPlugin._oRb.getText("UPLOADSET_WITH_TABLE_UPLOADBUTTON_TEXT"), "FileUploader buttonText is correctly set as the accessible button label");
+
+		oTable.destroy();
+	});
+
 	QUnit.test("Plugin properties validation", async function (assert) {
 		/**
 		* Set properties check
