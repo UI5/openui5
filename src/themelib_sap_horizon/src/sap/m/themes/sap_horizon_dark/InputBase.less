@@ -21,24 +21,33 @@
 
 .sapMInputBase:not(.sapMInputBaseReadonly) .sapMInputBaseIconContainer .sapMInputBaseIcon {
 	width: @_sap_m_InputBase_IconWidth;
-	height: 2.1875rem;
+	height: 2.25rem;
 	border-radius: var(--sapField_BorderCornerRadius);
 }
 
 .sapMInputBase .sapMInputBaseContentWrapperState:not(.sapMInputBaseContentWrapperSuccess) .sapMInputBaseIconContainer .sapMInputBaseIcon {
-	height: 2.125rem;
+	height: 2.25rem;
+
+	/* keeps the glyph position, which depends on the icon height */
+	&::before {
+		height: 2.125rem;
+	}
 }
 
 .sapUiSizeCompact .sapMInputBase {
 
 	&:not(.sapMInputBaseReadonly) .sapMInputBaseIconContainer .sapMInputBaseIcon {
 		width: @_sap_m_InputBase_Compact_IconWidth;
-		height: 1.5625rem;
+		height: 1.625rem;
 		line-height: 1.625rem;
 	}
 
 	.sapMInputBaseContentWrapperState:not(.sapMInputBaseContentWrapperSuccess) .sapMInputBaseIconContainer .sapMInputBaseIcon {
-		height: 1.5rem;
+		height: 1.625rem;
+
+		&::before {
+			height: 1.5rem;
+		}
 	}
 }
 
