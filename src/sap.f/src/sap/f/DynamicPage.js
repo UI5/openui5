@@ -110,7 +110,10 @@ sap.ui.define([
 	 * {@link sap.m.Panel}, {@link sap.m.Table} and {@link sap.m.List} controls in the content of
 	 * <code>DynamicPage</code>, you need to adjust their left text offset if you want to achieve vertical alignment
 	 * between the <code>sap.f.DynamicPageHeader</code>`s  content and <code>DynamicPage</code>`s content.
-	 * For more information, see the documentation for the <code>content</code> aggregation.</li></ul>
+	 * For more information, see the documentation for the <code>content</code> aggregation.</li>
+	 * <li>The <code>DynamicPage</code> takes 100% of its parent's height and scrolls its content internally.
+	 * The parent must have a definite height; otherwise the page grows with its content, the title is not
+	 * sticky and the header does not collapse on scroll.</li></ul>
 	 *
 	 * <h3>Responsive Behavior</h3>
 	 *
@@ -139,8 +142,8 @@ sap.ui.define([
 				 * Preserves the current header state when scrolling.
 				 * For example, if the user expands the header by clicking on the title and then scrolls down the page, the header will remain expanded.
 				 *
-				 * <b>Note:</b> Based on internal rules, the value of the property is not always taken into account - for example,
-				 * when the control`s title and header are with height larger than the given threshold.
+				 * <b>Note:</b> The property is ignored while the title and header together are taller than
+				 * 60% of the <code>DynamicPage</code>'s own height (not the window) for accessibility purposes. While ignored, the effective value of the property remains the default <code>false</code> while the getter still returns the set value.
 				 */
 				preserveHeaderStateOnScroll: {type: "boolean", group: "Behavior", defaultValue: false},
 
@@ -169,6 +172,8 @@ sap.ui.define([
 				 * <li><code>DynamicPageHeader</code> <code>pinnable</code> property is <code>true</code></li>
 				 * <li><code>DynamicPageHeader</code> is expanded</li>
 				 * <li><code>DynamicPage</code> <code>preserveHeaderStateOnScroll</code> property is effectively disabled</li>
+				 * <li>the title and header together are not taller than 60% of the <code>DynamicPage</code>'s own height</li>
+				 * <li>the device is not a phone</li>
 				 * </ul>
 				 *
 				 * @since 1.93
@@ -205,14 +210,11 @@ sap.ui.define([
 				 * stretchable controls in the <code>content</code> aggregation to fill exactly
 				 * the visible space between the header and the footer.
 				 *
-				 * <b>Notes:</b>
+				 * <b>Note:</b>
 				 * <ul>
 				 * <li>Enable this property only if the control of the <code>content</code> aggregation is configured
-				 * to automatically stretch to fill the available height, which means that the content would appear
-				 * squashed in height when this property is disabled. Such stretchable controls may be
+				 * to automatically expand to fill the available height of its container. Such controls may be
 				 * {@link sap.ui.table.Table} and {@link sap.ui.table.AnalyticalTable} depending on their settings.</li>
-				 * <li>It is not recommended to enable this property for controls that do not stretch in
-				 * height (and appear properly when this property is disabled).</li>
 				 * </ul>
 				 */
 				fitContent: {type: "boolean", group: "Behavior", defaultValue: false}
@@ -283,9 +285,7 @@ sap.ui.define([
 				footer: {type: "sap.m.IBar", multiple: false},
 
 				/**
-				 * Accessible landmark settings to be applied on the containers of the <code>sap.f.DynamicPage</code> control.
-				 *
-				 * If not set, no landmarks will be written.
+				 * Allows to customize the default accessible landmark settings on the subcontainers  (root, content, title, footer, header) of the <code>sap.f.DynamicPage</code> control.
 				 *
 				 * @since 1.61
 				 */
@@ -311,6 +311,9 @@ sap.ui.define([
 				/**
 				 * The event is fired when the media breakpoint changes.
 				 * Applications can use this event to adjust content based on the current screen size.
+				 *
+				 * The range is based on the width available to the control in its container (not the window), so it
+				 * works in a container narrower than the window.
 				 *
 				 * @since 1.147
 				 */
