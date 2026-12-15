@@ -292,6 +292,39 @@ sap.ui.define([
 			this.oExtendControllerPlugin.handler([this.oPanelOverlay], mPropertyBag);
 		});
 
+		[
+			["the code reference is empty", { codeRef: " " }, "The code reference must not be empty"],
+			["the view id does not resolve to a control", { viewId: "doesNotExist" }, "No control found for viewId 'doesNotExist'"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`When the handler function is called and ${sTitle}`, async function(assert) {
+				const oPropagateErrorSpy = sandbox.spy(Util, "propagateError");
+				const oFireSpy = sandbox.spy(this.oExtendControllerPlugin, "fireElementModified");
+				const mPropertyBag = {
+					handlerFunction: () => ({ viewId: "myView", codeRef: "TestCodeRef", ...mOverride })
+				};
+
+				const oError = await this.oExtendControllerPlugin.handler([this.oPanelOverlay], mPropertyBag).catch((oCaught) => oCaught);
+
+				assert.ok(oError instanceof Error, "then the handler rejects");
+				assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oPropagateErrorSpy.callCount, 1, "then the error is propagated");
+				assert.strictEqual(oPropagateErrorSpy.getCall(0).args[1], "ExtendController#handler", "then it is reported by handler");
+				assert.strictEqual(oFireSpy.callCount, 0, "then no command is created");
+			});
+		});
+
+		QUnit.test("when createCommands is called with instanceSpecific being null", async function(assert) {
+			const oCommand = await this.oExtendControllerPlugin.createCommands(
+				this.oPanelOverlay,
+				{ viewId: "myView", codeRef: "TestCodeRef", instanceSpecific: null }
+			);
+			assert.ok(oCommand instanceof ExtendControllerCommand, "then the command is created like for an omitted value");
+			assert.notOk(
+				oCommand.getPreparedChange().mProperties.content.viewId,
+				"then the change is not instance specific"
+			);
+		});
+
 		RtaQunitUtils.testGetParameters(function() {
 			return this.oExtendControllerPlugin;
 		}, ["codeRef", "viewId"]);
@@ -322,6 +355,39 @@ sap.ui.define([
 			} catch (oError) {
 				assert.ok(oError instanceof Error, "then createCommands rejects with an error");
 			}
+		});
+
+		const mValidParameters = { viewId: "myView", codeRef: "coding/MyExtension.js", instanceSpecific: true };
+		[
+			["codeRef is empty", { codeRef: " " }, "must not be empty"],
+			["viewId is empty", { viewId: "" }, "No control found for viewId"],
+			["viewId is missing", { viewId: undefined }, "No control found for viewId"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oExtendControllerPlugin.attachElementModified(oFireStub);
+				try {
+					await this.oExtendControllerPlugin.createCommands(this.oPanelOverlay, { ...mValidParameters, ...mOverride });
+					assert.ok(false, "then createCommands should have thrown");
+				} catch (oError) {
+					assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				}
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+			});
+		});
+
+		QUnit.test("when createCommands is called with additional fields", async function(assert) {
+			const oGetCommandForSpy = sandbox.spy(this.oExtendControllerPlugin.getCommandFactory(), "getCommandFor");
+			await this.oExtendControllerPlugin.createCommands(this.oPanelOverlay, {
+				...mValidParameters,
+				changeType: "somethingElse",
+				selector: { id: "other" }
+			});
+			assert.deepEqual(
+				Object.keys(oGetCommandForSpy.getCall(0).args[2]).sort(),
+				["codeRef", "instanceSpecific", "viewId"],
+				"then only the validated fields are passed on to the command"
+			);
 		});
 	});
 

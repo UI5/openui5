@@ -656,9 +656,92 @@ sap.ui.define([
 			assert.strictEqual(oHandleCombineStub.callCount, 0, "then handleCombine is not called");
 		});
 
+		[
+			{ title: "elementIds is missing", parameters: {} },
+			{ title: "elementIds is empty", parameters: { elementIds: [] } },
+			{ title: "elementIds is not an array", parameters: { elementIds: "b2" } }
+		].forEach(function(mTestCase) {
+			QUnit.test(`when createCommands is called and ${mTestCase.title}`, async function(assert) {
+				const oHandleCombineStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
+				const oError = await this.oCombinePlugin.createCommands(
+					this.oButton1Overlay,
+					mTestCase.parameters
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.includes("'elementIds' must be a non-empty array"), "then the error is clear");
+				assert.strictEqual(oHandleCombineStub.callCount, 0, "then no command is created");
+			});
+		});
+
+		[
+			{ title: "the source element", message: "cannot be combined with itself", getIds() { return [this.oButton1.getId()]; } },
+			{
+				title: "the same element twice",
+				message: "listed more than once",
+				getIds() { return [this.oButton2.getId(), this.oButton2.getId()]; }
+			},
+			{
+				title: "an element that does not exist",
+				message: "is not a sibling that can be combined",
+				getIds() { return ["doesNotExist"]; }
+			}
+		].forEach(function(mTestCase) {
+			QUnit.test(`when createCommands is called with ${mTestCase.title}`, async function(assert) {
+				const oHandleCombineStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
+				const oError = await this.oCombinePlugin.createCommands(
+					this.oButton1Overlay,
+					{ elementIds: mTestCase.getIds.call(this) }
+				).catch((oCaught) => oCaught);
+				assert.ok(oError instanceof Error, "then the request is rejected");
+				assert.ok(oError.message.includes(mTestCase.message), `then the error is clear: ${oError.message}`);
+				assert.strictEqual(oHandleCombineStub.callCount, 0, "then no command is created");
+			});
+		});
+
+		QUnit.test("when createCommands is called with a sibling that counts as more controls than the limit allows", async function(assert) {
+			// source (1) + sibling (2) = 3 controls, exceeds maxControlsCount: 2
+			const mMetadata = (iControlsCount) => ({
+				actions: {
+					combine: {
+						changeType: "combineStuff",
+						changeOnRelevantContainer: true,
+						maxControlsCount: 2,
+						getControlsCount() {
+							return iControlsCount;
+						}
+					}
+				}
+			});
+			fnSetOverlayDesigntimeMetadata(this.oButton1Overlay, mMetadata(1));
+			fnSetOverlayDesigntimeMetadata(this.oButton2Overlay, mMetadata(2));
+			const oHandleCombineStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
+
+			const oError = await this.oCombinePlugin.createCommands(
+				this.oButton1Overlay,
+				{ elementIds: [this.oButton2.getId()] }
+			).catch((oCaught) => oCaught);
+
+			assert.ok(oError instanceof Error, "then the request is rejected");
+			assert.ok(oError.message.includes("exceeds the maximum"), `then the limit is named as the reason: ${oError.message}`);
+			assert.strictEqual(oHandleCombineStub.callCount, 0, "then no command is created");
+		});
+
+		QUnit.test("when createCommands is called with an element that is not offered as a compatible sibling", async function(assert) {
+			// the elements have an overlay, but are not binding compatible with the source
+			sandbox.stub(Utils, "checkSourceTargetBindingCompatibility").returns(false);
+			const oHandleCombineStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
+			const oError = await this.oCombinePlugin.createCommands(
+				this.oButton1Overlay,
+				{ elementIds: [this.oButton2.getId()] }
+			).catch((oCaught) => oCaught);
+			assert.ok(oError instanceof Error, "then the request is rejected");
+			assert.ok(oError.message.includes("can be combined"), "then only the offered siblings are accepted");
+			assert.strictEqual(oHandleCombineStub.callCount, 0, "then no command is created");
+		});
+
 		QUnit.test("when handleCombineWith combines the source with the selected sibling", async function(assert) {
 			const oExpectedCommand = {};
-			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "createCommands").resolves(oExpectedCommand);
+			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves(oExpectedCommand);
 			sandbox.stub(Utils, "checkSourceTargetBindingCompatibility").returns(true);
 			sandbox.stub(CombineDialog.prototype, "open").resolves();
 			sandbox.stub(CombineDialog.prototype, "getSelectedElements").returns([{ id: this.oButton2.getId() }]);
@@ -667,20 +750,20 @@ sap.ui.define([
 
 			assert.strictEqual(oCreateCommandsStub.callCount, 1, "then createCommands is called once");
 			assert.strictEqual(
-				oCreateCommandsStub.getCall(0).args[0],
-				this.oButton1Overlay,
-				"then createCommands is called with the source overlay"
+				oCreateCommandsStub.getCall(0).args[1],
+				this.oButton1,
+				"then the command is created for the source element"
 			);
 			assert.deepEqual(
-				oCreateCommandsStub.getCall(0).args[1],
-				{ elementIds: [this.oButton2.getId()] },
-				"then createCommands is called with the selected sibling id"
+				oCreateCommandsStub.getCall(0).args[0],
+				[this.oButton1Overlay, this.oButton2Overlay],
+				"then the command is created with the source and the overlay of the selected sibling"
 			);
 			assert.strictEqual(oResult, oExpectedCommand, "then handleCombineWith returns the created command");
 		});
 
 		QUnit.test("when handleCombineWith is cancelled", async function(assert) {
-			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "createCommands").resolves({});
+			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
 			sandbox.stub(Utils, "checkSourceTargetBindingCompatibility").returns(true);
 			sandbox.stub(CombineDialog.prototype, "open").rejects(new CancelError());
 
@@ -691,7 +774,7 @@ sap.ui.define([
 		});
 
 		QUnit.test("when handleCombineWith is confirmed without a selection", async function(assert) {
-			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "createCommands").resolves({});
+			const oCreateCommandsStub = sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
 			sandbox.stub(Utils, "checkSourceTargetBindingCompatibility").returns(true);
 			sandbox.stub(CombineDialog.prototype, "open").resolves();
 			sandbox.stub(CombineDialog.prototype, "getSelectedElements").returns([]);
@@ -730,7 +813,7 @@ sap.ui.define([
 				return Promise.resolve();
 			});
 			sandbox.stub(CombineDialog.prototype, "getSelectedElements").returns([]);
-			sandbox.stub(this.oCombinePlugin, "createCommands").resolves({});
+			sandbox.stub(this.oCombinePlugin, "handleCombine").resolves({});
 
 			await this.oCombinePlugin.handleCombineWith(this.oButton1Overlay);
 

@@ -6,6 +6,7 @@
 sap.ui.define([
 	"sap/base/util/restricted/_debounce",
 	"sap/ui/core/util/reflection/JsControlTreeModifier",
+	"sap/ui/dt/ElementUtil",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/OverlayUtil",
 	"sap/ui/dt/Plugin",
@@ -17,6 +18,7 @@ sap.ui.define([
 ], function(
 	debounce,
 	JsControlTreeModifier,
+	ElementUtil,
 	OverlayRegistry,
 	OverlayUtil,
 	Plugin,
@@ -343,6 +345,29 @@ sap.ui.define([
 			sName += bSibling ? ".asSibling" : ".asChild";
 		}
 		return sName;
+	};
+
+	/**
+	 * Checks that the index is a position in the aggregation of the parent, where the element would end up,
+	 * i.e. between 0 and the number of elements in the aggregation (appending). Used when commands are
+	 * created programmatically: the UI only offers existing positions.
+	 * @param {sap.ui.core.Element} oParent - Parent element
+	 * @param {string} sAggregationName - Name of the aggregation of the parent
+	 * @param {int} iIndex - Requested index
+	 * @param {sap.ui.core.Element[]} [aMovedElements] - Elements that are moved within the aggregation; they are not
+	 * counted because the index describes the position after the move
+	 * @throws {Error} If the aggregation does not exist or the index is not a position in the aggregation
+	 * @private
+	 */
+	BasePlugin.prototype._validateAggregationIndex = function(oParent, sAggregationName, iIndex, aMovedElements = []) {
+		// An unknown aggregation would be reported as empty, so any index of 0 would be accepted
+		if (!oParent.getMetadata().getAggregation(sAggregationName)) {
+			throw new Error(`The aggregation '${sAggregationName}' does not exist on ${oParent.getId()}`);
+		}
+		const iCount = ElementUtil.getAggregation(oParent, sAggregationName).filter((oChild) => !aMovedElements.includes(oChild)).length;
+		if (!Number.isInteger(iIndex) || iIndex < 0 || iIndex > iCount) {
+			throw new Error(`The index ${iIndex} is not a position in the aggregation '${sAggregationName}'`);
+		}
 	};
 
 	BasePlugin.prototype._isEditableByPlugin = function(oOverlay, bSibling) {

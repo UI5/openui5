@@ -3,24 +3,30 @@
  */
 
 sap.ui.define([
+	"sap/base/util/isPlainObject",
 	"sap/base/util/uid",
 	"sap/ui/core/IconPool",
 	"sap/ui/core/Lib",
 	"sap/ui/dt/Util",
 	"sap/ui/fl/util/CancelError",
+	"sap/ui/fl/util/FocusPolicy",
 	"sap/ui/fl/util/IFrame",
 	"sap/ui/fl/Utils",
 	"sap/ui/rta/plugin/iframe/AddIFrameDialog",
+	"sap/ui/rta/plugin/iframe/SizeType",
 	"sap/ui/rta/plugin/BaseCreate"
 ], function(
+	isPlainObject,
 	uid,
 	IconPool,
 	Lib,
 	DtUtil,
 	CancelError,
+	FocusPolicy,
 	IFrame,
 	FlexUtils,
 	AddIFrameDialog,
+	SizeType,
 	BaseCreate
 ) {
 	"use strict";
@@ -44,6 +50,72 @@ sap.ui.define([
 			library: "sap.ui.rta"
 		}
 	});
+
+	/**
+	 * Creates the command from settings that have already been validated by the dialog or by
+	 * {@link sap.ui.rta.plugin.AddIFrame#createCommands}, and fires the "elementModified" event.
+	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Target overlay
+	 * @param {object} mParameters - Validated settings
+	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} Resolves with the created command
+	 */
+	async function createCommandsForSettings(oOverlay, mParameters) {
+		const { result: bValidUrl, error: sError } = IFrame.isValidUrl(mParameters.frameUrl);
+		if (!bValidUrl) {
+			throw DtUtil.createError(
+				"AddIFrame#createCommands",
+				`The provided URL is not valid: ${sError}`,
+				"sap.ui.rta"
+			);
+		}
+
+		const oParentOverlay = this._getParentOverlay(mParameters.isSibling, oOverlay);
+		const oParent = oParentOverlay.getElement();
+		const oDesignTimeMetadata = oParentOverlay.getDesignTimeMetadata();
+		const sVariantManagementReference = this.getVariantManagementReference(oParentOverlay);
+
+		const oAction = mParameters.action;
+		const bAsContainer = !!oAction?.getCreatedContainerId;
+
+		const oCommand = await getAddIFrameCommand.call(
+			this,
+			oParent,
+			mParameters,
+			oDesignTimeMetadata,
+			sVariantManagementReference
+		);
+		this.fireElementModified({
+			command: oCommand,
+			newControlId: oCommand.getBaseId(),
+			// providing an action triggers the rename plugin, which we only want for addIFrame as container
+			action: bAsContainer ? oAction : undefined,
+			title: mParameters.title
+		});
+		return oCommand;
+	}
+
+	/**
+	 * Checks the advanced settings as the dialog offers them: the flags are booleans and the additional sandbox
+	 * parameters a list of strings. Only the settings offered by the dialog are taken over.
+	 * @param {object} mAdvancedSettings - Advanced settings provided by the caller
+	 * @returns {object} The validated advanced settings
+	 */
+	function validateAdvancedSettings(mAdvancedSettings) {
+		const mValidatedSettings = {};
+		AddIFrameDialog.ADVANCED_SETTINGS.forEach(({ key: sKey, isMultiInput: bIsMultiInput }) => {
+			const vValue = mAdvancedSettings[sKey];
+			if (vValue === undefined) {
+				return;
+			}
+			if (bIsMultiInput && (!Array.isArray(vValue) || !vValue.every((sValue) => typeof sValue === "string"))) {
+				throw new Error(`The advanced setting '${sKey}' must be an array of strings`);
+			}
+			if (!bIsMultiInput && typeof vValue !== "boolean") {
+				throw new Error(`The advanced setting '${sKey}' must be a boolean`);
+			}
+			mValidatedSettings[sKey] = vValue;
+		});
+		return mValidatedSettings;
+	}
 
 	function getAddIFrameCommand(oModifiedElement, mSettings, oDesignTimeMetadata, sVariantManagementKey) {
 		const oView = FlexUtils.getViewForControl(oModifiedElement);
@@ -74,7 +146,7 @@ sap.ui.define([
 		// browser supports the Permissions Policy). Otherwise leave it absent so newly created
 		// iframes keep the control's default behavior and don't silently activate focus blocking
 		// once the browser gains support.
-		if (mSettings.allowFocusWithoutUserActivation !== undefined) {
+		if (mSettings.allowFocusWithoutUserActivation !== undefined && FocusPolicy.isFocusPolicySupported()) {
 			mCommandContent.allowFocusWithoutUserActivation = mSettings.allowFocusWithoutUserActivation;
 		}
 		return this.getCommandFactory().getCommandFor(
@@ -118,7 +190,8 @@ sap.ui.define([
 			mSettings.aggregation = oAction.aggregation;
 			mSettings.isSibling = bAsSibling;
 			mSettings.action = oAction;
-			return this.createCommands(oResponsibleElementOverlay, mSettings);
+			// The dialog already validated its input
+			return createCommandsForSettings.call(this, oResponsibleElementOverlay, mSettings);
 		}.bind(this))
 		.catch(function(vError) {
 			if (vError && !(vError instanceof CancelError)) {
@@ -207,7 +280,8 @@ sap.ui.define([
 				type: "int",
 				minimum: 0,
 				required: true,
-				description: "The position index at which the iframe should be added"
+				description: "The position index at which the iframe should be added, from 0 to the number of elements "
+					+ "currently in the aggregation (the last position appends)"
 			},
 			{
 				name: "title",
@@ -246,9 +320,11 @@ sap.ui.define([
 			{
 				name: "frameWidthUnit",
 				type: "string",
-				"enum": ["%", "px", "vh"],
+				"enum": ["%", "px", "rem"],
 				required: false,
-				description: "The unit for the iframe width"
+				description: "The unit for the iframe width, as offered in the dialog: "
+					+ "% is relative to the width of the section or header, px is a number of pixels, "
+					+ "rem is relative to the font size of the root HTML element"
 			},
 			{
 				name: "frameHeight",
@@ -260,9 +336,11 @@ sap.ui.define([
 			{
 				name: "frameHeightUnit",
 				type: "string",
-				"enum": ["%", "px", "vh"],
+				"enum": ["%", "px", "rem"],
 				required: false,
-				description: "The unit for the iframe height"
+				description: "The unit for the iframe height, as offered in the dialog: "
+					+ "% is relative to the height of the browser window, px is a number of pixels, "
+					+ "rem is relative to the font size of the root HTML element"
 			},
 			{
 				name: "advancedSettings",
@@ -359,46 +437,74 @@ sap.ui.define([
 	/**
 	 * Creates the command for this plugin from the given parameters and fires the "elementModified" event.
 	 * @param {sap.ui.dt.ElementOverlay} oOverlay - Target overlay
-	 * @param {object} mParameters - Parameters as described by {@link #getParameters}
-	 * @param {object} [mParameters.action] - Pre-resolved create action. When it defines a
-	 *   <code>getCreatedContainerId</code> function the iframe is added as a container and the fired
-	 *   event carries the action and title so the rename plugin can rename the new container.
+	 * @param {object} mRequestedParameters - Parameters as described by {@link #getParameters}
+	 * The create action of the aggregation is determined by the plugin. When it defines a
+	 * <code>getCreatedContainerId</code> function the iframe is added as a container and the fired
+	 * event carries the action and title so the rename plugin can rename the new container.
 	 * @returns {Promise<sap.ui.rta.command.BaseCommand>} Resolves with the created command
 	 * @since 1.153
 	 */
-	AddIFrame.prototype.createCommands = async function(oOverlay, mParameters) {
-		const { result: bValidUrl, error: sError } = IFrame.isValidUrl(mParameters.frameUrl);
-		if (!bValidUrl) {
-			throw DtUtil.createError(
-				"AddIFrame#createCommands",
-				`The provided URL is not valid: ${sError}`,
-				"sap.ui.rta"
-			);
+	AddIFrame.prototype.createCommands = async function(oOverlay, mRequestedParameters) {
+		const mParameters = Object.fromEntries(Object.entries(mRequestedParameters).filter(([, vValue]) => vValue !== null));
+		const bAsSibling = !!mParameters.isSibling;
+		if (bAsSibling && !this.getResponsibleElementOverlay(oOverlay).getParentElementOverlay()) {
+			throw new Error(`The element ${oOverlay.getElement().getId()} has no parent to which a sibling could be added`);
 		}
-
-		const oParentOverlay = this._getParentOverlay(mParameters.isSibling, oOverlay);
-		const oParent = oParentOverlay.getElement();
-		const oDesignTimeMetadata = oParentOverlay.getDesignTimeMetadata();
-		const sVariantManagementReference = this.getVariantManagementReference(oParentOverlay);
-
-		const oAction = mParameters.action;
-		const bAsContainer = !!oAction?.getCreatedContainerId;
-
-		const oCommand = await getAddIFrameCommand.call(
-			this,
-			oParent,
-			mParameters,
-			oDesignTimeMetadata,
-			sVariantManagementReference
-		);
-		this.fireElementModified({
-			command: oCommand,
-			newControlId: oCommand.getBaseId(),
-			// providing an action triggers the rename plugin, which we only want for addIFrame as container
-			action: bAsContainer ? oAction : undefined,
-			title: mParameters.title
+		// As in the context menu, an iframe can only be added to an aggregation with an addIFrame action, which
+		// is determined by the plugin and not taken over from the caller
+		const oAction = this.getCreateActions(oOverlay, bAsSibling).find((oCreateAction) => {
+			return oCreateAction.aggregation === mParameters.aggregation;
 		});
-		return oCommand;
+		if (!oAction) {
+			throw new Error(`The aggregation '${mParameters.aggregation}' does not support adding an iframe`);
+		}
+		const oParent = this._getParentOverlay(bAsSibling, oOverlay).getElement();
+		this._validateAggregationIndex(oParent, mParameters.aggregation, mParameters.index);
+
+		// Only the known parameters are passed on, not everything the caller provided
+		const mValidatedParameters = {
+			isSibling: bAsSibling,
+			aggregation: mParameters.aggregation,
+			index: mParameters.index,
+			action: oAction,
+			frameUrl: mParameters.frameUrl,
+			title: mParameters.title,
+			allowFocusWithoutUserActivation: mParameters.allowFocusWithoutUserActivation
+		};
+		if (mParameters.title !== undefined && typeof mParameters.title !== "string") {
+			throw new Error("The parameter 'title' must be a string");
+		}
+		if (mParameters.advancedSettings !== undefined && !isPlainObject(mParameters.advancedSettings)) {
+			throw new Error("The parameter 'advancedSettings' must be an object");
+		}
+		if (mParameters.advancedSettings !== undefined) {
+			mValidatedParameters.advancedSettings = validateAdvancedSettings(mParameters.advancedSettings);
+		}
+		// As in the dialog, a size is a valid SizeType and the unit one of the offered units (shown as in the dialog)
+		[
+			["frameWidth", "frameWidthUnit", AddIFrameDialog.UNITS.width],
+			["frameHeight", "frameHeightUnit", AddIFrameDialog.UNITS.height]
+		].forEach(([sSize, sUnit, aUnits]) => {
+			if (mParameters[sSize] !== undefined) {
+				try {
+					if (!Number.isFinite(mParameters[sSize])) {
+						throw new Error("the size must be a finite number");
+					}
+					new SizeType().validateValue(mParameters[sSize]);
+				} catch (oError) {
+					throw new Error(`The parameter '${sSize}' is not valid: ${oError.message}`);
+				}
+				mValidatedParameters[sSize] = mParameters[sSize];
+			}
+			if (mParameters[sUnit] !== undefined) {
+				const mOfferedUnit = aUnits.find((mUnit) => mUnit.text === mParameters[sUnit]);
+				if (!mOfferedUnit) {
+					throw new Error(`The parameter '${sUnit}' must be one of ${aUnits.map((mUnit) => mUnit.text).join(", ")}`);
+				}
+				mValidatedParameters[sUnit] = mOfferedUnit.unit;
+			}
+		});
+		return await createCommandsForSettings.call(this, oOverlay, mValidatedParameters);
 	};
 
 	return AddIFrame;

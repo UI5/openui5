@@ -257,10 +257,19 @@ sap.ui.define([
 	 * @since 1.153
 	 */
 	AddXMLAtExtensionPoint.prototype.createCommands = async function(oOverlay, mParameters) {
+		const { extensionPointName: sExtensionPointName, fragmentPath: sFragmentPath, fragment: sFragment } = mParameters;
+		const oElement = oOverlay.getElement();
+		if (!getExtensionPointList(oElement).some((mExtensionPointInfo) => mExtensionPointInfo.name === sExtensionPointName)) {
+			throw new Error(`The extension point '${sExtensionPointName}' does not exist for ${oElement.getId()}`);
+		}
+		if (typeof sFragmentPath !== "string" || !sFragmentPath.trim()) {
+			throw new Error("The fragment path must not be empty");
+		}
+
 		const mExtensionData = {
-			extensionPointName: mParameters.extensionPointName,
-			fragmentPath: mParameters.fragmentPath,
-			fragment: mParameters.fragment || "<core:FragmentDefinition xmlns:core='sap.ui.core'></core:FragmentDefinition>"
+			extensionPointName: sExtensionPointName,
+			fragmentPath: sFragmentPath,
+			fragment: sFragment || "<core:FragmentDefinition xmlns:core='sap.ui.core'></core:FragmentDefinition>"
 		};
 		const oCompositeCommand = await handleCompositeCommand.call(this, [oOverlay], mExtensionData);
 		this.fireElementModified({

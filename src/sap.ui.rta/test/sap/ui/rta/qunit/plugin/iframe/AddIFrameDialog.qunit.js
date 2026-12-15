@@ -49,22 +49,28 @@ sap.ui.define([
 	const aNumericInputFields = ["frameWidth", "frameHeight"];
 	const aUnitsOfWidthMeasure = [{
 		unit: "%",
+		text: "%",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PERCENT_SECTION")
 	}, {
 		unit: "px",
+		text: "px",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PX")
 	}, {
 		unit: "rem",
+		text: "rem",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_REM")
 	}];
 	const aUnitsOfHeightMeasure = [{
 		unit: "vh",
+		text: "%",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_VH")
 	}, {
 		unit: "px",
+		text: "px",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_PX")
 	}, {
 		unit: "rem",
+		text: "rem",
 		descriptionText: oTextResources.getText("IFRAME_ADDIFRAME_DIALOG_SELECT_ADDITIONAL_TEXT_REM")
 	}];
 

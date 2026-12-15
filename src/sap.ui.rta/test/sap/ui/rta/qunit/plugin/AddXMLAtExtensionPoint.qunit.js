@@ -259,7 +259,7 @@ sap.ui.define([
 			sandbox.stub(DesignTimeConfig, "isDesignModeEnabled").returns(true);
 			this.sInitialFragmentPath = "sap/ui/.../fragment/fragmentName";
 			this.oFragmentHandlerStub = sandbox.stub().resolves({
-				extensionPointName: "EP1",
+				extensionPointName: "ExtensionPoint1",
 				fragmentPath: this.sInitialFragmentPath,
 				fragment: "fragment/fragmentName"
 			});
@@ -323,7 +323,7 @@ sap.ui.define([
 			const fnDone = assert.async(2);
 			const sSecondFragmentPath = "sap/ui/.../fragment/SecondFragment";
 			const oSecondFragmentHandlerStub = sandbox.stub().resolves({
-				extensionPointName: "EP2",
+				extensionPointName: "ExtensionPoint2",
 				fragmentPath: sSecondFragmentPath,
 				fragment: "fragment/SecondFragment"
 			});
@@ -393,7 +393,7 @@ sap.ui.define([
 
 		QUnit.test("when handler is called with fragmentHandler function returning map without valid fragmentPath", function(assert) {
 			const oBrokenFragmentHandlerStub = sandbox.stub().resolves({
-				extensionPointName: "EP2",
+				extensionPointName: "ExtensionPoint2",
 				fragmentPath: ["invalidValue"],
 				fragment: "fragment/SecondFragment"
 			});
@@ -420,7 +420,7 @@ sap.ui.define([
 			this.oAddXmlAtExtensionPointPlugin.attachElementModified(oFireStub);
 
 			const oCommand = await this.oAddXmlAtExtensionPointPlugin.createCommands(oViewOverlay, {
-				extensionPointName: "EP1",
+				extensionPointName: "ExtensionPoint1",
 				fragmentPath: this.sInitialFragmentPath
 			});
 
@@ -436,6 +436,35 @@ sap.ui.define([
 			);
 			assert.strictEqual(oFireStub.callCount, 1, "then the elementModified event is fired once");
 			assert.strictEqual(oFireStub.getCall(0).args[0].getParameter("command"), oCommand, "then the fired command matches the returned command");
+		});
+
+		const mValidParameters = { extensionPointName: "ExtensionPoint1", fragmentPath: "fragments/a.fragment.xml" };
+		[
+			["the extension point does not exist", { extensionPointName: "nope" }, "does not exist"],
+			["the extension point belongs to another parent", { extensionPointName: "ExtensionPoint3" }, "does not exist"],
+			["fragmentPath is empty", { fragmentPath: " " }, "must not be empty"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called for the panel and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oAddXmlAtExtensionPointPlugin.attachElementModified(oFireStub);
+				const oGetCommandForSpy = sandbox.spy(this.oCommandFactory, "getCommandFor");
+				try {
+					await this.oAddXmlAtExtensionPointPlugin.createCommands(this.oPanelOverlay, { ...mValidParameters, ...mOverride });
+					assert.ok(false, "then createCommands should have thrown");
+				} catch (oError) {
+					assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				}
+				assert.strictEqual(oGetCommandForSpy.callCount, 0, "then no command is created");
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+			});
+		});
+
+		QUnit.test("when createCommands is called for the panel with one of its extension points", async function(assert) {
+			const oCommand = await this.oAddXmlAtExtensionPointPlugin.createCommands(this.oPanelOverlay, {
+				...mValidParameters,
+				extensionPointName: "ExtensionPoint2"
+			});
+			assert.ok(oCommand instanceof CompositeCommand, "then the command is created");
 		});
 	});
 

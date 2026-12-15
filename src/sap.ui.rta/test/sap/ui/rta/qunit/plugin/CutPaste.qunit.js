@@ -542,16 +542,52 @@ function(
 			assert.strictEqual(this.oRepositionOnStub.callCount, 0, "then repositionOn is not used");
 		});
 
-		QUnit.test("when targetIndex is past the end", async function(assert) {
+		QUnit.test("when targetIndex is the position behind the last sibling", async function(assert) {
 			// moved element is excluded from the sibling list, leaving [status2, status3] (length 2)
 			await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, {
 				targetId: this.oVerticalLayout.getId(),
 				targetAggregation: "content",
-				targetIndex: 5
+				targetIndex: 2
 			});
 			assert.strictEqual(this.oInsertIntoStub.callCount, 1, "then insertInto is used");
 			assert.strictEqual(this.oInsertIntoStub.getCall(0).args[2], true, "then it appends at the end (bInsertAtEnd=true)");
 			assert.strictEqual(this.oRepositionOnStub.callCount, 0, "then repositionOn is not used");
+		});
+
+		[
+			["targetIndex is past the end", { targetIndex: 3 }, "is not a position"],
+			["targetIndex is negative", { targetIndex: -1 }, "is not a position"],
+			["targetIndex is not an integer", { targetIndex: 1.5 }, "is not a position"],
+			["targetAggregation does not exist", { targetAggregation: "doesNotExist" }, "has no aggregation 'doesNotExist'"]
+		].forEach(function([sTitle, mOverride, sMessage]) {
+			QUnit.test(`when createCommands is called and ${sTitle}`, async function(assert) {
+				const oFireStub = sandbox.stub();
+				this.oCutPastePlugin.attachElementModified(oFireStub);
+				const mParameters = { targetId: this.oVerticalLayout.getId(), targetAggregation: "content", ...mOverride };
+				try {
+					await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, mParameters);
+					assert.ok(false, "then createCommands should have thrown");
+				} catch (oError) {
+					assert.ok(oError.message.includes(sMessage), `then the error is clear: ${oError.message}`);
+				}
+				assert.strictEqual(this.oInsertIntoStub.callCount, 0, "then nothing is moved");
+				assert.strictEqual(this.oRepositionOnStub.callCount, 0, "then nothing is moved relative to a sibling");
+				assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+				assert.notOk(this.oCutPastePlugin.getElementMover().getMovedOverlay(), "then no cut state is left over");
+			});
+		});
+
+		QUnit.test("when targetIndex is given and the target has no aggregation to insert into", async function(assert) {
+			sandbox.stub(this.oCutPastePlugin, "_getTargetZoneAggregation").returns(undefined);
+			const oError = await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, {
+				targetId: this.oVerticalLayout.getId(),
+				targetAggregation: "content",
+				targetIndex: 0
+			}).catch((oCaught) => oCaught);
+			assert.ok(oError instanceof Error, "then the request is rejected");
+			assert.ok(oError.message.includes("has no aggregation the moved element can be inserted into"), `then the error is clear: ${oError.message}`);
+			assert.strictEqual(this.oInsertIntoStub.callCount, 0, "then nothing is moved");
+			assert.notOk(this.oCutPastePlugin.getElementMover().getMovedOverlay(), "then no cut state is left over");
 		});
 
 		QUnit.test("when targetIndex is omitted", async function(assert) {
@@ -561,6 +597,42 @@ function(
 			});
 			assert.strictEqual(this.oInsertIntoStub.callCount, 1, "then insertInto is used");
 			assert.strictEqual(this.oInsertIntoStub.getCall(0).args[2], false, "then it inserts at the start (bInsertAtEnd=false)");
+		});
+
+		QUnit.test("when targetIndex and targetAggregation are null", async function(assert) {
+			await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, {
+				targetId: this.oVerticalLayout.getId(),
+				targetAggregation: null,
+				targetIndex: null
+			});
+			assert.strictEqual(this.oInsertIntoStub.callCount, 1, "then the element is inserted like with omitted parameters");
+			assert.strictEqual(this.oInsertIntoStub.getCall(0).args[2], false, "then it inserts at the start (bInsertAtEnd=false)");
+		});
+
+		QUnit.test("when the element is pasted onto a sibling", async function(assert) {
+			await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, { targetId: this.oStatus2.getId() });
+			assert.strictEqual(this.oInsertIntoStub.callCount, 0, "then insertInto is not used");
+			assert.strictEqual(this.oRepositionOnStub.callCount, 1, "then the element is positioned relative to the sibling");
+			assert.strictEqual(
+				this.oRepositionOnStub.getCall(0).args[1],
+				OverlayRegistry.getOverlay(this.oStatus2),
+				"then it is positioned after the sibling"
+			);
+		});
+
+		QUnit.test("when the element is pasted onto a sibling together with a targetIndex", async function(assert) {
+			const oFireStub = sandbox.stub();
+			this.oCutPastePlugin.attachElementModified(oFireStub);
+			const oError = await this.oCutPastePlugin.createCommands(this.oStatus1Overlay, {
+				targetId: this.oStatus2.getId(),
+				targetIndex: 0
+			}).catch((oCaught) => oCaught);
+			assert.ok(oError instanceof Error, "then the request is rejected, because a sibling has no positions to choose from");
+			assert.ok(oError.message.includes("cannot be applied"), `then the error is clear: ${oError.message}`);
+			assert.strictEqual(this.oInsertIntoStub.callCount, 0, "then nothing is inserted");
+			assert.strictEqual(this.oRepositionOnStub.callCount, 0, "then nothing is moved relative to the sibling");
+			assert.strictEqual(oFireStub.callCount, 0, "then no event is fired");
+			assert.notOk(this.oCutPastePlugin.getElementMover().getMovedOverlay(), "then no cut state is left over");
 		});
 
 		QUnit.test("when targetIndex is an arbitrary position in the middle", async function(assert) {
