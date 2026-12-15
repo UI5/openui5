@@ -1616,5 +1616,20 @@
         "text": " sap.m.Wizard: Step number is read out"
       }
     ]
+  },
+  "1.120.52": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "2847af6de290db8c244d07ebd720e12923843a75",
+        "type": "FIX",
+        "text": " We now correctly expose an errorType parameter on the PDFViewer error event enabling consumers to distinguish the plugin-not-enabled case from real load failures"
+      },
+      {
+        "id": "6cb0ed71522db5d1a76be7a00062270bc15cb2bb",
+        "type": "FIX",
+        "text": " Texts are now selectable on mobile devices"
+      }
+    ]
   }
 }
