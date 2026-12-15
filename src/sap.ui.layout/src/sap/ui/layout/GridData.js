@@ -41,13 +41,13 @@ sap.ui.define(['sap/ui/core/LayoutData', './library', "sap/base/Log"],
 		properties : {
 
 			/**
-			 * A string type that represents the span values of the <code>Grid</code> for large, medium and small screens.
+			 * A string type that represents the span values of the <code>Grid</code> for extra large, large, medium and small screens.
 			 *
 			 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 1 to 12
-			 * that the container has to take, for example: <code>L2 M4 S6</code>, <code>M12</code>,
+			 * that the container has to take, for example: <code>XL3 L2 M4 S6</code>, <code>M12</code>,
 			 * <code>s10</code> or <code>l4 m4</code>.
 			 *
-			 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+			 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 			 */
 			span : {type : "sap.ui.layout.GridSpan", group : "Behavior", defaultValue : null},
 
@@ -76,13 +76,13 @@ sap.ui.define(['sap/ui/core/LayoutData', './library', "sap/base/Log"],
 			spanS : {type : "int", group : "Behavior", defaultValue : null},
 
 			/**
-			 * A string type that represents the indent values of the <code>Grid</code> for large, medium and small screens.
+			 * A string type that represents the indent values of the <code>Grid</code> for extra large, large, medium and small screens.
 			 *
-			 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 1 to 11
-			 * that the container has to take, for example, <code>L2 M4 S6</code>, <code>M11</code>, <code>s10</code>
+			 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 0 to 11
+			 * that the container has to take, for example, <code>XL2 L2 M4 S6</code>, <code>M11</code>, <code>s10</code>
 			 * or <code>l4 m4</code>.
 			 *
-			 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+			 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 			 */
 			indent : {type : "sap.ui.layout.GridIndent", group : "Behavior", defaultValue : null},
 
@@ -131,12 +131,12 @@ sap.ui.define(['sap/ui/core/LayoutData', './library', "sap/base/Log"],
 			visibleS : {type : "boolean", group : "Behavior", defaultValue : true},
 
 			/**
-			 * Optional. Moves a cell backwards with as many columns as specified.
+			 * Optional. Moves a cell backwards (towards the line start) by a number of columns given per screen size, for example <code>L2 M1</code>.
 			 */
 			moveBackwards : {type : "sap.ui.layout.GridIndent", group : "Misc", defaultValue : null},
 
 			/**
-			 * Optional. Moves a cell forwards with as many columns as specified.
+			 * Optional. Moves a cell forwards (towards the line end) by a number of columns given per screen size, for example <code>L2 M1</code>.
 			 */
 			moveForward : {type : "sap.ui.layout.GridIndent", group : "Misc", defaultValue : null},
 

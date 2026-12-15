@@ -220,13 +220,13 @@ sap.ui.define([
 
 	/**
 	 * @classdesc
-	 * A string type that represents the indent values of the <code>Grid</code> for large, medium and small screens.
+	 * A string type that represents the indent values of the <code>Grid</code> for extra large, large, medium and small screens.
 	 *
-	 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 1 to 11
-	 * that the container has to take, for example: <code>L2 M4 S6</code>, <code>M11</code>, <code>s10</code>
+	 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 0 to 11
+	 * that the container has to take, for example: <code>XL2 L2 M4 S6</code>, <code>M11</code>, <code>s10</code>
 	 * or <code>l4 m4</code>.
 	 *
-	 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+	 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 	 *
 	 * @final
 	 * @namespace
@@ -273,13 +273,13 @@ sap.ui.define([
 
 	/**
 	 * @classdesc
-	 * A string type that represents the span values of the <code>Grid</code> for large, medium and small screens.
+	 * A string type that represents the span values of the <code>Grid</code> for extra large, large, medium and small screens.
 	 *
 	 * Allowed values are separated by space with case insensitive Letters XL, L, M or S followed by number of columns from 1 to 12
-	 * that the container has to take, for example: <code>L2 M4 S6</code>, <code>M12</code>,
+	 * that the container has to take, for example: <code>XL3 L2 M4 S6</code>, <code>M12</code>,
 	 * <code>s10</code> or <code>l4 m4</code>.
 	 *
-	 * <b>Note:</b> The parameters must be provided in the order <large medium small>.
+	 * <b>Note:</b> The parameters must be provided in the order <extra-large large medium small>.
 	 *
 	 * @final
 	 * @namespace
