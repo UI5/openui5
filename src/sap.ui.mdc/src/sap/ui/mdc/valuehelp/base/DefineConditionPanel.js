@@ -2045,17 +2045,17 @@ sap.ui.define([
 		let oVL;
 
 		if (oField.getId().endsWith("-operator")) {
-			// operator field - use first value field fo validate
+			// operator field - use first value field to validate
 			oBindingContext = oField.getBindingContext("$this");
 			iIndex = iIndex + 2; // as remove button is between operator an value field
 			oVL = oGrid.getContent()[iIndex];
-			[, oField] = oVL.getContent();
+			oField = oVL instanceof VerticalLayout ? oVL.getContent()[1] : oVL;
 		} else if (oField.getId().endsWith("-removeBtnSmall")) {
-			// operator field - use first value field fo validate
+			// remove Button (for small screen) - use first value field to validate
 			oBindingContext = oField.getBindingContext("$this");
 			iIndex = iIndex + 1; // as remove button is between operator an value field
 			oVL = oGrid.getContent()[iIndex];
-			[, oField] = oVL.getContent();
+			oField = oVL instanceof VerticalLayout ? oVL.getContent()[1] : oVL;
 		} else { // Value-Field
 			oBindingContext = oField.getBindingContext("$condition");
 			oVL = oField.getParent();
