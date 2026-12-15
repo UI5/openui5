@@ -656,6 +656,20 @@ sap.ui.define([
 		this._updateVisibleItemsCount();
 	};
 
+	SelectionPanel.prototype._updateCheckboxLabels = function() {
+		if (this._oListControl.getMode() === "None") {
+			return;
+		}
+		this._oListControl.getItems().forEach((oItem) => {
+			const oCheckBox = oItem.getMultiSelectControl(true);
+			const oFirstCell = oItem.getCells?.()[0];
+			const oLabel = oFirstCell?.getItems?.()[0];
+			if (oCheckBox && oLabel && !oCheckBox.getAriaLabelledBy().includes(oLabel.getId())) {
+				oCheckBox.addAriaLabelledBy(oLabel);
+			}
+		});
+	};
+
 	SelectionPanel.prototype._selectTableItem = function(oTableItem, bSelectAll) {
 		BasePanel.prototype._selectTableItem.apply(this, arguments);
 		this._updateCount();
@@ -758,6 +772,7 @@ sap.ui.define([
 			updateFinished: () => {
 				// Update both selected and visible counts after table rendering completes
 				this._updateCount();
+				this._updateCheckboxLabels();
 				if (this._getShowFactory() && !this._bInactive) {
 					this._addFactoryControl();
 				}
