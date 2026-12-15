@@ -122,7 +122,7 @@ sap.ui.define([
 				 *
 				 * <b>Notes:</b>
 				 * <ul>
-				 * <li>Supports only <code>px</code> and code>rem</code> values.</li>
+				 * <li>Supports only <code>px</code> and <code>rem</code> values.</li>
 				 * <li>It takes effect only if the <code>avatarDisplaySize</code> property
 				 * is set to <code>Custom</code>.</li>
 				 * </ul>
@@ -168,6 +168,12 @@ sap.ui.define([
 						 * Indication whether the overflow button is pressed.
 						 */
 						overflowButtonPressed : { type: "boolean" },
+						/**
+						 * The inner control that was clicked or tapped: the pressed
+						 * {@link sap.f.AvatarGroupItem}, or the overflow button when
+						 * <code>overflowButtonPressed</code> is <code>true</code>.
+						 */
+						eventSource : { type: "sap.ui.core.Control" },
 						/**
 						 * The number of currently displayed (visible) avatars.
 						 */
