@@ -335,7 +335,7 @@ sap.ui.define([
 				assert.deepEqual(oUnitFormatOptions, {decimals: 3, showNumber: false, showMeasure: true, strictParsing: true, preserveDecimals: true, emptyString: "", parseAsString: true, unitOptional: false}, "UnitType: FormatOptions");
 				assert.deepEqual(oUnitOriginalFormatOptions, {decimals: 3, preserveDecimals: true, emptyString: 0, parseAsString: true, unitOptional: true}, "UnitOriginalType: FormatOptions");
 
-				assert.ok(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, "InvisibleText set on ariaDescribedBy for Number");
+				assert.equal(aControls[0].getAriaDescribedBy().indexOf(sInvisibleTextIdNumber) >= 0, aControls.length > 1, "InvisibleText set on ariaDescribedBy for Number");
 				oBindingInfo = aControls[0].getBindingInfo("value");
 				assert.equal(oBindingInfo.type, this.oContentFactory.getConditionsType(), "Control bound to ConditionsType");
 				if (!oValue.key) {// for EditDisplay only one control created
