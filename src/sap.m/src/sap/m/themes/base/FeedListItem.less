@@ -457,11 +457,16 @@ html.sap-phone .sapMFeedListItem .sapMFeedListItemActionButton {
 	white-space: nowrap;
 }
 
-/* removed sapMFeedListItemActionButton so that the css is applied for every feed list item textnames */
+/* reserve action-button space only when an action button is present */
 .sapMFeedListItemText .sapMFeedListItemTextName,
 .sapMFeedListItemHeader .sapMFeedListItemTextName {
-	max-width: ~'calc(100% - 2.8rem)'; /* 2.5rem width of button in cozy mode + 0.3rem margin-right */
+	max-width: 100%;
 	display: inline-block;
+}
+
+.sapMFeedListItem:has(.sapMFeedListItemActionButton) .sapMFeedListItemText .sapMFeedListItemTextName,
+.sapMFeedListItem:has(.sapMFeedListItemActionButton) .sapMFeedListItemHeader .sapMFeedListItemTextName {
+	max-width: ~'calc(100% - 2.8rem)'; /* 2.5rem width of button in cozy mode + 0.3rem margin-right */
 
 	.sapUiSizeCompact & {
 		max-width: ~'calc(100% - 2.3rem)'; /* 2rem width of button in compact mode */
