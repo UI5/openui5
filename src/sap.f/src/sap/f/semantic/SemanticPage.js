@@ -75,6 +75,11 @@ sap.ui.define([
 	* <li>The navigation semantic actions - <code>fullScreenAction</code>, <code>exitFullScreenAction</code>,
 	* and <code>closeAction</code></li></ul>
 	*
+	* <b>Note:</b> The "Share" drop-down button is shown only when two or more share menu actions are visible.
+	* When exactly one share action is visible, it is placed directly among the title actions rather than behind the
+	* "Share" button; this is intentional, as a drop-down holding a single action would be redundant and would add an
+	* extra click to reach it. To get a stable "Share" menu, keep at least two share menu actions visible.
+	*
 	* The actions in the <code>SemanticPage</code> footer are positioned either on its left or right area and have the following predefined order:
 	*
 	* <ul>Footer left area:
@@ -120,9 +125,6 @@ sap.ui.define([
 				*
 				* The header can be also expanded/collapsed by user interaction,
 				* which requires the property to be internally mutated by the control to reflect the changed state.
-				*
-				* <b>Note:</b> Please be aware, that initially collapsed header state is not supported,
-				* so <code>headerExpanded</code> should not be set to <code>false</code> when initializing the control.
 				*/
 				headerExpanded: {type: "boolean", group: "Behavior", defaultValue: true},
 
