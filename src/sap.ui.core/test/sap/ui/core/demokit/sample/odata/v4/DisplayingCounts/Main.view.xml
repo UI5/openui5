@@ -1,0 +1,98 @@
+<mvc:View
+	class="sapUiSizeCompact"
+	controllerName="sap.ui.core.sample.odata.v4.DisplayingCounts.Main"
+	xmlns="sap.m"
+	xmlns:mvc="sap.ui.core.mvc">
+	<App>
+		<Page id="page" showHeader="false">
+			<Table growing="true" growingThreshold="10" id="salesOrderList"
+					items="{path : '/SalesOrderList', parameters : {$count : true}}">
+				<headerToolbar>
+					<Toolbar>
+						<Title id="salesOrdersTitle" text="{$count} Sales Orders"/>
+						<ToolbarSpacer/>
+						<SearchField id="searchField" placeholder="Filter by Buyer ID"
+							search=".onFilter" width="20rem"/>
+					</Toolbar>
+				</headerToolbar>
+				<columns>
+					<Column>
+						<Text text="Sales Order ID"/>
+					</Column>
+					<Column>
+						<Text text="Buyer"/>
+					</Column>
+					<Column hAlign="End">
+						<Text text="Gross Amount"/>
+					</Column>
+					<Column>
+						<Text text="Currency"/>
+					</Column>
+					<Column>
+						<Text text="Note"/>
+					</Column>
+					<Column>
+						<Text text="Lifecycle Status"/>
+					</Column>
+					<Column hAlign="End">
+						<Text text="Number of Line Items"/>
+					</Column>
+				</columns>
+				<ColumnListItem press=".onShowSalesOrder" type="Navigation">
+					<Text id="salesOrderIdText" text="{SalesOrderID}"/>
+					<Text id="buyerText" text="{SO_2_BP/CompanyName} ({BuyerID})"/>
+					<Text text="{GrossAmount}"/>
+					<Text text="{CurrencyCode}"/>
+					<Text text="{Note}"/>
+					<Text text="{LifecycleStatusDesc}"/>
+					<!-- This binding makes the ODataModel automatically request
+						"$expand=SO_2_SOITEM($count=true;$top=0)". If a back-end service (e.g. ABAP
+						RAP) does not support "$count" inside "$expand", a workaround is to add
+						"$expand : 'SO_2_SOITEM'" to the "salesOrderList" items binding parameters
+						above (note: this loads all child items). -->
+					<Text id="lineItemCountText" text="{SO_2_SOITEM/$count}"/>
+				</ColumnListItem>
+			</Table>
+			<Table growing="true" growingThreshold="10" id="lineItemList"
+					items="{path : 'SO_2_SOITEM', parameters : {$$ownRequest : true}}">
+				<headerToolbar>
+					<Toolbar>
+						<Title id="lineItemsTitle"
+							text="{= %{SalesOrderID}
+								? 'Line Items for Sales Order ' + %{SalesOrderID}
+									+ ' (' + %{SO_2_SOITEM/$count} + ')'
+								: 'Line Items' }"/>
+					</Toolbar>
+				</headerToolbar>
+				<columns>
+					<Column>
+						<Text text="Sales Order ID"/>
+					</Column>
+					<Column>
+						<Text text="Item Position"/>
+					</Column>
+					<Column>
+						<Text text="Product ID"/>
+					</Column>
+					<Column>
+						<Text text="Note"/>
+					</Column>
+					<Column hAlign="End">
+						<Text text="Gross Amount"/>
+					</Column>
+					<Column>
+						<Text text="Currency"/>
+					</Column>
+				</columns>
+				<ColumnListItem>
+					<Text id="lineItemSalesOrderIdText" text="{SalesOrderID}"/>
+					<Text id="itemPositionText" text="{ItemPosition}"/>
+					<Text id="productIdText" text="{ProductID}"/>
+					<Text text="{Note}"/>
+					<Text text="{GrossAmount}"/>
+					<Text text="{CurrencyCode}"/>
+				</ColumnListItem>
+			</Table>
+		</Page>
+	</App>
+</mvc:View>

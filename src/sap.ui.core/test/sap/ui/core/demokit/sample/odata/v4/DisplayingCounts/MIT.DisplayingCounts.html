@@ -1,0 +1,92 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+		<style type="text/css">
+			body {font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;}
+		</style>
+		<title>Manual Integration Test: Displaying Counts</title>
+	</head>
+	<body>
+		<h1>Manual Integration Test: Displaying Counts</h1>
+		<h2>DESCRIPTION</h2>
+		Test displaying counts (<code>$count</code>) in an OData V4 application. The Sales Orders
+		table shows each order's number of line items via the
+		<code>{SO_2_SOITEM/$count}</code> binding, which makes the <code>ODataModel</code>
+		automatically request <code>$expand=SO_2_SOITEM($count=true;$top=0)</code> (i.e. only the
+		count is read, not the line items themselves). The table header shows the total number of
+		sales orders via <code>{$count}</code> and updates when filtering by Buyer ID. Clicking a
+		sales order row loads its line items into the lower table, whose title shows the line item
+		count for that order. Verify that the header count, the per-row line item counts, the row
+		navigation and the filtering behave correctly.
+		<h2>PREPARATION</h2>
+		To check console errors open the developer tools before starting the application and
+		check with each step, that there are no errors and warnings.
+		<h3>Testing with mock data</h3>
+		This sample runs with mock data only; there is no <code>realOData=true</code> variant.
+		Start the application:
+		<a href="../../../common/index.html?component=odata.v4.DisplayingCounts">
+			DisplayingCounts</a>
+		<h2>REALIZE and CHECK</h2>
+
+		<h3>Scenario 1: Initial Display of Header Count and Line Item Counts</h3>
+		<ol>
+			<li>Open the application URL from the <em>Testing with mock data</em> section
+				above.</li>
+			<li><b>Check:</b> The Sales Orders table header shows
+				<code>6 Sales Orders</code>.</li>
+			<li><b>Check:</b> The table contains six rows. Their <code>Sales Order ID</code> and
+				<code>Number of Line Items</code> values are:
+				<code>0500000000</code> with <code>3</code>,
+				<code>0500000001</code> with <code>2</code>,
+				<code>0500000002</code> with <code>1</code>,
+				<code>0500000003</code> with <code>0</code>,
+				<code>0500000004</code> with <code>4</code> and
+				<code>0500000005</code> with <code>2</code>.</li>
+			<li><b>Check:</b> The <code>Buyer</code> column shows the company name together with
+				the buyer ID, e.g. <code>SAP (0100000000)</code> for the first row.</li>
+			<li><b>Check:</b> The lower Line Items table title reads <code>Line Items</code> and
+				the table shows <code>No data</code>.</li>
+		</ol>
+
+		<h3>Scenario 2: Navigating to Sales Orders (List-Detail and Line Item Count)</h3>
+		<ol>
+			<li>Click the row of sales order <code>0500000000</code>.</li>
+			<li><b>Check:</b> The Line Items table title reads
+				<code>Line Items for Sales Order 0500000000 (3)</code>.</li>
+			<li><b>Check:</b> The Line Items table shows three rows with <code>Product ID</code>
+				<code>HT-1000</code>, <code>HT-1001</code> and <code>HT-1002</code> (item positions
+				<code>0000000010</code>, <code>0000000020</code> and <code>0000000030</code>), all
+				with <code>Sales Order ID</code> <code>0500000000</code>.</li>
+			<li>Click the row of sales order <code>0500000003</code>.</li>
+			<li><b>Check:</b> The Line Items table title reads
+				<code>Line Items for Sales Order 0500000003 (0)</code> and the table shows
+				<code>No data</code>.</li>
+		</ol>
+
+		<h3>Scenario 3: Filtering by Buyer ID (Header Count and Detail Reset)</h3>
+		<ol>
+			<li>Enter <code>0100000001</code> in the <code>Filter by Buyer ID</code> search field
+				and press <code>Enter</code> or click the search icon.</li>
+			<li><b>Check:</b> The header updates to <code>2 Sales Orders</code> and the table
+				shows the two matching rows <code>0500000002</code> (count <code>1</code>) and
+				<code>0500000005</code> (count <code>2</code>).</li>
+			<li><b>Check:</b> The Line Items table title reads <code>Line Items</code> and the
+				table shows <code>No data</code>.</li>
+			<li>Click the row of sales order <code>0500000005</code>.</li>
+			<li><b>Check:</b> The Line Items table title reads
+				<code>Line Items for Sales Order 0500000005 (2)</code> and the table shows its two
+				line items (<code>HT-1050</code> and <code>HT-1052</code>).</li>
+			<li>Enter <code>9999999999</code> in the <code>Filter by Buyer ID</code> search field
+				and press <code>Enter</code>.</li>
+			<li><b>Check:</b> The header updates to <code>0 Sales Orders</code>, the Sales Orders
+				table shows <code>No data</code>, and the Line Items table is reset
+				(title <code>Line Items</code>, <code>No data</code>).</li>
+			<li>Clear the search field (click its clear icon, or delete the text and press
+				<code>Enter</code>).</li>
+			<li><b>Check:</b> The header returns to <code>6 Sales Orders</code> and all six rows
+				are restored with the counts <code>3</code>, <code>2</code>, <code>1</code>,
+				<code>0</code>, <code>4</code> and <code>2</code>. The Line Items table remains
+				reset (<code>No data</code>).</li>
+		</ol>
+	</body>
+</html>
