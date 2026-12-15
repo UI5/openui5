@@ -214,6 +214,7 @@ sap.ui.define([
 		UNSAFE_PROTOCOL: "unsafeProtocol",
 		MIXED_CONTENT: "mixedContent",
 		FORBIDDEN_URL: "forbiddenUrl",
+		MALFORMED_BINDING: "malformedBinding",
 		INVALID_URL: "invalidUrl"
 	};
 

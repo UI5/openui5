@@ -10,6 +10,7 @@ sap.ui.define([
 	"sap/m/Switch",
 	"sap/m/Token",
 	"sap/m/VBox",
+	"sap/ui/base/BindingParser",
 	"sap/ui/core/mvc/Controller",
 	"sap/ui/core/Element",
 	"sap/ui/core/Lib",
@@ -29,6 +30,7 @@ sap.ui.define([
 	Switch,
 	Token,
 	VBox,
+	BindingParser,
 	Controller,
 	Element,
 	Lib,
@@ -64,6 +66,7 @@ sap.ui.define([
 			[IFrame.VALIDATION_ERROR.UNSAFE_PROTOCOL]: "IFRAME_ADDIFRAME_ERROR_UNSAFE_PROTOCOL",
 			[IFrame.VALIDATION_ERROR.MIXED_CONTENT]: "IFRAME_ADDIFRAME_ERROR_MIXED_CONTENT",
 			[IFrame.VALIDATION_ERROR.FORBIDDEN_URL]: "IFRAME_ADDIFRAME_ERROR_FORBIDDEN_URL",
+			[IFrame.VALIDATION_ERROR.MALFORMED_BINDING]: "IFRAME_ADDIFRAME_ERROR_MALFORMED_BINDING",
 			[IFrame.VALIDATION_ERROR.INVALID_URL]: "IFRAME_ADDIFRAME_ERROR_INVALID_URL"
 		}[sError];
 		const sErrorText = _oTextResources.getText(sErrorKey);
@@ -207,8 +210,7 @@ sap.ui.define([
 		 * Validates the URL before saving - if invalid, shows error and disables Save button
 		 */
 		async onSavePress() {
-			const sUrl = await this._buildPreviewURL();
-			const { result: bResult, error: sError } = IFrame.isValidUrl(sUrl);
+			const { result: bResult, error: sError } = await this._validateUrl();
 
 			if (!bResult) {
 				setURLErrorMessage.call(this, sError);
@@ -228,9 +230,11 @@ sap.ui.define([
 		 */
 		async onPreviewPress() {
 			const sReturnedURL = this._buildReturnedURL();
-			const sURL = await this._buildPreviewURL();
+			const { result: bResult, error: sError, url: sURL } = await this._validateUrl();
 
-			if (!IFrame.isValidUrl(sURL).result) {
+			if (!bResult) {
+				setURLErrorMessage.call(this, sError);
+				this._checkIfSaveIsEnabled(false);
 				return;
 			}
 			const oIFrame = Element.getElementById("sapUiRtaAddIFrameDialog_PreviewFrame");
@@ -299,6 +303,26 @@ sap.ui.define([
 		 */
 		onSizeChange() {
 			this._checkIfSaveIsEnabled(true);
+		},
+
+		/**
+		 * Validates binding syntax separately from resolution and URL validation failures.
+		 * Keeps the resolved preview URL local and never exposes original parser or model errors.
+		 * @returns {Promise<object>} - Validation result and the resolved preview URL
+		 * @private
+		 */
+		async _validateUrl() {
+			try {
+				BindingParser.complexParser(this._buildReturnedURL(), undefined, true);
+			} catch {
+				return { result: false, error: IFrame.VALIDATION_ERROR.MALFORMED_BINDING };
+			}
+			try {
+				const sUrl = await this._buildPreviewURL();
+				return { ...IFrame.isValidUrl(sUrl), url: sUrl };
+			} catch {
+				return { result: false, error: IFrame.VALIDATION_ERROR.INVALID_URL };
+			}
 		},
 
 		/**
@@ -477,8 +501,7 @@ sap.ui.define([
 		},
 
 		async onValidateUrl() {
-			const sUrl = await this._buildPreviewURL();
-			const { result: bResult, error: sError } = IFrame.isValidUrl(sUrl);
+			const { result: bResult, error: sError } = await this._validateUrl();
 			if (bResult) {
 				this._oJSONModel.setProperty("/frameUrlError/value", "");
 			} else {

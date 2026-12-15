@@ -195,9 +195,9 @@ sap.ui.define([
 		await nextUIUpdate();
 	}
 
-	function setTextAreaValue(oDialog, sValue) {
+	async function setTextAreaValue(oDialog, sValue) {
 		const oUrlTextArea = Element.getElementById("sapUiRtaAddIFrameDialog_EditUrlTA");
-		return new Promise((resolve) => {
+		await new Promise((resolve) => {
 			oUrlTextArea.attachEventOnce("validateFieldGroup", resolve);
 
 			// Trigger focusin directly since the FieldGroup only reacts on focusin/focusout
@@ -212,6 +212,8 @@ sap.ui.define([
 				QUnitUtils.triggerEvent("focusin", oDialog.getFocusDomRef());
 			});
 		});
+		// Field-group validation is asynchronous. Wait for its value-state and button bindings to update.
+		await nextUIUpdate();
 	}
 
 	QUnit.module("Given that a AddIFrameDialog is available...", {
@@ -752,6 +754,70 @@ sap.ui.define([
 			const oResponse = await this.oAddIFrameDialog.open(mTestURLBuilderData, oReferenceControl);
 			assert.strictEqual(oResponse, undefined, "then the dialog can only be closed via cancel");
 		});
+
+		for (const sHandler of ["onValidateUrl", "onSavePress", "onPreviewPress"]) {
+			for (const mScenario of [
+				{ url: "{= 'https://' + }", key: "MALFORMED_BINDING" },
+				{ url: "https://{ProductCategory", key: "MALFORMED_BINDING" },
+				{ url: "https://myhappyurl/{ProductCategory}", key: "INVALID_URL", resolutionFailure: true }
+			]) {
+				QUnit.test(`when ${sHandler} encounters ${mScenario.key} for ${mScenario.url}`, async function(assert) {
+					this.oAddIFrameDialog.attachOpened(async () => {
+						const oController = this.oAddIFrameDialog._oController;
+						const oModel = this.oAddIFrameDialog._oJSONModel;
+						const oTextArea = Element.getElementById("sapUiRtaAddIFrameDialog_EditUrlTA");
+						const oSaveButton = Element.getElementById("sapUiRtaAddIFrameDialogSaveButton");
+						const oIFrame = Element.getElementById("sapUiRtaAddIFrameDialog_PreviewFrame");
+						const oResolver = Element.getElementById("sapUiRtaAddIFrameDialog_PreviewLinkResolver");
+						const oPreviewSpy = sandbox.spy(oIFrame, "applySettings");
+						const oCloseSpy = sandbox.spy(oController, "_close");
+						const sPreviousPreview = oModel.getProperty("/previewUrl/value");
+						let oResolutionStub;
+						try {
+							if (mScenario.resolutionFailure) {
+								oResolutionStub = sandbox.stub(oResolver, "applySettings").throws(
+									new Error("SYNTHETIC-PRODUCT-607 private-iframe-user-607@example.invalid")
+								);
+							}
+							oModel.setProperty("/frameUrl/value", mScenario.url);
+							oController.onUrlLiveChange();
+							await oController[sHandler]();
+							await nextUIUpdate();
+							assert.strictEqual(oTextArea.getValueState(), ValueState.Error, "then the URL field shows an error");
+							const sErrorText = oTextResources.getText(`IFRAME_ADDIFRAME_ERROR_${mScenario.key}`, undefined, true);
+							assert.ok(sErrorText, "then the message has an i18n entry, including fallback bundles");
+							assert.strictEqual(
+								oTextArea.getValueStateText(), sErrorText,
+								"then the translated message distinguishes syntax from resolution failures"
+							);
+							assert.notOk(
+								oTextArea.getValueStateText().includes("SYNTHETIC-PRODUCT-607"), "then business values stay private"
+							);
+							assert.notOk(
+								oTextArea.getValueStateText().includes("private-iframe-user-607"), "then user-profile values stay private"
+							);
+							assert.notOk(oSaveButton.getEnabled(), "then Save is disabled");
+							assert.notOk(oCloseSpy.called, "then the dialog remains open");
+							assert.notOk(oPreviewSpy.called, "then no iframe navigation is triggered");
+							assert.strictEqual(oModel.getProperty("/previewUrl/value"), sPreviousPreview, "then the preview is unchanged");
+							oResolutionStub?.restore();
+							oModel.setProperty("/frameUrl/value", "https://myhappyurl/{ProductCategory}");
+							await oController.onValidateUrl();
+							await nextUIUpdate();
+							assert.strictEqual(
+								oTextArea.getValueState(), ValueState.None, "then correcting the URL clears the error state"
+							);
+							assert.strictEqual(oTextArea.getValueStateText(), "", "then the previous error text is cleared");
+							assert.ok(oSaveButton.getEnabled(), "then Save is enabled again");
+						} finally {
+							clickOnCancel();
+						}
+					});
+					const oResponse = await this.oAddIFrameDialog.open(this.oDialogSettings, oReferenceControl);
+					assert.strictEqual(oResponse, undefined, "then no invalid settings are returned");
+				});
+			}
+		}
 
 		QUnit.test("when an empty string is entered as title", async function(assert) {
 			this.oAddIFrameDialog.attachOpened(() => {
