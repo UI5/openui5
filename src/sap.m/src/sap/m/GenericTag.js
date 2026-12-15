@@ -39,10 +39,16 @@ sap.ui.define([
 	 * @class
 	 * The <code>sap.m.GenericTag</code> control displays app-specific, essential
 	 * information.
+	 *
+	 * The control is always rendered as an interactive, focusable button (with ARIA
+	 * <code>role="button"</code>) and fires the {@link #event:press press} event on
+	 * activation. There is no non-interactive or read-only mode.
 	 * <h3>Structure</h3>
 	 * The control consists of four different parts:
 	 * <ul>
-	 * <li>Status indicator with semantic colors (required)</li>
+	 * <li>Status indicator with semantic colors (structural slot; shown only when the <code>status</code>
+	 * property is set to a semantic value &ndash; with the default <code>None</code> no status icon
+	 * or color is rendered)</li>
 	 * <li>Icon that is displayed in the same color as the status indicator (optional)</li>
 	 * <li>Text that is truncated automatically (required)</li>
 	 * <li>Content area that can display either a control of type {@link sap.m.ObjectNumber} or a warning icon (optional)</li>
@@ -84,7 +90,9 @@ sap.ui.define([
 				 * Determines the state of the control.
 				 *
 				 * <b>Note:</b> When the error state is set, a warning type of icon is displayed that
-				 * overrides the control set through the <code>value</code> aggregation.
+				 * overrides the control set through the <code>value</code> aggregation. The control in the
+				 * <code>value</code> aggregation is only hidden, not destroyed, and is rendered again once
+				 * <code>valueState</code> is set back to <code>None</code>.
 				 */
 				valueState: {type : "sap.m.GenericTagValueState", defaultValue : GenericTagValueState.None }
 			},
@@ -112,7 +120,8 @@ sap.ui.define([
 			},
 			events : {
 				/**
-				 * Fired when the user clicks/taps on the control.
+				 * Fired when the user activates the control by clicking/tapping on it or,
+				 * since the control is always focusable, by pressing ENTER or SPACE while it has focus.
 				 */
 				press: {}
 			}
