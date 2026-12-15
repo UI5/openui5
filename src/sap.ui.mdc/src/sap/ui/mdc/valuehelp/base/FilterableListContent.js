@@ -494,7 +494,7 @@ sap.ui.define([
 
 	FilterableListContent.prototype._assignCollectiveSearchSelect = function() {
 		const oFilterBar = this.getActiveFilterBar();
-		if (oFilterBar.setCollectiveSearch) {
+		if (oFilterBar?.setCollectiveSearch) {
 			oFilterBar.setCollectiveSearch(this._oCollectiveSearchSelect); // remove it if empty
 		}
 	};

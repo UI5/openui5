@@ -6,6 +6,7 @@ sap.ui.define([
 	"sap/ui/qunit/QUnitUtils",
 	"sap/ui/qunit/utils/nextUIUpdate",
 	"delegates/odata/v4/ValueHelpDelegate",
+	"sap/ui/mdc/valuehelp/CollectiveSearchSelect",
 	"sap/ui/mdc/valuehelp/content/MDCTable",
 	"sap/ui/mdc/condition/Condition",
 	"sap/ui/mdc/enums/ConditionValidated",
@@ -29,6 +30,7 @@ sap.ui.define([
 	qutils,
 	nextUIUpdate,
 	ValueHelpDelegateV4,
+	CollectiveSearchSelect,
 	MDCTable,
 	Condition,
 	ConditionValidated,
@@ -269,6 +271,8 @@ sap.ui.define([
 	});
 
 	QUnit.test("getContent for dialog with collectiveSearch", (assert) => {
+		const oCollectiveSearchSelect = new CollectiveSearchSelect("MyCollSearch");
+		oMdcTableWrapper.setCollectiveSearchSelect(oCollectiveSearchSelect);
 		oMdcTableWrapper.setGroup("myGroup");
 		const oContent = oMdcTableWrapper.getContent();
 		return oContent?.then((oContent) => {
@@ -291,10 +295,14 @@ sap.ui.define([
 					StateUtil.diffState.restore();
 
 					oMdcTableWrapper.onHide();
+					oMdcTableWrapper.setCollectiveSearchSelect();
+					oCollectiveSearchSelect.destroy();
 				}); // to update selection and scroll
 			});
 		}).catch((oError) => {
 			assert.notOk(true, "Promise Catch called: " + oError.message || oError);
+			oMdcTableWrapper.setCollectiveSearchSelect();
+			oCollectiveSearchSelect.destroy();
 		});
 	});
 
