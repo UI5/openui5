@@ -52,6 +52,7 @@ sap.ui.define(function() {
 			"Archiver": {},
 			"ElementTree": {},
 			"WindowCommunicationBus": {},
+			"WCBConfig": {},
 			"Analyzer": {
 				sinon: {
 					useFakeTimers: true
