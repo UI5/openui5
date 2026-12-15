@@ -59,7 +59,11 @@ sap.ui.define(["./ListItemBaseRenderer", "sap/base/i18n/Localization", "sap/ui/c
 			oRm.openEnd();
 			if (oControl.getSender()) {
 				oRm.openStart('p', sMyId + '-name').class("sapMFeedListItemTextName").class("sapUiSelectable").openEnd();
-				oRm.renderControl(oControl._getLinkSender(false));
+				if (oControl.getSenderActive()) {
+					oRm.renderControl(oControl._getLinkSender(false));
+				} else {
+					oRm.text(oControl._getSenderText(false));
+				}
 				oRm.close('p');
 			}
 			if (oControl.getTimestamp()) {
@@ -99,7 +103,11 @@ sap.ui.define(["./ListItemBaseRenderer", "sap/base/i18n/Localization", "sap/ui/c
 			oRm.openStart('div', sMyId + '-text').class("sapMFeedListItemTextText").class("sapUiSelectable").openEnd();
 			if (oControl.getSender()) {
 				oRm.openStart('span', sMyId + '-name').class("sapMFeedListItemTextName").class("sapUiSelectable").openEnd();
-				oRm.renderControl(oControl._getLinkSender(true));
+				if (oControl.getSenderActive()) {
+					oRm.renderControl(oControl._getLinkSender(true));
+				} else {
+					oRm.text(oControl._getSenderText(true));
+				}
 				oRm.close('span');
 			}
 			this._writeText(oRm, oControl, sMyId, bIsPhone);

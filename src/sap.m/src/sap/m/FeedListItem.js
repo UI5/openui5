@@ -490,11 +490,11 @@ function(
 	 * Returns a link control with sender text firing a 'senderPress' event. Does not take care of the 'senderActive' flag,
 	 * though
 	 *
-	 * @param {boolean} withColon if true a ":" is added to the text. If false no colon is added.
+	 * @param {boolean} bWithColon if true a ":" is added to the text. If false no colon is added.
 	 * @returns {sap.m.Link} link control with current sender text which fires a 'senderPress' event.
 	 * @private
 	 */
-	FeedListItem.prototype._getLinkSender = function(withColon) {
+	FeedListItem.prototype._getLinkSender = function(bWithColon) {
 		if (!this._oLinkControl) {
 			var that = this;
 			this._oLinkControl = new Link({
@@ -509,14 +509,21 @@ function(
 			this._oLinkControl.setParent(this, null, true);
 		}
 
-		if (withColon) {
-			this._oLinkControl.setText(this.getSender() + FeedListItem._oRb.getText("COLON"));
-		} else {
-			this._oLinkControl.setText(this.getSender());
-		}
+		this._oLinkControl.setText(this._getSenderText(bWithColon));
 		this._oLinkControl.setEnabled(this.getSenderActive());
 
 		return this._oLinkControl;
+	};
+
+	/**
+	 * Returns the sender text, optionally with a trailing colon.
+	 *
+	 * @param {boolean} bWithColon If true, a ":" is added to the text. If false no colon is added.
+	 * @returns {string} The current sender text.
+	 * @private
+	 */
+	FeedListItem.prototype._getSenderText = function(bWithColon) {
+		return bWithColon ? this.getSender() + FeedListItem._oRb.getText("COLON") : this.getSender();
 	};
 
 	/**
