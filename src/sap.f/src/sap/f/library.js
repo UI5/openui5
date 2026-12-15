@@ -253,13 +253,15 @@ sap.ui.define([
 	/**
 	 * Layouts, representing the number of columns to be displayed and their relative widths for a {@link sap.f.FlexibleColumnLayout} control.
 	 *
-	 * Each layout has a default predefined ratio for the three columns, depending on device size. Based on the device and layout, some columns are hidden.
+	 * Each layout has a default predefined ratio for the three columns, depending on the width available to the {@link sap.f.FlexibleColumnLayout} control in its container. Based on that width and the layout, some columns are hidden.
+	 * The "Desktop" values apply when the available width is large, the "Tablet" values when it is medium, and the "Phone" values when it is small,
+	 * regardless of the actual device or browser window size.
 	 * For more information, refer to the ratios (in %) for each value, listed below: (hyphen "-" means non-accessible columns).
 	 *
 	 * <b>Notes:</b>
 	 * <ul>
-	 * <li>The user is allowed to customize the default ratio by dragging the column separators to resize the columns. The user preferences are then internally saved (in browser localStorage) and automatically re-applied whenever the user re-visits the same layout. </li>
-	 * <li>Please note that on a phone device, due to the limited screen size, only one column can be displayed at a time.
+	 * <li>The user is allowed to customize the default ratio by dragging the column separators to resize the columns. The control does not persist these preferences; the app can store them with the <code>columnsDistributionChange</code> event and restore them with {@link sap.f.FlexibleColumnLayoutData}. </li>
+	 * <li>Please note that when the width available to the control is small ("Phone"), due to the limited space, only one column can be displayed at a time.
 	 * For all two-column layouts, this column is the <code>Mid</code> column, and for all three-column layouts - the <code>End</code> column,
 	 * even though the respective column may be hidden on desktop and tablet for that particular layout. Therefore some of the names
 	 * (such as <code>ThreeColumnsMidExpandedEndHidden</code> for example) are representative of the desktop scenario only. </li>
@@ -295,6 +297,9 @@ sap.ui.define([
 		 *
 		 * Use to display both a master and a detail page when the user should focus on the master page.
 		 *
+		 * There is no End column and no End column separator in this layout, so the End column can never be dragged into view.
+		 * This is unlike the <code>ThreeColumns*EndHidden</code> layouts, where the End column is hidden but remains accessible by dragging the column separator.
+		 *
 		 * @public
 		 */
 		TwoColumnsBeginExpanded: "TwoColumnsBeginExpanded",
@@ -307,6 +312,9 @@ sap.ui.define([
 		 * Phone:   -/100/-  only the Mid column is displayed
 		 *
 		 * Use to display both a master and a detail page when the user should focus on the detail page.
+		 *
+		 * There is no End column and no End column separator in this layout, so the End column can never be dragged into view.
+		 * This is unlike the <code>ThreeColumns*EndHidden</code> layouts, where the End column is hidden but remains accessible by dragging the column separator.
 		 *
 		 * @public
 		 */

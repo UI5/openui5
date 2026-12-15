@@ -76,7 +76,9 @@ sap.ui.define([
 	 *
 	 * There are several possible layouts that can be changed either with the control's API, or by the user with the help of the draggable column separators.
 	 * The draggable column separators allow the user to customize the column widths for the current layout, or to switch to a new layout (if the user drags the column separator past a breakpoint that delimits two different layouts).
-	 * After the user customized the column widths for a given layout, these user preferences are internally saved and automatically re-applied whenever the user re-visits the same layout.
+	 * The column separators are focusable, so the columns can also be resized with the keyboard: use the arrow keys to resize in larger steps, Ctrl (or Cmd) with the arrow keys to resize in smaller steps, and Home or End to resize to the minimum or maximum width.
+	 * The control does not persist the column widths customized by the user. To keep them, listen to the <code>columnsDistributionChange</code> event
+	 * and restore the stored values with {@link sap.f.FlexibleColumnLayoutData} set as <code>layoutData</code> of the control.
 	 *
 	 * Internally the control makes use of three instances of {@link sap.m.NavContainer}, thus forming the three columns.
 	 *
@@ -91,6 +93,8 @@ sap.ui.define([
 	 *
 	 * Changes to the layout due to user interaction are communicated to the app with the <code>stateChange</code> event.
 	 *
+	 * To set custom column widths, use {@link sap.f.FlexibleColumnLayoutData} as <code>layoutData</code> of the <code>sap.f.FlexibleColumnLayout</code> itself (not of its pages).
+	 *
 	 * <ul><b>Notes:</b>
 	 * <li>To easily implement the recommended UX design of a <code>sap.f.FlexibleColumnLayout</code>-based app,
 	 * you can use the <code>sap.f.FlexibleColumnLayoutSemanticHelper</code> class.</li>
@@ -98,8 +102,9 @@ sap.ui.define([
 	 *
 	 * <h3>Responsive Behavior</h3>
 	 *
-	 * The control automatically displays the maximum possible number of columns based on the device size and current <code>layout</code>.
-	 * The app does not need to take into consideration the current device/screen size, but only to add content to the
+	 * The control automatically displays the maximum possible number of columns based on the current <code>layout</code> and on the width that is available to it in its container,
+	 * not on the device type or the browser window.
+	 * The app does not need to take the current device/screen size into consideration, but only to add content to the
 	 * columns and change the value of the <code>layout</code> property.
 	 *
 	 * For detailed information, see {@link sap.f.LayoutType LayoutType} enumeration.
@@ -193,7 +198,7 @@ sap.ui.define([
 				/**
 				 * Accessible landmark settings to be applied on the containers of the <code>sap.f.FlexibleColumnLayout</code> control.
 				 *
-				 * If not set, no landmarks will be written.
+				 * If not set, the column containers are still rendered as landmark regions with default predefined labels.
 				 * @since 1.95
 				 */
 				landmarkInfo : {type : "sap.f.FlexibleColumnLayoutAccessibleLandmarkInfo", multiple : false},
@@ -219,11 +224,14 @@ sap.ui.define([
 			},
 			events: {
 				/**
-				 * Fired when there is a change in the <code>layout</code> property or in the maximum number of columns that can be displayed at once.
-				 * <br/></br>
-				 * <ul>The interactions that may lead to a state change are:
-				 *  <li>The property <code>layout</code> was changed indirectly by the user dragging the column separator or clicking on its arrow (where arrow is available).</li>
-				 *  <li>The user resized the browser window beyond a breakpoint, thus changing the maximum number of columns that can be displayed at once.</li></ul>
+				 * Fired when the visible column layout changes. The interactions that may lead to a state change are:
+				 * <ul>
+				 *  <li>The property <code>layout</code> was changed indirectly by the user dragging (or moving with the keyboard) the column separator past a breakpoint.</li>
+				 *  <li>The width available to the control in its container crossed a breakpoint, thus changing the maximum number of columns that can be displayed at once.</li>
+				 * </ul>
+				 * <br/><br/>
+				 * The event is not fired when the user resizes columns within the same layout
+				 * (use <code>columnsDistributionChange</code> for the latter).
 				 * <br/><br/>
 				 * <b>Note: </b>The event is suppressed while the control has zero width and will be fired the first time it gets a non-zero width
 				 *
@@ -237,24 +245,24 @@ sap.ui.define([
 							type: "sap.f.LayoutType"
 						},
 						/**
-						 * The maximum number of columns that can be displayed at once based on the available screen size and control settings.
+						 * The maximum number of columns that can be displayed at once based on the width available to the control in its container and the control settings.
 						 *
 						 * <ul>Possible values are:
-						 * <li>3 for browser size of 1280px or more</li>
-						 * <li>2 for browser size between 960px and 1280px</li>
-						 * <li>1 for browser size less than 960px</li></ul>
+						 * <li>3 for an available width of 1280px or more</li>
+						 * <li>2 for an available width between 960px and 1280px</li>
+						 * <li>1 for an available width less than 960px</li></ul>
 						 */
 						maxColumnsCount: {
 							type: "int"
 						},
 						/**
-						 * Indicates whether the layout changed as a result of the user clicking a column separator's arrow or dragging the column separators
+						 * Indicates whether the layout changed as a result of the user dragging a column separator (the name is historical, there are no arrows)
 						 */
 						isNavigationArrow: {
 							type: "boolean"
 						},
 						/**
-						 * Indicates whether the maximum number of columns that can be displayed at once changed due to resize of the entire browser window
+						 * Indicates whether the maximum number of columns that can be displayed at once changed because the width available to the control in its container crossed a breakpoint
 						 */
 						isResize: {
 							type: "boolean"
@@ -631,6 +639,9 @@ sap.ui.define([
 
 				/**
 				 * Fired when resize of each column has completed.
+				 *
+				 * The event is fired once for each column whose width in pixels changed, so a layout change typically fires it two or three times.
+				 * In each event exactly one of the parameters <code>beginColumn</code>, <code>midColumn</code> and <code>endColumn</code> is <code>true</code>.
 				 * @since 1.76
 				 */
 				columnResize : {
@@ -651,7 +662,9 @@ sap.ui.define([
 				},
 
 				/**
-				 * Fired when user resize columns.
+				 * Fired when the user has resized columns by dragging or moving a column separator with the keyboard.
+				 *
+				 * The control does not store the sizes. To restore them, set them in {@link sap.f.FlexibleColumnLayoutData} as <code>layoutData</code> of the control.
 				 * @since 1.128
 				 */
 				columnsDistributionChange : {
@@ -2621,7 +2634,8 @@ sap.ui.define([
 
 
 	/**
-	 * Returns the maximum number of columns that can be displayed at once based on the control width
+	 * Returns the maximum number of columns that can be displayed at once based on the width available to the control in its container, not the device or the browser window:
+	 * 3, 2 or 1: the narrower the available width, the fewer columns. Returns 0 if no width is available (for example, the control is hidden)
 	 * @returns {number} The maximum number of columns
 	 * @public
 	 */

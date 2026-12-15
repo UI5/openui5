@@ -17,6 +17,9 @@ sap.ui.define(['sap/ui/core/Element', './library'],
 	 * @class
 	 * Settings for accessible landmarks which can be applied to the container elements of a <code>sap.f.FlexibleColumnLayout</code> control.
 	 * For example, these landmarks are used by assistive technologies (such as screen readers) to provide a meaningful columns overview.
+	 *
+	 * By default, the column containers are rendered as landmark regions with predefined labels ("First column", "Middle column", "Last column").
+	 * Use this class to customize or override these default labels.
 	 * @extends sap.ui.core.Element
 	 *
 	 * @author SAP SE
@@ -55,28 +58,28 @@ sap.ui.define(['sap/ui/core/Element', './library'],
 			/**
 			 * Text that describes the landmark of the back arrow of the first column in the corresponding <code>sap.f.FlexibleColumnLayout</code> control.
 			 *
-			 * If not set, a predefined text is used.
+			 * <b>Note:</b> This property has no effect, because the column arrows no longer exist.
 			 */
 			firstColumnBackArrowLabel : {type : "string", defaultValue : null},
 
 			/**
 			 * Text that describes the landmark of forward arrow of the middle column in the corresponding <code>sap.f.FlexibleColumnLayout</code> control.
 			 *
-			 * If not set, a predefined text is used.
+			 * <b>Note:</b> This property has no effect, because the column arrows no longer exist.
 			 */
 			middleColumnForwardArrowLabel : {type : "string", defaultValue : null},
 
 			/**
 			 * Text that describes the landmark of back arrow of the middle column in the corresponding <code>sap.f.FlexibleColumnLayout</code> control.
 			 *
-			 * If not set, a predefined text is used.
+			 * <b>Note:</b> This property has no effect, because the column arrows no longer exist.
 			 */
 			middleColumnBackArrowLabel : {type : "string", defaultValue : null},
 
 			/**
 			 * Text that describes the landmark of forward arrow of the last column in the corresponding <code>sap.f.FlexibleColumnLayout</code> control.
 			 *
-			 * If not set, a predefined text is used.
+			 * <b>Note:</b> This property has no effect, because the column arrows no longer exist.
 			 */
 			lastColumnForwardArrowLabel : {type : "string", defaultValue : null}
 		}
