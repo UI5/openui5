@@ -18,6 +18,11 @@ sap.ui.define(['sap/m/ToolbarLayoutData', 'sap/m/library', "sap/base/Log"],
 	 *
 	 * @class
 	 * Holds layout data for the {@link sap.m.OverflowToolbar} items.
+	 *
+	 * To make an item shrink before other items move to the overflow area, set
+	 * {@link sap.m.ToolbarLayoutData#setShrinkable shrinkable} to <code>true</code>
+	 * and a {@link sap.m.ToolbarLayoutData#setMinWidth minWidth}; the toolbar then
+	 * counts the item with its <code>minWidth</code> only.
 	 * @extends sap.m.ToolbarLayoutData
 	 * @author SAP SE
 	 * @version ${version}
@@ -57,7 +62,7 @@ sap.ui.define(['sap/m/ToolbarLayoutData', 'sap/m/library', "sap/base/Log"],
 			 * Defines OverflowToolbar items group number.
 			 * Default value is 0, which means that the control does not belong to any group.
 			 * Elements that belong to a group overflow together. The overall priority of the group is defined by the element with highest priority.
-			 * Elements that belong to a group are not allowed to have AlwaysOverflow or NeverOverflow priority.
+			 * Elements that belong to a group must not have AlwaysOverflow or NeverOverflow priority. Violating this rule will split the group.
 			 * @public
 			 * @since 1.32
 			 */
