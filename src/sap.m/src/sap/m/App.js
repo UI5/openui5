@@ -88,7 +88,6 @@ sap.ui.define([
 				/**
 				 * Background color of the App. If set, this color will override the default background defined by the theme. So this should only be set when really required.
 				 * Any configured background image will be placed above this colored background. But any theme adaptation in the Theme Designer will override this setting.
-				 * Use the "backgroundRepeat" property to define whether this image should be stretched to cover the complete App or whether it should be tiled.
 				 * @since 1.11.2
 				 */
 				backgroundColor : {type : "string", group : "Appearance", defaultValue : null},
@@ -103,6 +102,8 @@ sap.ui.define([
 
 				/**
 				 * Whether the background image (if configured) should be proportionally stretched to cover the whole App (false) or whether it should be tiled (true).
+				 *
+				 * <b>Note:</b> Has no effect unless <code>backgroundImage</code> is set.
 				 * @since 1.11.2
 				 */
 				backgroundRepeat : {type : "boolean", group : "Appearance", defaultValue : false},
@@ -110,6 +111,8 @@ sap.ui.define([
 				/**
 				 * Opacity of the background image. The opacity can be set between 0 (fully transparent) and 1 fully opaque).
 				 * This can be used to make the application content better readable by making the background image partly transparent.
+				 *
+				 * <b>Note:</b> Has no effect unless <code>backgroundImage</code> is set.
 				 * @since 1.11.2
 				 */
 				backgroundOpacity : {type : "float", group : "Appearance", defaultValue : 1},
