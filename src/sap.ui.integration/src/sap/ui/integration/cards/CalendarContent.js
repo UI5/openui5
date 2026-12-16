@@ -668,9 +668,9 @@ sap.ui.define([
 		 * @returns {object} a JS date object.
 		 */
 		CalendarContent.prototype.formatDate = function (sTime) {
-			var oDate = DateFormat.getDateTimeInstance({pattern: "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"}).parse(sTime);
+			var oDate = DateFormat.getDateTimeInstance({pattern: "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", calendarType: "Gregorian"}).parse(sTime);
 			if (!oDate) {
-				oDate = DateFormat.getInstance({pattern: "yyyy-MM-dd"}).parse(sTime);
+				oDate = DateFormat.getInstance({pattern: "yyyy-MM-dd", calendarType: "Gregorian"}).parse(sTime);
 			}
 			return oDate;
 		};
