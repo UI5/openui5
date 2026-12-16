@@ -49,6 +49,123 @@ sap.ui.define([
 		// Shortcut for sap.ui.core.TextDirection
 		var TextDirection = coreLibrary.TextDirection;
 
+		// Cascading overlap (0.25rem) between a submenu and its parent, in px
+		const SUBMENU_OVERLAP = 4;
+
+		/**
+		 * Adapts the positioning of a submenu popover.
+		 *
+		 * Regularly, the submenu is opened next to its opener item, overlapping the parent menu
+		 * by <code>SUBMENU_OVERLAP</code> horizontally and vertically (cascading).
+		 *
+		 * When there is not enough space next to the parent menu, the submenu is moved below
+		 * or above the opener item, depending on the available space, and is shifted horizontally inside
+		 * the parent menu as much as needed to fit in the viewport.
+		 *
+		 * @param {sap.m.Popover} oPopover The inner popover of the submenu
+		 * @param {int} iOffsetXCorrection The horizontal cascading offset for a submenu opened at the end side
+		 */
+		function adaptSubmenuPositioning(oPopover, iOffsetXCorrection) {
+			const fnResolvePlacement = oPopover._resolvePlacement,
+				fnGetMarginFoldParams = oPopover._getMarginFoldParams;
+
+			oPopover._adaptPositionParams = function() {
+				this._marginTop = 0;
+				this._marginLeft = 0;
+				this._marginRight = 0;
+				this._marginBottom = 0;
+
+				this._arrowOffset = 0;
+				this._offsets = ["0 0", "0 0", "0 0", "0 0"];
+
+				this._myPositions = ["begin bottom", "begin top", "begin top", "end top"];
+				this._atPositions = ["begin top", "end top", "begin bottom", "begin top"];
+			};
+
+			oPopover._resolvePlacement = function() {
+				// start from the regular cascading offsets, so the space checks are not affected by a previous opening
+				this._bOverlapOpener = false;
+				this.setProperty("offsetX", iOffsetXCorrection, true);
+				this.setProperty("offsetY", SUBMENU_OVERLAP, true);
+
+				// The resolved horizontal side is logical ("Left" = start, "Right" = end, regardless of RTL)
+				let sResolvedSide = fnResolvePlacement.apply(this, arguments),
+					bEndSide = sResolvedSide !== PlacementType.Left;
+
+				if (!fitsNextToOpener(this, bEndSide) && fitsNextToOpener(this, !bEndSide)) {
+					bEndSide = !bEndSide;
+					sResolvedSide = bEndSide ? PlacementType.Right : PlacementType.Left;
+				}
+
+				if (fitsNextToOpener(this, bEndSide)) {
+					// The cascading offset is tuned for the end side. At the start side it has to be inverted,
+					// otherwise the submenu moves away from the parent instead of overlapping it.
+					if (!bEndSide) {
+						this.setProperty("offsetX", -iOffsetXCorrection, true);
+					}
+
+					return sResolvedSide;
+				}
+
+				const oOpenerRect = this._getOpenByDomRef().getBoundingClientRect(),
+					iSpaceBelow = document.documentElement.clientHeight - oOpenerRect.bottom,
+					bBelow = this.getDomRef().getBoundingClientRect().height - SUBMENU_OVERLAP <= iSpaceBelow
+						|| iSpaceBelow >= oOpenerRect.top,
+					sVerticalSide = bBelow ? PlacementType.Bottom : PlacementType.Top,
+					iVerticalPos = this._placements.indexOf(sVerticalSide);
+
+				this._bOverlapOpener = true;
+				this.setProperty("offsetX", 0, true);
+				this.setProperty("offsetY", bBelow ? -SUBMENU_OVERLAP : SUBMENU_OVERLAP, true);
+
+				this._myPositions[iVerticalPos] = (bEndSide ? "begin " : "end ") + (bBelow ? "top" : "bottom");
+				this._atPositions[iVerticalPos] = (bEndSide ? "end " : "begin ") + (bBelow ? "bottom" : "top");
+
+				return sVerticalSide;
+			};
+
+			oPopover._getMarginFoldParams = function() {
+				const oParams = fnGetMarginFoldParams.apply(this, arguments);
+
+				if (this._bOverlapOpener) {
+					// The shadow allowance would reduce the overlap with the opener item.
+					oParams.shadowSize = 0;
+				} else if (oParams.side === PlacementType.Left && !Localization.getRTL()) {
+					// The margin reserved for the opener at the physical left side is calculated from the window width,
+					// which includes the page scrollbar, while the popover is positioned within the client width.
+					// Compensate the scrollbar width, otherwise the submenu is pushed away from its parent.
+					oParams.offsetX += window.innerWidth - document.documentElement.clientWidth;
+				}
+
+				return oParams;
+			};
+		}
+
+		/**
+		 * Checks whether the submenu popover fits next to its opener item at the given logical side,
+		 * taking the cascading overlap into account.
+		 *
+		 * @param {sap.m.Popover} oPopover The inner popover of the submenu
+		 * @param {boolean} bEndSide Whether the end side (otherwise the start side) is checked
+		 * @returns {boolean} Whether the popover fits
+		 */
+		function fitsNextToOpener(oPopover, bEndSide) {
+			const oOpenerDomRef = oPopover._getOpenByDomRef(),
+				oPopoverDomRef = oPopover.getDomRef();
+
+			if (!oOpenerDomRef || !oPopoverDomRef) {
+				return true;
+			}
+
+			const oOpenerRect = oOpenerDomRef.getBoundingClientRect(),
+				bPhysicalRight = bEndSide !== Localization.getRTL(),
+				iSpace = bPhysicalRight
+					? document.documentElement.clientWidth - oOpenerRect.right
+					: oOpenerRect.left;
+
+			return oPopoverDomRef.getBoundingClientRect().width - SUBMENU_OVERLAP <= iSpace;
+		}
+
 		/**
 		 * Constructor for a new <code>MenuItem</code>.
 		 *
@@ -556,7 +673,7 @@ sap.ui.define([
 			const oMenuWrapper = this._getMenuWrapper(),
 				bRTL = Localization.getRTL(),
 				bIsSubmenu = oMenuWrapper.getIsSubmenu(),
-				iOffsetXCorrection = bRTL ? 4 : -4;
+				iOffsetXCorrection = bRTL ? SUBMENU_OVERLAP : -SUBMENU_OVERLAP;
 
 			oPopover = new ResponsivePopover(this.getId() + "-rp", {
 				placement: this._getPopoverPlacement(),
@@ -566,7 +683,7 @@ sap.ui.define([
 				verticalScrolling: true,
 				horizontalScrolling: false,
 				offsetX: bIsSubmenu ? iOffsetXCorrection : 0,
-				offsetY: bIsSubmenu ? 4 : 0,
+				offsetY: bIsSubmenu ? SUBMENU_OVERLAP : 0,
 				content: oMenuWrapper,
 				ariaLabelledBy: [sDialogAccessibleNameId]
 			});
@@ -579,18 +696,7 @@ sap.ui.define([
 				oPopover.setEndButton(this._createCloseButton());
 				oPopover.setCustomHeader(this._createHeaderBar());
 			} else if (bIsSubmenu) {
-				oPopover.getAggregation("_popup")._adaptPositionParams = function() {
-					this._marginTop = 0;
-					this._marginLeft = 0;
-					this._marginRight = 0;
-					this._marginBottom = 0;
-
-					this._arrowOffset = 0;
-					this._offsets = ["0 0", "0 0", "0 0", "0 0"];
-
-					this._myPositions = ["begin bottom", "begin top", "begin top", "end top"];
-					this._atPositions = ["begin top", "end top", "begin bottom", "begin top"];
-				};
+				adaptSubmenuPositioning(oPopover.getAggregation("_popup"), iOffsetXCorrection);
 			}
 
 			return oPopover;
