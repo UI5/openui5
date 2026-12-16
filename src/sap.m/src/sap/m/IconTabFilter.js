@@ -937,7 +937,7 @@ sap.ui.define([
 	 * @private
 	 */
 	IconTabFilter.prototype._expandButtonPress = function () {
-		if (!this.getEnabled()) {
+		if (!this.getEnabled() || !this._getIconTabHeader()) {
 			return;
 		}
 
