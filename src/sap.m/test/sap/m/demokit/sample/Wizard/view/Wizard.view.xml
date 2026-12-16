@@ -147,20 +147,31 @@
 				<Page id="wizardReviewPage" showHeader="false">
 					<content>
 						<form:SimpleForm
-								title="1. Product Type"
 								editable="false"
 								layout="ResponsiveGridLayout">
+							<form:toolbar>
+								<Toolbar id="TB1">
+									<Title id="ProductTypeTitle" text="1. Product Type"/>
+									<ToolbarSpacer />
+									<Link press=".editStepOne" text="Edit" ariaLabelledBy="ProductTypeTitle" />
+								</Toolbar>
+							</form:toolbar>
 							<form:content>
 								<Label text="Type"/>
 								<Text id="ProductTypeChosen" text="{/productType}"/>
-								<Link press=".editStepOne" text="Edit" />
 							</form:content>
 						</form:SimpleForm>
 
 						<form:SimpleForm
-								title="2. Product Information"
 								editable="false"
 								layout="ResponsiveGridLayout">
+							<form:toolbar>
+								<Toolbar id="TB2">
+									<Title id="ProductInformationTitle" text="2. Product Information"/>
+									<ToolbarSpacer />
+									<Link press=".editStepTwo" text="Edit" ariaLabelledBy="ProductInformationTitle" />
+								</Toolbar>
+							</form:toolbar>
 							<form:content>
 								<Label text="Name"/>
 								<Text id="ProductNameChosen" text="{/productName}"/>
@@ -170,14 +181,20 @@
 								<Text id="ProductManufacturerChosen" text="{/productManufacturer}"/>
 								<Label text="Description"/>
 								<Text id="ProductDescriptionChosen" text="{/productDescription}"/>
-								<Link press=".editStepTwo" text="Edit" />
+								
 							</form:content>
 						</form:SimpleForm>
 
 						<form:SimpleForm
-								title="3. Optional Information"
 								editable="false"
 								layout="ResponsiveGridLayout">
+							<form:toolbar>
+								<Toolbar id="TB3">
+									<Title id="OptionalInformationTitle" text="3. Optional Information"/>
+									<ToolbarSpacer />
+									<Link press=".editStepThree" text="Edit" ariaLabelledBy="OptionalInformationTitle" />
+								</Toolbar>
+							</form:toolbar>
 							<form:content>
 								<Label text="Some text"/>
 								<Text text="Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
@@ -191,14 +208,19 @@
 									<Text id="Size" text="{/size}"/>
 									<Text id="Size2" class="sapUiTinyMarginBegin" text="{/measurement}"/>
 								</HBox>
-								<Link press=".editStepThree" text="Edit" />
 							</form:content>
 						</form:SimpleForm>
 
 						<form:SimpleForm
-								title="4. Pricing"
 								editable="false"
 								layout="ResponsiveGridLayout">
+							<form:toolbar>
+								<Toolbar id="TB4">
+									<Title id="PricingTitle" text="4. Pricing"/>
+									<ToolbarSpacer />
+									<Link press=".editStepFour" text="Edit" ariaLabelledBy="PricingTitle" />
+								</Toolbar>
+							</form:toolbar>
 							<form:content>
 								<Label text="Price"/>
 								<Text id="ProductPriceChosen" text="{/productPrice}"/>
@@ -206,7 +228,6 @@
 								<Text id="DiscountGroupChosen" text="{/discountGroup}"/>
 								<Label text="VAT Included"/>
 								<Text id="ProductVATChosen" text="{/productVAT}"/>
-								<Link press=".editStepFour" text="Edit" />
 							</form:content>
 						</form:SimpleForm>
 					</content>
