@@ -1005,7 +1005,14 @@ sap.ui.define([
 				oStartDate = oRange.getStartDate() ? CalendarDate.fromLocalJSDate(oRange.getStartDate(), sCalendarType) : undefined,
 				oEndDate = oRange.getEndDate() ? CalendarDate.fromLocalJSDate(oRange.getEndDate(), sCalendarType) : undefined;
 
-			if (oStartDate && oEndDate) {
+			if (!oStartDate) {
+				if (this.getSingleSelection()) {
+					break;
+				}
+				continue;
+			}
+
+			if (oEndDate) {
 				oArrangedDates = this._arrangeStartAndEndDates(oStartDate, oEndDate);
 				oStartDate = oArrangedDates.startDate;
 				oEndDate = oArrangedDates.endDate;
@@ -1014,7 +1021,7 @@ sap.ui.define([
 			bSelectionBetween = this._isMarkingUnfinishedRangeAllowed() && oFocusedDate && !this._selectedWithMouse &&
 				(CalendarUtils._isBetween(oDate, oStartDate, oFocusedDate, true) || CalendarUtils._isBetween(oDate, oFocusedDate, oStartDate, true));
 
-			if (oStartDate && !oEndDate && oDate.isSame(oStartDate)) {
+			if (!oEndDate && oDate.isSame(oStartDate)) {
 				iSelected = 1; // single day selected
 				break;
 			} else if (oEndDate && oDate.isSame(oStartDate)) {

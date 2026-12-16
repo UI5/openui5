@@ -754,6 +754,24 @@ sap.ui.define([
 			assert.equal(oMonthFocusDateSpy.callCount, 0, "select was fired");
 		});
 
+		QUnit.test("_checkDateSelected does not throw when a DateRange has only endDate set (no startDate)", function (assert) {
+			// Prepare
+			const oEndDate = UI5Date.getInstance(2026, 8, 17), // Sep 17 2026
+				oOtherDate = UI5Date.getInstance(2026, 8, 10),
+				oDateRange = new DateRange({ endDate: oEndDate });
+
+			this.oM.setIntervalSelection(true);
+			this.oM.addAggregation("selectedDates", oDateRange, true);
+
+			// Act - a start-less range must not throw (a throw would fail the test)
+			const iSelectedEnd = this.oM._checkDateSelected(CalendarDate.fromLocalJSDate(oEndDate)),
+				iSelectedOther = this.oM._checkDateSelected(CalendarDate.fromLocalJSDate(oOtherDate));
+
+			// Assert
+			assert.strictEqual(iSelectedEnd, 0, "The endDate day is not marked when no startDate is set (iSelected=0)");
+			assert.strictEqual(iSelectedOther, 0, "Other days are not selected (iSelected=0)");
+		});
+
 		QUnit.module("Aria", {
 			beforeEach: function() {
 				//Prepare
