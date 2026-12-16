@@ -1395,6 +1395,10 @@ sap.ui.define([
 		assert.deepEqual(oUploadPluginInstance.getActions(), [], "UploadSetwithTable Plugin has no actions association initially");
 		assert.ok(!oUploadPluginInstance.getUploadButtonInvisible(), "UploadSetwithTable Plugin has upload button visible by default");
 		assert.ok(!oUploadPluginInstance.getMultiple(), "UploadSetwithTable Plugin has multiple file upload disabled by default");
+		const oFileUploader = oUploadPluginInstance.getDefaultFileUploader();
+		assert.ok(oUploadPluginInstance._oFileUploaderAriaDesc, "InvisibleText for aria description is created");
+		assert.ok(oFileUploader.getAriaDescribedBy().includes(oUploadPluginInstance._oFileUploaderAriaDesc.getId()), "FileUploader ariaDescribedBy references the InvisibleText");
+		assert.ok(oUploadPluginInstance._oFileUploaderAriaDesc.getText().length > 0, "InvisibleText has non-empty text for single file selection mode");
 		assert.deepEqual(oUploadPluginInstance.getMediaTypes(), undefined, "UploadSetwithTable Plugin has no media types association initially");
 		assert.equal(oUploadPluginInstance.getMaxFileSize(), 0, "UploadSetwithTable Plugin has no max file size limit initially");
 		assert.equal(oUploadPluginInstance.getMaxFileNameLength(), 0, "UploadSetwithTable Plugin has no max file name length limit initially");
@@ -1467,6 +1471,13 @@ sap.ui.define([
 		assert.deepEqual(oUploadSetwithTablePlugin.getActions(), ["uploadButton"], "UploadSetwithTable Plugin has actions association set");
 		assert.ok(oUploadSetwithTablePlugin.getUploadButtonInvisible(), "UploadSetwithTable Plugin has upload button invisible");
 		assert.ok(oUploadSetwithTablePlugin.getMultiple(), "UploadSetwithTable Plugin has multiple file upload enabled");
+		const oFileUploaderMultiple = oUploadSetwithTablePlugin.getDefaultFileUploader();
+		const sMultipleText = oUploadSetwithTablePlugin._oFileUploaderAriaDesc.getText();
+		assert.ok(oUploadSetwithTablePlugin._oFileUploaderAriaDesc, "InvisibleText for aria description is created when multiple=true");
+		assert.ok(oFileUploaderMultiple.getAriaDescribedBy().includes(oUploadSetwithTablePlugin._oFileUploaderAriaDesc.getId()), "FileUploader ariaDescribedBy references the InvisibleText when multiple=true");
+		assert.ok(sMultipleText.length > 0, "InvisibleText has non-empty text for multiple file selection mode");
+		oUploadSetwithTablePlugin.setMultiple(false);
+		assert.notEqual(oUploadSetwithTablePlugin._oFileUploaderAriaDesc.getText(), sMultipleText, "InvisibleText text changes when switching from multiple to single file selection");
 		assert.deepEqual(oUploadSetwithTablePlugin.getMediaTypes(), ["image/*"], "UploadSetwithTable Plugin has media types association set");
 		assert.equal(oUploadSetwithTablePlugin.getMaxFileSize(), 1, "UploadSetwithTable Plugin has max file size limit set");
 		assert.equal(oUploadSetwithTablePlugin.getMaxFileNameLength(), 10, "UploadSetwithTable Plugin has max file name length limit set");

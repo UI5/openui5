@@ -27,8 +27,9 @@ sap.ui.define([
 	"sap/ui/core/Core",
 	"sap/m/Text",
 	"sap/m/VBox",
-	"sap/ui/model/BindingMode"
-], function (PluginBase, Element, Log, Library1, FileUploader, UploaderHttpRequestMethod, UploadItem, deepEqual, Library, IllustratedMessageType, IllustratedMessage, IllustratedMessageSize, Uploader, DragDropInfo, DropInfo, FilePreviewDialog, EventBase, Dialog, Label, Input, MessageBox, Button, Core, TextField, VBox, BindingMode) {
+	"sap/ui/model/BindingMode",
+	"sap/ui/core/InvisibleText"
+], function (PluginBase, Element, Log, Library1, FileUploader, UploaderHttpRequestMethod, UploadItem, deepEqual, Library, IllustratedMessageType, IllustratedMessage, IllustratedMessageSize, Uploader, DragDropInfo, DropInfo, FilePreviewDialog, EventBase, Dialog, Label, Input, MessageBox, Button, Core, TextField, VBox, BindingMode, InvisibleText) {
 	"use strict";
 
 	/**
@@ -480,6 +481,10 @@ sap.ui.define([
 
 	UploadSetwithTable.prototype.onDeactivate = function (oControl) {
 		this.getConfig("cleanupPluginInstanceSettings", oControl, this);
+		if (this._oFileUploaderAriaDesc) {
+			this._oFileUploaderAriaDesc.destroy();
+			this._oFileUploaderAriaDesc = null;
+		}
 		this.fireOnDeactivated({control: oControl});
 	};
 
@@ -540,7 +545,13 @@ sap.ui.define([
 	UploadSetwithTable.prototype.setMultiple = function (bMultiple) {
 		if (this.getMultiple() !== bMultiple) {
 			this.setProperty("multiple", bMultiple);
-			this.getDefaultFileUploader().setMultiple(bMultiple);
+			var oFileUploader = this.getDefaultFileUploader();
+			oFileUploader.setMultiple(bMultiple);
+			if (this._oFileUploaderAriaDesc) {
+				var bEffectiveMultiple = this.getDirectory() ? false : bMultiple;
+				var sKey = bEffectiveMultiple ? "UPLOADSET_WITH_TABLE_UPLOADBUTTON_DESC_MULTIPLE" : "UPLOADSET_WITH_TABLE_UPLOADBUTTON_DESC_SINGLE";
+				this._oFileUploaderAriaDesc.setText(this._oRb.getText(sKey));
+			}
 		}
 		return this;
 	};
@@ -635,11 +646,14 @@ sap.ui.define([
 	 * @public
 	 */
 	UploadSetwithTable.prototype.getDefaultFileUploader = function () {
-		var sTooltip = this._oRb.getText("UPLOADSET_WITH_TABLE_UPLOADBUTTON_TEXT");
+		var sButtonText = this._oRb.getText("UPLOADSET_WITH_TABLE_UPLOADBUTTON_TEXT");
 		if (!this._oFileUploader) {
+			var bMultiple = this.getDirectory() ? false : this.getMultiple();
+			var sDescKey = bMultiple ? "UPLOADSET_WITH_TABLE_UPLOADBUTTON_DESC_MULTIPLE" : "UPLOADSET_WITH_TABLE_UPLOADBUTTON_DESC_SINGLE";
+			this._oFileUploaderAriaDesc = new InvisibleText({ text: this._oRb.getText(sDescKey) }).toStatic();
 			this._oFileUploader = new FileUploader(this.getId() + "-uploader", {
 				buttonOnly: true,
-				buttonText: sTooltip,
+				buttonText: sButtonText,
 				iconOnly: false,
 				enabled: this.getUploadEnabled(),
 				icon: "",
@@ -651,7 +665,7 @@ sap.ui.define([
 				mimeType: this.getMediaTypes(),
 				maximumFilenameLength: this.getMaxFileNameLength(),
 				maximumFileSize: this.getMaxFileSize(),
-				multiple: this.getDirectory() ? false : this.getMultiple(),
+				multiple: bMultiple,
 				useMultipart: false,
 				sendXHR: true,
 				change: [this._onFileUploaderChange, this],
@@ -659,7 +673,8 @@ sap.ui.define([
 				fileSizeExceed: [this._fireFileSizeExceed, this],
 				filenameLengthExceed: [this._fireFilenameLengthExceed, this],
 				visible: !this.getUploadButtonInvisible(),
-				directory: this.getDirectory()
+				directory: this.getDirectory(),
+				ariaDescribedBy: this._oFileUploaderAriaDesc.getId()
 			});
 		}
 
