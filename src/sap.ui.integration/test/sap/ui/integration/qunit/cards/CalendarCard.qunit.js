@@ -2191,6 +2191,33 @@ sap.ui.define([
 			assert.strictEqual(aLegendItemsRefs.length, 6, "Should have 5 rendered legend items and one 'More' indicator.");
 		});
 
+		QUnit.module("formatDate");
+
+		QUnit.test("parses ISO 8601 datetime string with timezone offset", function (assert) {
+			var oContent = new CalendarContent();
+			var oResult = oContent.formatDate("2019-09-01T09:00:00.000+02:00");
+			assert.ok(oResult instanceof Date, "Result is a Date object");
+			assert.strictEqual(oResult.getUTCHours(), 7, "UTC hours are correct");
+			oContent.destroy();
+		});
+
+		QUnit.test("parses ISO 8601 date-only string", function (assert) {
+			var oContent = new CalendarContent();
+			var oResult = oContent.formatDate("2019-09-01");
+			assert.ok(oResult instanceof Date, "Result is a Date object");
+			assert.strictEqual(oResult.getFullYear(), 2019, "Year is correct");
+			assert.strictEqual(oResult.getMonth(), 8, "Month is correct (0-based)");
+			assert.strictEqual(oResult.getDate(), 1, "Day is correct");
+			oContent.destroy();
+		});
+
+		QUnit.test("returns null for invalid input", function (assert) {
+			var oContent = new CalendarContent();
+			var oResult = oContent.formatDate("not-a-date");
+			assert.strictEqual(oResult, null, "Returns null for invalid input");
+			oContent.destroy();
+		});
+
 		actionEnablementTests("Calendar Card More Items Button", {
 			manifest: {
 				"sap.app": {

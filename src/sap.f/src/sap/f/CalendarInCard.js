@@ -244,7 +244,9 @@ sap.ui.define([
 	 * @private
 	 */
 	CalendarInCard.prototype._formatYearPickerText = function () {
-		const iCurrentYear = this._getYearPicker().getDate().getFullYear();
+		const sPrimaryCalendarType = this._getPrimaryCalendarType();
+		const oCalDate = CalendarDate.fromLocalJSDate(this._getYearPicker().getDate(), sPrimaryCalendarType);
+		const iCurrentYear = oCalDate.getYear();
 		const iYearsShown = this._getYearPicker().getYears();
 		const iStartYear = iCurrentYear - Math.floor(iYearsShown / 2);
 		const iEndYear = iCurrentYear + iYearsShown / 2 - 1;
