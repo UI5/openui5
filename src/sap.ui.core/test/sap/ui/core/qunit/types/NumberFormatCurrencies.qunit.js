@@ -2190,7 +2190,7 @@ sap.ui.define([
 	sExpectedResult: "USD\xa0100.0000"
 }, {
 	// If "decimals" are set, they should win over the CLDR configuration (with different rounding)
-	oFormatOptions: {decimals: 4, roundingMode: "floor"},
+	oFormatOptions: {decimals: 4, roundingMode: NumberFormat.RoundingMode.FLOOR},
 	sExpectedResult: "USD\xa099.9999"
 }, {
 	// If maxFractionDigits < CLDR decimals, the set maxFractionDigits win

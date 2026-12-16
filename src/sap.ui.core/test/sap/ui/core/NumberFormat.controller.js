@@ -150,8 +150,8 @@ sap.ui.define([
 					},
 					roundingMode: {
 						type: "enum",
-						values: ["floor", "ceiling", "towards_zero", "away_from_zero", "half_floor", "half_ceiling", "half_towards_zero", "half_away_from_zero"],
-						help: "Allowed values are \"floor\", \"ceiling\", \"towards_zero\", \"away_from_zero\", \"half_floor\", \"half_ceiling\", \"half_towards_zero\" and \"half_away_from_zero\""
+						values: Object.values(NumberFormat.RoundingMode),
+						help: "Allowed values are \"FLOOR\", \"CEILING\", \"TOWARDS_ZERO\", \"AWAY_FROM_ZERO\", \"HALF_FLOOR\", \"HALF_CEILING\", \"HALF_TOWARDS_ZERO\" and \"HALF_AWAY_FROM_ZERO\""
 					},
 					showMeasure: {
 						type: "boolean",
