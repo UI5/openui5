@@ -224,6 +224,7 @@ sap.ui.define([
 						icon: getActionIcon(oAction),
 						rank: iRank + iIndex,
 						action: oAction,
+						parametersInContext: true,
 						text: sActionText,
 						description: `Apply the "${sActionText}" annotation change to this element `
 							+ `(annotation change type "${oAction.changeType}"). `

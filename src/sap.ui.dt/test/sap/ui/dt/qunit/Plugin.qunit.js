@@ -422,6 +422,23 @@ sap.ui.define([
 			assert.strictEqual(oMenuItem.parameters, aParameters, "the action-specific schema is preserved");
 		});
 
+		[undefined, false, true].forEach(function(bParametersInContext) {
+			QUnit.test(`when parametersInContext is ${bParametersInContext}`, async function(assert) {
+				const aParameters = [{ name: "value", type: "string", description: "Value to apply" }];
+				this.oPlugin.getParameters = sandbox.stub().returns(aParameters);
+				const [oMenuItem] = await this.oPlugin._getMenuItems([this.oOverlay], {
+					pluginId: "dummyPluginId",
+					rank: 10,
+					action: { name: "dummyActionName" },
+					parametersInContext: bParametersInContext
+				});
+				assert.strictEqual(oMenuItem.parametersInContext, bParametersInContext === true,
+					"then the menu item exposes the action's opt-in, defaulting to false");
+				assert.strictEqual(oMenuItem.parameters, aParameters,
+					"then the menu item retains complete parameters for the action service");
+			});
+		});
+
 		QUnit.test("when there is a defined action name", async function(assert) {
 			this.fnGetAction = function() {
 				return {

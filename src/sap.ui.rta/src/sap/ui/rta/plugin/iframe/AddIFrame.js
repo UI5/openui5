@@ -273,6 +273,7 @@ sap.ui.define([
 			additionalInfoKey: "IFRAME_RTA_CONTEXT_MENU_INFO",
 			rank: iBaseRank,
 			action: oSiblingAction,
+			parametersInContext: true,
 			description: "embed an iframe/page as a sibling of the element;"
 				+ " the URL may include UI5 expression bindings computed from the parent element's data",
 			aggregationRelevant: true
@@ -287,6 +288,7 @@ sap.ui.define([
 				additionalInfoKey: "IFRAME_RTA_CONTEXT_MENU_INFO",
 				rank: ++iBaseRank,
 				action: oAction,
+				parametersInContext: true,
 				description: "embed an iframe/page as a child of the element;"
 					+ " the URL may include UI5 expression bindings computed from the parent element's data",
 				aggregationRelevant: true

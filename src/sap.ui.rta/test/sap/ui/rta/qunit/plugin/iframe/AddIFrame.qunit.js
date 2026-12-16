@@ -192,6 +192,8 @@ sap.ui.define([
 			);
 			assert.strictEqual(aMenuItems[0].aggregationRelevant, true, "the first action is flagged as aggregation-relevant");
 			assert.strictEqual(aMenuItems[1].aggregationRelevant, true, "the second action is flagged as aggregation-relevant");
+			assert.ok(aMenuItems.every((oItem) => oItem.parametersInContext), "all iframe actions defer parameter details to context");
+			assert.deepEqual(aMenuItems[0].parameters, this.oAddIFrame.getParameters(), "the plugin retains full parameter details");
 		});
 
 		QUnit.test("when an overlay has no addIFrame action designTimeMetadata", async function(assert) {

@@ -237,6 +237,7 @@ sap.ui.define([
 						icon: getActionIcon(oSettingsAction),
 						rank: iRank + iIndex,
 						action: oSettingsAction,
+						parametersInContext: true,
 						submenu: formatSubMenuItems(oSettingsAction.submenu)
 					}));
 					iIndex++;
