@@ -341,6 +341,39 @@ test("file path: absolute path resolves same as relative", () => {
 	assert("test key", r.TEST_KEY === "BlockLayerUtils", `Expected key BlockLayerUtils, got ${r.TEST_KEY}`);
 });
 
+// --- Suite disambiguation tests ---
+
+for (const version of ["v2", "v4"]) {
+	for (const absolute of [false, true]) {
+		test(`${version} integration: ${absolute ? "absolute" : "relative"} file path selects its own suite`, () => {
+			const file = `src/sap.ui.core/test/sap/ui/core/qunit/odata/${version}/ODataModel.integration.qunit.js`;
+			const expectedFile = path.join(REPO_ROOT, file);
+			const r = run(absolute ? expectedFile : file);
+			assert("matches", r.MATCHES === "1", `Expected 1 match, got ${r.MATCHES}`);
+			assert("test file", r.TEST_FILE === expectedFile, `Expected ${expectedFile}, got ${r.TEST_FILE}`);
+			assert("testsuite", r.TESTSUITE === path.join(path.dirname(expectedFile), `testsuite.odata${version}.qunit.js`),
+				`Wrong suite: ${r.TESTSUITE}`);
+			const url = new URL(r.TEST_URL);
+			assert("URL suite", url.searchParams.get("testsuite") === `test-resources/sap/ui/core/qunit/odata/${version}/testsuite.odata${version}.qunit`,
+				`Wrong URL: ${r.TEST_URL}`);
+			assert("URL test", url.searchParams.get("test") === "ODataModel.integration", `Wrong test: ${r.TEST_URL}`);
+		});
+	}
+}
+
+test("sap.ui.core.Context: preserves same-name tests in different suites", () => {
+	const r = run("sap.ui.core.Context");
+	for (const version of ["v2", "v4"]) {
+		const file = path.join(REPO_ROOT, `src/sap.ui.core/test/sap/ui/core/qunit/odata/${version}/Context.qunit.js`);
+		const match = r._matches.find((m) => m.TEST_FILE === file);
+		assert(`${version} match`, !!match, `Missing ${version} Context: ${r._raw}`);
+		assert(`${version} suite`, match && match.TESTSUITE === path.join(path.dirname(file), `testsuite.odata${version}.qunit.js`),
+			`Wrong ${version} suite: ${match && match.TESTSUITE}`);
+	}
+	const suites = r._matches.map((m) => `${m.TESTSUITE}:${m.TEST_KEY}`);
+	assert("unique suite and key", new Set(suites).size === suites.length, `Duplicate suites: ${suites}`);
+});
+
 // --- Summary ---
 
 console.log("\n" + "=".repeat(50));
