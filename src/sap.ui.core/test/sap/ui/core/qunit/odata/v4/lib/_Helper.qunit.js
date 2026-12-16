@@ -1739,7 +1739,10 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: properties & annotations", function (assert) {
+[false, true].forEach((bOnChange) => {
+	const sTitle = "updateSelected: properties & annotations, fnOnChange: " + bOnChange;
+
+	QUnit.test(sTitle, function (assert) {
 		var oCacheValue = {
 				"@$ui5._" : {predicate : "('1')"}, // must not get lost
 				"editing@$ui5.updating" : true, // must not get lost
@@ -1747,6 +1750,8 @@ sap.ui.define([
 					"editing@$ui5.updating" : true // must not get lost
 				}
 			},
+			oCallbacks = {fnOnChange : mustBeMocked},
+			oCallbacksMock = this.mock(oCallbacks),
 			oHelperMock = this.mock(_Helper),
 			oNewValue = {
 				"@$ui5._" : {ignore : true},
@@ -1771,7 +1776,7 @@ sap.ui.define([
 			}
 		}
 
-		function property(sName, sOld, sNew, sUpdated, bFire) {
+		function property(sName, sOld, sNew, sUpdated, bFire, bNotify) {
 			set(oCacheValue, sName, sOld);
 			set(oNewValue, sName, sNew);
 			set(oUpdatedValue, sName, sUpdated);
@@ -1779,14 +1784,26 @@ sap.ui.define([
 				oHelperMock.expects("fireChange")
 					.withExactArgs("~mChangeListener~", "base/path/" + sName, sUpdated, false,
 						/*bInArray*/true);
+				oCallbacksMock.expects("fnOnChange")
+					.exactly(sNew !== undefined && bOnChange ? 1 : 0)
+					.withExactArgs("base/path/" + sName);
 				oHelperMock.expects("fireChange")
 					.withExactArgs("~mChangeListener~", "base/path/nested/" + sName, sUpdated,
 						/*bForceUpdate*/false, /*bInArray*/true);
+				oCallbacksMock.expects("fnOnChange")
+					.exactly(sNew !== undefined && bOnChange ? 1 : 0)
+					.withExactArgs("base/path/nested/" + sName);
 			} else if (bFire) {
 				oHelperMock.expects("fireChange")
 					.withExactArgs("~mChangeListener~", "base/path/" + sName, sUpdated);
+				oCallbacksMock.expects("fnOnChange")
+					.exactly(bOnChange && bNotify !== false ? 1 : 0)
+					.withExactArgs("base/path/" + sName);
 				oHelperMock.expects("fireChange")
 					.withExactArgs("~mChangeListener~", "base/path/nested/" + sName, sUpdated);
+				oCallbacksMock.expects("fnOnChange")
+					.exactly(bOnChange && bNotify !== false ? 1 : 0)
+					.withExactArgs("base/path/nested/" + sName);
 			}
 		}
 
@@ -1801,8 +1818,10 @@ sap.ui.define([
 		selected("missing", "keep", undefined, "keep");
 		selected("toNull", "old", null, null, true);
 		selected("unchanged", "same", "same", "same");
-		selected("editing", "protected", "protected", "protected");
+		selected("editing", "protected", "server", "protected");
 		selected("collection", [], ["a", "b"], ["a", "b"], /*bFire && bInArray*/1);
+		selected("unchangedCollection", ["a", "b"], ["a", "b"], ["a", "b"], /*bFire && bInArray*/1);
+		selected("emptyCollection", [], [], [], /*bFire && bInArray*/1);
 		property("unselected", "keep", "new", "keep");
 		property("unselectedCollection", ["a", "b"], [], ["a", "b"]);
 		property("@odata.etag", "old", "new3", "new3", true);
@@ -1813,6 +1832,7 @@ sap.ui.define([
 		property("changed@old.annotation", {value : "old"}, undefined, undefined, true);
 		property("unchanged@new.annotation", undefined, "new5", "new5", true);
 		property("unchanged@old.annotation", "old", undefined, undefined, true);
+		property("unchanged@$ui5.noData", true, undefined, undefined, true, /*bNotify*/false);
 		property("unselected@new.annotation", undefined, "new", undefined);
 		property("unselected@old.annotation", "keep", undefined, "keep");
 		selected("abc", "old", "new6", "new6", true);
@@ -1825,24 +1845,33 @@ sap.ui.define([
 			.callThrough(); // no use in showing the resulting oSelect here
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect);
+		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect,
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oCacheValue, oUpdatedValue);
 		assert.strictEqual(JSON.stringify(oNewValue), oNewValueJSON);
 		assert.strictEqual(JSON.stringify(aSelect), aSelectJSON);
 	});
+});
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: empty base path", function (assert) {
-		var oOldValue = {};
+[false, true].forEach((bOnChange) => {
+	QUnit.test("updateSelected: empty base path, fnOnChange: " + bOnChange, function (assert) {
+		var oCallbacks = {fnOnChange : mustBeMocked},
+			oOldValue = {};
 
 		this.mock(_Helper).expects("fireChange").withExactArgs("~mChangeListener~", "foo", "bar");
+		this.mock(oCallbacks).expects("fnOnChange").exactly(bOnChange ? 1 : 0).withExactArgs("foo");
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "", oOldValue, {foo : "bar"}, ["foo"]);
+		_Helper.updateSelected("~mChangeListener~", "", oOldValue, {foo : "bar"}, ["foo"],
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oOldValue, {foo : "bar"});
 	});
+});
 
 	//*********************************************************************************************
 [false, true].forEach((bUndefined) => {
@@ -1864,7 +1893,9 @@ sap.ui.define([
 			.withExactArgs("~mChangeListener~", "bar", sinon.match.same(oNewValue.bar));
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "", oOldValue, oNewValue, ["foo", "bar/*"]);
+		_Helper.updateSelected("~mChangeListener~", "", oOldValue, oNewValue, ["foo", "bar/*"],
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			/*fnOnChange*/mustBeMocked);
 
 		assert.deepEqual(oOldValue, bUndefined ? {
 			"@$ui5._" : {context : oContext, predicate : "(1)"},
@@ -1909,7 +1940,8 @@ sap.ui.define([
 
 		// code under test
 		_Helper.updateSelected("~mChangeListener~", "", oOldValue0, oNewValue0,
-			["foo", "bar", "baz/bar"]);
+			["foo", "bar", "baz/bar"], /*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			/*fnOnChange*/mustBeMocked);
 
 		assert.deepEqual(oOldValue0, bUndefined ? {
 			"bar@$ui5.noData" : true,
@@ -1929,15 +1961,18 @@ sap.ui.define([
 
 		// code under test (do not create annotation)
 		_Helper.updateSelected("~mChangeListener~", "", oOldValue1, oNewValue1,
-			["foo", "bar", "baz/bar"], undefined, /*bOkIfMissing*/ true);
+			["foo", "bar", "baz/bar"], /*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/ true,
+			/*fnOnChange*/mustBeMocked);
 
 		assert.deepEqual(oOldValue1, {baz : {bar : {}}});
 	});
 });
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: $postBodyCollection", function (assert) {
-		var oNewValue = {
+[false, true].forEach((bOnChange) => {
+	QUnit.test("updateSelected: $postBodyCollection, fnOnChange: " + bOnChange, function (assert) {
+		var oCallbacks = {fnOnChange : mustBeMocked},
+			oNewValue = {
 				transient : [{foo : "new"}],
 				upcoming : []
 			},
@@ -1950,22 +1985,31 @@ sap.ui.define([
 		this.mock(_Helper).expects("fireChange")
 			.withExactArgs("~mChangeListener~", "upcoming", sinon.match.same(oNewValue.upcoming),
 				/*bForceUpdate*/false, /*bInArray*/true);
+		this.mock(oCallbacks).expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+			.withExactArgs("upcoming");
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "", oOldValue, oNewValue);
+		_Helper.updateSelected("~mChangeListener~", "", oOldValue, oNewValue,
+			/*aSelect*/undefined, /*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oOldValue, {
 			transient : [{foo : "old"}],
 			upcoming : []
 		});
 	});
+});
 
 	//*********************************************************************************************
-[false, true].forEach(function (bNull) {
-	var sTitle = "updateSelected: complex type was " + (bNull ? "null" : "missing") + " in cache";
+[false, true].forEach((bNull) => {
+	[false, true].forEach((bOnChange) => {
+		const sTitle = "updateSelected: complex type was " + (bNull ? "null" : "missing")
+			+ " in cache, fnOnChange: " + bOnChange;
 
 	QUnit.test(sTitle, function (assert) {
 		var oCacheValue = {},
+			oCallbacks = {fnOnChange : mustBeMocked},
+			oCallbacksMock = this.mock(oCallbacks),
 			oHelperMock = this.mock(_Helper),
 			oNewValue = {
 				complex : {
@@ -1981,27 +2025,40 @@ sap.ui.define([
 		if (bNull) {
 			oCacheValue.complex = null;
 		}
-		oHelperMock.expects("fireChange").withExactArgs("~mChangeListener~", "base/path/complex",
-			sinon.match.same(oNewValue.complex));
 		oHelperMock.expects("fireChange")
 			.withExactArgs("~mChangeListener~", "base/path/complex/simple1", "new1");
+		oCallbacksMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+			.withExactArgs("base/path/complex/simple1");
 		oHelperMock.expects("fireChange")
 			.withExactArgs("~mChangeListener~", "base/path/complex/simple2", "new2");
+		oCallbacksMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+			.withExactArgs("base/path/complex/simple2");
+		oCallbacksMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+			.withExactArgs("base/path/complex/complex");
+		oHelperMock.expects("fireChange").withExactArgs("~mChangeListener~", "base/path/complex",
+			sinon.match.same(oNewValue.complex));
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect);
+		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect,
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oCacheValue, oNewValue);
 		assert.strictEqual(JSON.stringify(oNewValue), oNewValueJSON);
 		assert.strictEqual(JSON.stringify(aSelect), aSelectJSON);
 	});
+	});
 });
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: complex type becomes null in cache", function (assert) {
+[false, true].forEach((bOnChange) => {
+	const sTitle = "updateSelected: complex type becomes null in cache, fnOnChange: " + bOnChange;
+
+	QUnit.test(sTitle, function (assert) {
 		var oCacheValue = {
 				toNull : {}
 			},
+			oCallbacks = {fnOnChange : mustBeMocked},
 			oHelperMock = this.mock(_Helper),
 			oNewValue = {
 				toNull : null
@@ -2013,18 +2070,25 @@ sap.ui.define([
 		oHelperMock.expects("fireChanges")
 			.withExactArgs("~mChangeListener~", "base/path/toNull",
 				sinon.match.same(oCacheValue.toNull), true);
+		this.mock(oCallbacks).expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+			.withExactArgs("base/path/toNull");
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect);
+		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect,
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oCacheValue, oNewValue);
 		assert.strictEqual(JSON.stringify(oNewValue), oNewValueJSON);
 		assert.strictEqual(JSON.stringify(aSelect), aSelectJSON);
 	});
+});
 
 	//*********************************************************************************************
-[undefined, ["selected"], ["selected/*"], ["foo", "bar", "*"]].forEach(function (aSelect) {
-	var sTitle = "updateSelected: complex type is selected: " + aSelect;
+[undefined, ["selected"], ["selected/*"], ["foo", "bar", "*"]].forEach((aSelect) => {
+	[false, true].forEach((bOnChange) => {
+		const sTitle = "updateSelected: complex type is selected: " + aSelect + ", fnOnChange: "
+			+ bOnChange;
 
 	QUnit.test(sTitle, function (assert) {
 		var oCacheValue = {
@@ -2037,6 +2101,8 @@ sap.ui.define([
 					unchanged : "same"
 				}
 			},
+			oCallbacks = {fnOnChange : mustBeMocked},
+			oCallbacksMock = this.mock(oCallbacks),
 			oHelperMock = this.mock(_Helper),
 			oNewValue = {
 				selected : {
@@ -2054,26 +2120,33 @@ sap.ui.define([
 			oNewValueJSON = JSON.stringify(oNewValue),
 			aSelectJSON = JSON.stringify(aSelect);
 
-		function expectChange(sPath, vValue) {
+		function expectChange(sPath, vValue, bNotify) {
 			oHelperMock.expects("fireChange")
 				.withExactArgs("~mChangeListener~", "base/path/" + sPath, vValue);
+			if (bNotify) {
+				oCallbacksMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0)
+					.withExactArgs("base/path/" + sPath);
+			}
 		}
 
-		expectChange("selected", oNewValue.selected);
-		expectChange("selected/changed", "new1");
-		expectChange("selected/new", "new2");
-		expectChange("selected/nested", oNewValue.selected.nested);
-		expectChange("selected/nested/changed", "new3");
+		expectChange("selected/changed", "new1", true);
+		expectChange("selected/nested/changed", "new3", true);
+		expectChange("selected/nested/newComplex/new", "new4", true);
 		expectChange("selected/nested/newComplex", oNewValue.selected.nested.newComplex);
-		expectChange("selected/nested/newComplex/new", "new4");
-		expectChange("selected/nested/newSimple", "new5");
+		expectChange("selected/nested/newSimple", "new5", true);
+		expectChange("selected/nested", oNewValue.selected.nested);
+		expectChange("selected/new", "new2", true);
+		expectChange("selected", oNewValue.selected);
 
 		// code under test
-		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect);
+		_Helper.updateSelected("~mChangeListener~", "base/path", oCacheValue, oNewValue, aSelect,
+			/*fnCheckKeyPredicate*/undefined, /*bOkIfMissing*/undefined,
+			bOnChange ? oCallbacks.fnOnChange : undefined);
 
 		assert.deepEqual(oCacheValue, oNewValue);
 		assert.strictEqual(JSON.stringify(oNewValue), oNewValueJSON);
 		assert.strictEqual(JSON.stringify(aSelect), aSelectJSON);
+	});
 	});
 });
 
@@ -2243,9 +2316,13 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: check key predicate, missing", function (assert) {
-		var o = { // only a container for checkPredicate so that we can mock it
-				checkKeyPredicate : function () {}
+[false, true].forEach((bOnChange) => {
+	const sTitle = "updateSelected: check key predicate, missing, fnOnChange: " + bOnChange;
+
+	QUnit.test(sTitle, function (assert) {
+		var o = { // only a container for checkPredicate and fnOnChange so that we can mock them
+				checkKeyPredicate : mustBeMocked,
+				fnOnChange : mustBeMocked
 			},
 			oMock = this.mock(o),
 			oSource = {
@@ -2261,17 +2338,25 @@ sap.ui.define([
 			};
 
 		oMock.expects("checkKeyPredicate").withExactArgs("path").returns(true);
+		oMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0).withExactArgs("path/property");
 
 		// code under test
-		_Helper.updateSelected({}, "path", oTarget, oSource, undefined, o.checkKeyPredicate);
+		_Helper.updateSelected({}, "path", oTarget, oSource, /*aSelect*/undefined,
+			o.checkKeyPredicate, /*bOkIfMissing*/undefined,
+			bOnChange ? o.fnOnChange : undefined);
 
 		assert.deepEqual(oTarget, {property : "new"}, "no 'predicate' added");
 	});
+});
 
 	//*********************************************************************************************
-	QUnit.test("updateSelected: check key predicate, unchanged", function (assert) {
-		var o = { // only a container for checkPredicate so that we can mock it
-				checkKeyPredicate : function () {}
+[false, true].forEach((bOnChange) => {
+	const sTitle = "updateSelected: check key predicate, unchanged, fnOnChange: " + bOnChange;
+
+	QUnit.test(sTitle, function (assert) {
+		var o = { // only a container for checkPredicate and fnOnChange so that we can mock them
+				checkKeyPredicate : mustBeMocked,
+				fnOnChange : mustBeMocked
 			},
 			oMock = this.mock(o),
 			oSource = {
@@ -2288,12 +2373,15 @@ sap.ui.define([
 			};
 
 		oMock.expects("checkKeyPredicate").withExactArgs("path").returns(true);
+		oMock.expects("fnOnChange").exactly(bOnChange ? 1 : 0).withExactArgs("path/property");
 
 		// code under test
-		_Helper.updateSelected({}, "path", oTarget, oSource, undefined, o.checkKeyPredicate);
+		_Helper.updateSelected({}, "path", oTarget, oSource, /*aSelect*/undefined,
+			o.checkKeyPredicate, /*bOkIfMissing*/undefined, bOnChange ? o.fnOnChange : undefined);
 
 		assert.deepEqual(oTarget, oSource);
 	});
+});
 
 	//*********************************************************************************************
 	QUnit.test("updateSelected: check key predicate, changed", function (assert) {
@@ -2317,12 +2405,14 @@ sap.ui.define([
 
 		assert.throws(function () {
 			// code under test
-			_Helper.updateSelected({}, "path", oTarget, oSource, undefined, o.checkKeyPredicate);
+			_Helper.updateSelected({}, "path", oTarget, oSource, /*aSelect*/undefined,
+				o.checkKeyPredicate, /*bOkIfMissing*/undefined, /*fnOnChange*/mustBeMocked);
 		}, new Error("Key predicate of 'path' changed from ('0') to ('1')"));
 
 		oMock.expects("checkKeyPredicate").withExactArgs("path").returns(false);
 
-		_Helper.updateSelected({}, "path", oTarget, oSource, undefined, o.checkKeyPredicate);
+		_Helper.updateSelected({}, "path", oTarget, oSource, /*aSelect*/undefined,
+			o.checkKeyPredicate, /*bOkIfMissing*/undefined, /*fnOnChange*/mustBeMocked);
 
 		assert.deepEqual(oTarget, oSource);
 	});

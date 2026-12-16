@@ -2915,12 +2915,12 @@ sap.ui.define([
 	// defined result when the side effects and the grand total are updated; rejects if one of these
 	// requests fails.
 	_AggregationCache.prototype.requestSideEffects = function (oGroupLock, aPaths, aPredicates,
-			bSingle, bWithMessages, _bSortSystemQueryOptions) {
+			bSingle, bWithMessages, _bSortSystemQueryOptions, fnOnChange) {
 		// "super" call (like @borrows ...)
 		const fnSuper = this.oFirstLevel.requestSideEffects;
 		return SyncPromise.all([
 			fnSuper.call(this, oGroupLock, aPaths, aPredicates, bSingle, bWithMessages,
-				/*bSortSystemQueryOptions*/!this.oAggregation.hierarchyQualifier),
+				/*bSortSystemQueryOptions*/!this.oAggregation.hierarchyQualifier, fnOnChange),
 			_AggregationHelper.isUsedForGrandTotal(aPaths, this.oAggregation.aggregate)
 				&& this.readGrandTotal(oGroupLock)
 		]);
@@ -3079,29 +3079,40 @@ sap.ui.define([
 	 * scrolling or expanding a group node, until {@link #doReset} is called.
 	 *
 	 * @param {string} [sPredicate]
-	 *   The predicate of the affected entity; all subtotals are marked as outdated if omitted or
-	 *   if a required grouping value is not available
+	 *   The key predicate of the affected entity; all subtotals are marked as outdated if omitted
+	 *   or if a required grouping value is not available
+	 * @param {object} [oOld]
+	 *   The entity's values before the update, used to also mark subtotals along the entity's
+	 *   previous grouping path as outdated
 	 *
 	 * @public
 	 */
-	_AggregationCache.prototype.setSubtotalsOutdated = function (sPredicate) {
+	_AggregationCache.prototype.setSubtotalsOutdated = function (sPredicate, oOld) {
+		const aGroupLevels = this.oAggregation.groupLevels;
 		if (!sPredicate) {
 			this.bAllSubtotalsOutdated = true;
-		} else if (!this.bAllSubtotalsOutdated && this.oAggregation.groupLevels.length) {
-			const oEntity = this.aElements.$byPredicate[sPredicate];
-			const aGroupProperties = _Helper.getKeyPredicateParts(oEntity, this.sMetaPath,
-				this.getTypes(), this.oAggregation.groupLevels, true);
-			if (aGroupProperties) {
+		} else if (!this.bAllSubtotalsOutdated && aGroupLevels.length) {
+			const setSubtotalsOutdated = (oEntity) => {
+				const aParts = _Helper.getKeyPredicateParts(oEntity, this.sMetaPath,
+					this.getTypes(), aGroupLevels, true);
+				if (!aParts) {
+					// Fall back to global invalidation, e.g. for a kept-alive context outside the
+					// collection for which not all group level properties are available
+					this.bAllSubtotalsOutdated = true;
+					return;
+				}
+
 				this.oOutdatedSubtotals ??= new Set();
 				let sPrefix = "(";
-				for (const sGroupProperty of aGroupProperties) {
+				for (const sGroupProperty of aParts) {
 					sPrefix += sGroupProperty;
 					this.oOutdatedSubtotals.add(sPrefix + ")");
 					sPrefix += ",";
 				}
-			} else {
-				// Fall back to global invalidation
-				this.bAllSubtotalsOutdated = true;
+			};
+			setSubtotalsOutdated(this.aElements.$byPredicate[sPredicate]);
+			if (oOld) {
+				setSubtotalsOutdated(oOld);
 			}
 		}
 		// #expand and #calculateKeyPredicate take care to set the outdated state of subtotals

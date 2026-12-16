@@ -2828,10 +2828,15 @@ sap.ui.define([
 		// code under test - empty string doesn't always affect
 		assert.notOk(_AggregationHelper.isAffected(oAggregation, [], [""]));
 
+		const oAggregationHelperMock = this.mock(_AggregationHelper);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("foo", "foo").returns(true);
+
 		// code under test - filter-based affection still works
 		assert.ok(_AggregationHelper.isAffected(oAggregation, [
 			new Filter("foo", FilterOperator.EQ, "bar")
 		], ["foo"]));
+
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("foo", "baz").returns(false);
 
 		// code under test - no affection when filter and side effects don't match
 		assert.notOk(_AggregationHelper.isAffected(oAggregation, [
@@ -2841,7 +2846,7 @@ sap.ui.define([
 });
 
 	//*********************************************************************************************
-	QUnit.test("isAffected", function (assert) {
+	QUnit.test("isAffected: integrative tests (helpers not mocked)", function (assert) {
 		var oAggregation = { // Note: normalized by _AggregationHelper.buildApply before
 				aggregate : {
 					alias : {name : "measure1"},
@@ -2981,6 +2986,33 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
+	QUnit.test("isAffectedBy", function (assert) {
+		const oHelperMock = this.mock(_Helper);
+		oHelperMock.expects("isAffectedBy").never();
+		oHelperMock.expects("hasPathPrefix").never();
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isAffectedBy("Foo", "*"), true);
+
+		oHelperMock.expects("isAffectedBy").withExactArgs("Foo/Bar", "Foo/*").returns(true);
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isAffectedBy("Foo/Bar", "Foo/*"), true);
+
+		oHelperMock.expects("isAffectedBy").withExactArgs("Address", "Address/City").returns(false);
+		oHelperMock.expects("hasPathPrefix").withExactArgs("Address/City", "Address").returns(true);
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isAffectedBy("Address", "Address/City"), true);
+
+		oHelperMock.expects("isAffectedBy").withExactArgs("Foo", "Bar").returns(false);
+		oHelperMock.expects("hasPathPrefix").withExactArgs("Bar", "Foo").returns(false);
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isAffectedBy("Foo", "Bar"), false);
+	});
+
+	//*********************************************************************************************
 [
 	// path not contained in orderby
 	["path", "other", false],
@@ -3112,23 +3144,36 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("isUsedForGroupLevels: with group levels", function (assert) {
-		const oAggregation = Object.freeze({
-			aggregate : "~not used~",
-			group : "~group~",
-			groupLevels : "~groupLevels~"
-		});
-		this.mock(_AggregationHelper).expects("isAffected")
-			.withExactArgs({
-				aggregate : {},
-				group : "~group~",
-				groupLevels : "~groupLevels~"
-			}, [], "~aPaths~", /*bGroupLevelsOnly*/true)
-			.returns("~result~");
+		const oAggregationHelperMock = this.mock(_AggregationHelper);
+		oAggregationHelperMock.expects("isAffectedBy").never();
 
 		// code under test
 		assert.strictEqual(
-			_AggregationHelper.isUsedForGroupLevels("~aPaths~", oAggregation),
-			"~result~");
+			_AggregationHelper.isUsedForGroupLevels("~aPaths~", {groupLevels : []}),
+			false);
+
+		const oAggregation = Object.freeze({groupLevels : ["A", "B", "C"]});
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isUsedForGroupLevels([], oAggregation), false);
+
+		const aPaths = ["p0", "p1"];
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("A", "p0").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("A", "p1").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("B", "p0").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("B", "p1").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("C", "p0").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("C", "p1").returns(false);
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isUsedForGroupLevels(aPaths, oAggregation), false);
+
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("A", "p0").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("A", "p1").returns(false);
+		oAggregationHelperMock.expects("isAffectedBy").withExactArgs("B", "p0").returns(true);
+
+		// code under test
+		assert.strictEqual(_AggregationHelper.isUsedForGroupLevels(aPaths, oAggregation), true);
 	});
 
 	//*********************************************************************************************
