@@ -764,6 +764,10 @@ sap.ui.define([
 		 * @private
 		 */
 		MenuButton.prototype._handleButtonPress = function(oEvent) {
+			if (!this.getEnabled()) {
+				return;
+			}
+
 			var oMenu = this.getMenu();
 
 			this.fireBeforeMenuOpen();
@@ -1041,7 +1045,7 @@ sap.ui.define([
 			const bArrowKey = sPressedButtonCode === KeyCodes?.ARROW_DOWN || sPressedButtonCode === KeyCodes?.ARROW_UP;
 			const bOpenByArrowKeyPress = bArrowKey && !oEvent?.ctrlKey && (oEvent?.altKey || oEvent?.metaKey);
 
-			if (bArrowKey && !bOpenByArrowKeyPress) {
+			if (!bOpenByArrowKeyPress) {
 				return;
 			}
 
@@ -1057,7 +1061,7 @@ sap.ui.define([
 			const bArrowKey = sPressedButtonCode === KeyCodes?.ARROW_DOWN || sPressedButtonCode === KeyCodes?.ARROW_UP;
 			const bOpenByArrowKeyPress = bArrowKey && !oEvent?.ctrlKey && (oEvent?.altKey || oEvent?.metaKey);
 
-			if (bArrowKey && !bOpenByArrowKeyPress) {
+			if (!bOpenByArrowKeyPress) {
 				return;
 			}
 
