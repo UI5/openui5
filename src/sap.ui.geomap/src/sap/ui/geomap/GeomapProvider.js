@@ -16,6 +16,12 @@ sap.ui.define([
 	 *
 	 * @class
 	 * GeomapProvider class wrapper for the GeomapProvider web component.
+	 *
+	 * <b>Note:</b> Do not use a generic map provider for users in restricted jurisdictions.
+	 * China requires a licensed Chinese map provider, and India requires SAP HSS
+	 * ({@link sap.ui.geomap.GeomapHssProvider}). For details, see the
+	 * <i>Map Providers in Restricted Jurisdictions</i> section of {@link sap.ui.geomap.Geomap}.
+	 *
 	 * @extends module:sap/ui/geomap/gen/ui5/webcomponents_geomap/dist/GeomapProvider
 	 *
 	 * @author SAP SE

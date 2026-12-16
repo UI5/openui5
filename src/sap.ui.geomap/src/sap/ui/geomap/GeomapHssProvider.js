@@ -16,6 +16,10 @@ sap.ui.define([
 	 *
 	 * @class
 	 * GeomapHssProvider class wrapper for the GeomapHssProvider web component.
+	 *
+	 * <b>Note:</b> In India, regulations require SAP HSS as the map provider. For details, see the
+	 * <i>Map Providers in Restricted Jurisdictions</i> section of {@link sap.ui.geomap.Geomap}.
+	 *
 	 * @extends module:sap/ui/geomap/gen/ui5/webcomponents_geomap/dist/GeomapHssProvider
 	 *
 	 * @author SAP SE
