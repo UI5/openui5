@@ -576,18 +576,12 @@ sap.ui.define([
 	};
 
 	/**
-	 * Applies the toolbar style based on the current list type.
-	 *
-	 * The GridList (card layout) uses the <code>Clear</code> toolbar style so no separator line is
-	 * rendered below the title, matching how <code>sap.ui.mdc.Table</code> styles its non-responsive
-	 * toolbar. The plain <code>sap.m.List</code> type keeps the <code>Standard</code> style (with the
-	 * line), consistent with Table's <code>ResponsiveTable</code>. Re-applied on every toolbar
-	 * retrieval so the style stays correct across type switches.
-	 *
+	 * Returns the toolbar style.
+	 * @returns {sap.m.ToolbarStyle} The toolbar style
 	 * @private
 	 */
 	List.prototype._getToolbarStyle = function() {
-		return this._isOfType("List", true) ? ToolbarStyle.Standard : ToolbarStyle.Clear;
+		return ToolbarStyle.Clear;
 	};
 
 	List.prototype._createTitle = function() {

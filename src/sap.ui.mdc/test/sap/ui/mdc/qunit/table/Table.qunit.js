@@ -1978,11 +1978,11 @@ sap.ui.define([
 
 	QUnit.test("Toolbar style", async function(assert) {
 		await this.oTable.initialized();
-		assert.strictEqual(this.oTable._oToolbar.getStyle(), "Clear", "Correct style applied to the toolbar according to the table type");
+		assert.strictEqual(this.oTable._oToolbar.getStyle(), "Clear", "Clear style is applied to the toolbar");
 
 		this.oTable.setType(new ResponsiveTableType());
 		await this.oTable.initialized();
-		assert.strictEqual(this.oTable._oToolbar.getStyle(), "Standard", "Toolbar style updated after table type is changed to Responsive table");
+		assert.strictEqual(this.oTable._oToolbar.getStyle(), "Clear", "Clear style remains applied after table type is changed to ResponsiveTable");
 	});
 
 	QUnit.test("Export button state should be checked for bindingChange, if a row is added to the table", function(assert) {

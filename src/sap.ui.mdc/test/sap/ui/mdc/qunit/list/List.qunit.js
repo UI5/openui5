@@ -357,8 +357,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("Toolbar style is Clear for GridListType", function(assert) {
-		assert.strictEqual(this.oList._oToolbar.getStyle(), "Clear",
-			"GridList toolbar uses the Clear style so no separator line is shown below the title");
+		assert.strictEqual(this.oList._oToolbar.getStyle(), "Clear", "Toolbar uses the Clear style so no separator line is shown below the title");
 	});
 
 	QUnit.test("P13n button visibility", function(assert) {
@@ -412,8 +411,7 @@ sap.ui.define([
 
 		return waitForInitialized(this.oList).then(function() {
 			assert.ok(this.oList._oList.isA("sap.m.List"), "Switched to sap.m.List");
-			assert.strictEqual(this.oList._oToolbar.getStyle(), "Standard",
-				"Toolbar style updates to Standard after switching to ListType");
+			assert.strictEqual(this.oList._oToolbar.getStyle(), "Clear", "Toolbar keeps the Clear style after switching to ListType");
 		}.bind(this));
 	});
 

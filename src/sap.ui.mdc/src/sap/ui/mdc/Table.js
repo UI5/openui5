@@ -1007,8 +1007,13 @@ sap.ui.define([
 		return mTypeMap;
 	};
 
+	/**
+	 * Returns the toolbar style.
+	 * @returns {sap.m.ToolbarStyle} The toolbar style
+	 * @private
+	 */
 	Table.prototype._getToolbarStyle = function() {
-		return this._isOfType(TableType.ResponsiveTable) ? ToolbarStyle.Standard : ToolbarStyle.Clear;
+		return ToolbarStyle.Clear;
 	};
 
 	Table.prototype.setRowSettings = function(oRowSettings) {
