@@ -165,6 +165,13 @@ sap.ui.define([
 
 		oRM.attr("tabindex", "-1");
 
+		// Render the popover attribute so that the DOM Patcher does not remove it
+		// during re-rendering.
+		var sPopoverAttr = oDialog.oPopup?.getPopoverAttribute();
+		if (sPopoverAttr) {
+			oRM.attr("popover", sPopoverAttr);
+		}
+
 		oRM.openEnd();
 
 		if (oDialog._oAriaDescribedbyText.getText()) {

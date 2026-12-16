@@ -28,9 +28,19 @@ sap.ui.define([],
 	 */
 	SliderTooltipContainerRenderer.render = function(oRm, oControl) {
 		var aTooltips = oControl.getAssociatedTooltipsAsControls();
+
+		// Render the popover attribute so that the DOM Patcher does not remove it
+		// during re-rendering.
+		var sPopoverAttr = oControl.oPopup?.getPopoverAttribute();
+
 		oRm.openStart("div", oControl)
-			.style("width", oControl.getWidth())
-			.openEnd();
+			.style("width", oControl.getWidth());
+
+		if (sPopoverAttr) {
+			oRm.attr("popover", sPopoverAttr);
+		}
+
+		oRm.openEnd();
 
 		oRm.openStart("div", oControl.getId() + "-container")
 			.style("left", "0%")

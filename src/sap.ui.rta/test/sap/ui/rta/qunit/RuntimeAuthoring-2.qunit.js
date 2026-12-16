@@ -11,7 +11,6 @@ sap.ui.define([
 	"sap/ui/core/ComponentContainer",
 	"sap/ui/core/Lib",
 	"sap/ui/dt/plugin/ToolHooks",
-	"sap/ui/dt/util/ZIndexManager",
 	"sap/ui/dt/DesignTime",
 	"sap/ui/dt/Util",
 	"sap/ui/fl/apply/api/FlexRuntimeInfoAPI",
@@ -50,7 +49,6 @@ sap.ui.define([
 	ComponentContainer,
 	Lib,
 	ToolHooks,
-	ZIndexManager,
 	DesignTime,
 	DtUtil,
 	FlexRuntimeInfoAPI,
@@ -148,25 +146,17 @@ sap.ui.define([
 		}
 	}, function() {
 		QUnit.test("when RTA is started and _determineReload returns true", function(assert) {
-			assert.expect(4);
 			sandbox.stub(ReloadManager, "handleReloadOnStart").resolves(true);
 			const oFireFailedStub = sandbox.stub(this.oRta, "fireFailed");
-			const fnRemovePopupFilterStub = sandbox.spy(ZIndexManager, "removePopupFilter");
 			return this.oRta.start()
 			.catch(function(oError) {
 				assert.ok(true, "then the start promise rejects");
 				assert.equal(oFireFailedStub.callCount, 0, "and fireFailed was not called");
 				assert.equal(oError.message, "Reload triggered", "and the Error is 'Reload triggered'");
-				assert.strictEqual(
-					fnRemovePopupFilterStub.callCount,
-					2,
-					"then the popup filter from the old rta popupManager are removed from ZIndexManager"
-				);
 			});
 		});
 
 		QUnit.test("when RTA gets started and DesignTime fails to start", function(assert) {
-			assert.expect(3);
 			sandbox.stub(DesignTime.prototype, "addRootElement").callsFake(function() {
 				setTimeout(function() {
 					this.fireSyncFailed({ error: Error("DesignTime failed") });

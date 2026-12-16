@@ -42,6 +42,13 @@ sap.ui.define([
 				labelledby: oInvisiblePopupText && oInvisiblePopupText.getId()
 			});
 
+		// Render the popover attribute so that the DOM Patcher does not remove it
+		// during re-rendering.
+		var sPopoverAttr = oControl._oPopup?.getPopoverAttribute();
+		if (sPopoverAttr) {
+			oRM.attr("popover", sPopoverAttr);
+		}
+
 		if (oLightBoxItem.getSubtitle()) {
 			oRM.class("sapMLightBoxTwoLines");
 		}

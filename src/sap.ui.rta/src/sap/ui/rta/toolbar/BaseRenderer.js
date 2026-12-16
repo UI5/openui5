@@ -3,10 +3,12 @@
  */
 
 sap.ui.define([
-	"sap/m/OverflowToolbarRenderer"
+	"sap/m/OverflowToolbarRenderer",
+	"sap/ui/dt/ZIndexConstants"
 ],
 function(
-	OverflowToolbarRenderer
+	OverflowToolbarRenderer,
+	ZIndexConstants
 ) {
 	"use strict";
 
@@ -24,11 +26,8 @@ function(
 				oRM.class(`type_${oControl.type}`);
 			}
 
-			// setting z-index if control's ZIndex is set
-			const iZIndex = oControl.getZIndex();
-			if (iZIndex > 0) {
-				oRM.style("z-index", iZIndex);
-			}
+			// setting z-index to constant value
+			oRM.style("z-index", ZIndexConstants.INTERACTIVE_Z_INDEX);
 		}
 	});
 

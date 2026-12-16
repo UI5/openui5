@@ -33,6 +33,14 @@ sap.ui.define([
 		oRm.attr("tabindex", "-1");
 		oRm.attr("role", "dialog");
 		oRm.attr("aria-modal", "true");
+
+		// Render the popover attribute so that the DOM Patcher does not remove it
+		// during re-rendering.
+		var sPopoverAttr = oTooltip._oPopup?.getPopoverAttribute();
+		if (sPopoverAttr) {
+			oRm.attr("popover", sPopoverAttr);
+		}
+
 		oRm.openEnd();
 
 		// Arrow

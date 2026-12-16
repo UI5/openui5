@@ -33,9 +33,6 @@
 }
 
 .sapMDialog {
-	/* scale(1) - Chrome does not clip children when transform is not applied resulting in non-visible border-radius */
-	/* translateZ(0px) - Safari Problem with z-index - After dialog was opened it was inserted behind the dark overlay */
-	transform: scale(1) translateZ(0);
 	background-clip: padding-box;
 	min-height: 6rem;
 	outline: none;

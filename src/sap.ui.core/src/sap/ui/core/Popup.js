@@ -88,9 +88,16 @@ sap.ui.define([
 
 	var oEventBus = new EventBus();
 
+	// Maps a "within" DOM element to its associated block layer jQuery ref,
+	// so ResizeObserver callbacks can resize the correct block layer
+	var mWithinToBlockRef = new WeakMap();
+
 	if (window.ResizeObserver) {
 		oResizeObserver = new window.ResizeObserver(function(aEntries){
-			adaptSizeAndPosition(jQuery("#sap-ui-blocklayer-popup"), aEntries[0].target);
+			var $BlockRef = mWithinToBlockRef.get(aEntries[0].target);
+			if ($BlockRef) {
+				adaptSizeAndPosition($BlockRef, aEntries[0].target);
+			}
 		});
 	} else {
 		oResizeObserver = {
@@ -98,7 +105,10 @@ sap.ui.define([
 				var sHandlerId = oElement.dataset[sResizeHandlerIdAttribute];
 				if (!sHandlerId) {
 					sHandlerId = ResizeHandler.register(oElement, function(oEvent) {
-						adaptSizeAndPosition(jQuery("#sap-ui-blocklayer-popup"), oEvent.target);
+						var $BlockRef = mWithinToBlockRef.get(oEvent.target);
+						if ($BlockRef) {
+							adaptSizeAndPosition($BlockRef, oEvent.target);
+						}
 					});
 					oElement.dataset[sResizeHandlerIdAttribute] = sHandlerId;
 				}
@@ -195,10 +205,10 @@ sap.ui.define([
 			})
 			.addClass("sapUiBLyWithin")
 			.position({
-			my: "left top",
-			at: "left top",
-			of: oWithin
-		});
+				my: "left top",
+				at: "left top",
+				of: oWithin
+			});
 	}
 
 	/**
@@ -261,7 +271,6 @@ sap.ui.define([
 			this._mEvents["sap.ui.core.Popup.removeFocusableContent-" + this._popupUID] = this._removeFocusableArea;
 			this._mEvents["sap.ui.core.Popup.closePopup-" + this._popupUID] = this._closePopup;
 			this._mEvents["sap.ui.core.Popup.onFocusEvent-" + this._popupUID] = this.onFocusEvent;
-			this._mEvents["sap.ui.core.Popup.increaseZIndex-" + this._popupUID] = this._increaseMyZIndex;
 			this._mEvents["sap.ui.core.Popup.contains-" + this._popupUID] = this._containsEventBusWrapper;
 			this._mEvents["sap.ui.core.Popup.extendFocusInfo-" + this._popupUID] = this._extendFocusInfoEventBusWrapper;
 
@@ -286,7 +295,6 @@ sap.ui.define([
 			this._bAutoClose = !!bAutoClose;
 			this._animations = { open: null, close: null };
 			this._durations = {	open: "fast", close: "fast" };
-			this._iZIndex = -1;
 			this.setNavigationMode();
 
 			//autoclose handler for mobile or desktop browser in touch mode
@@ -400,8 +408,27 @@ sap.ui.define([
 		return this.removeAssociation("childPopups", vChildPopup);
 	};
 
-	// stack used for storing z-indices for blocklayer
+
+	const aPopupStack = [];
+	// stack used for modal popups
+	const aModalPopupStack = [];
+
+	/**
+	 * @deprecated kept as empty array for backward compatibility
+	 */
 	Popup.blStack = [];
+
+	/**
+	 * Indicates that this version of Popup natively manages the browser's
+	 * top layer via the Popover API (<code>popover="manual"</code>,
+	 * <code>showPopover()</code> / <code>hidePopover()</code>).
+	 *
+	 * @type {boolean}
+	 * @static
+	 * @private
+	 * @since 1.156
+	 */
+	Popup.NATIVE_POPOVER_API = true;
 
 	/**
 	 * Enumeration providing options for docking of some element to another.
@@ -556,61 +583,110 @@ sap.ui.define([
 	var iMaxInteger = Math.pow(2, 32) - 1;
 
 	/**
-	 * Set an initial z-index that should be used by all Popup so all Popups start at least
-	 * with the set z-index.
-	 * If the given z-index is lower than any current available z-index the highest z-index will be used.
+	 * Sets an initial z-index that should be used by all Popups.
+	 *
+	 * <b>Note:</b> Since the Popup manages the browser's top layer via the native
+	 * Popover API, the z-index no longer has any effect on the stacking of popups.
 	 *
 	 * @param {number} iInitialZIndex is the initial z-index
 	 * @public
 	 * @since 1.30.0
+	 * @deprecated As of version 1.156. The Popup now uses the native Popover API
+	 * (browser top layer) for z-axis management, so a z-index has no effect: a DOM
+	 * element placed outside the top layer is always painted underneath a popup
+	 * shown via the Popover API, no matter how high its z-index is. Use cases that
+	 * relied on this z-index to stack above a popup must be adapted to the Popover
+	 * API (<code>popover="manual"</code> and <code>showPopover()</code>) instead.
 	 */
 	Popup.setInitialZIndex = function(iInitialZIndex){
+		Log.warning("[DEPRECATED] Popup.setInitialZIndex: The Popup now uses the native Popover API (browser top layer) for z-axis management, so the z-index has no effect. Adapt the use case to the Popover API ('popover=\"manual\"' and showPopover()) instead.");
+
 		if (iInitialZIndex >= iMaxInteger) {
 			throw new Error("Z-index can't be higher than Number.MAX_SAFE_INTEGER");
 		}
 
-		iLastZIndex = Math.max(iInitialZIndex, this.getLastZIndex());
+		iLastZIndex = Math.max(iInitialZIndex, iLastZIndex);
 	};
 
 	/**
-	 * Returns the last z-index that has been handed out. does not increase the internal z-index counter.
+	 * Returns the last z-index that has been handed out. Does not increase the internal z-index counter.
+	 *
+	 * <b>Note:</b> Since the Popup manages the browser's top layer via the native
+	 * Popover API, the z-index no longer has any effect on the stacking of popups.
 	 *
 	 * @returns {number} The z-index value
 	 * @public
+	 * @deprecated As of version 1.156. The Popup now uses the native Popover API
+	 * (browser top layer) for z-axis management, so a z-index has no effect: a DOM
+	 * element placed outside the top layer is always painted underneath a popup
+	 * shown via the Popover API, no matter how high its z-index is. Use cases that
+	 * relied on this z-index to stack above a popup must be adapted to the Popover
+	 * API (<code>popover="manual"</code> and <code>showPopover()</code>) instead.
 	 */
 	Popup.getLastZIndex = function(){
+		Log.warning("[DEPRECATED] Popup.getLastZIndex: The Popup now uses the native Popover API (browser top layer) for z-axis management, so the z-index has no effect. Adapt the use case to the Popover API ('popover=\"manual\"' and showPopover()) instead.");
+
 		return iLastZIndex;
 	};
 
 	/**
-	 * Returns the last z-index that has been handed out. does not increase the internal z-index counter.
+	 * Returns the last z-index that has been handed out. Does not increase the internal z-index counter.
 	 *
-	 * @returns {number} Th z-index value
+	 * <b>Note:</b> Since the Popup manages the browser's top layer via the native
+	 * Popover API, the z-index no longer has any effect on the stacking of popups.
+	 *
+	 * @returns {number} The z-index value
 	 * @public
+	 * @deprecated As of version 1.156. The Popup now uses the native Popover API
+	 * (browser top layer) for z-axis management, so a z-index has no effect: a DOM
+	 * element placed outside the top layer is always painted underneath a popup
+	 * shown via the Popover API, no matter how high its z-index is. Use cases that
+	 * relied on this z-index to stack above a popup must be adapted to the Popover
+	 * API (<code>popover="manual"</code> and <code>showPopover()</code>) instead.
 	 */
 	Popup.prototype.getLastZIndex = function(){
 		return Popup.getLastZIndex();
 	};
 
 	/**
-	 * Returns the next available z-index on top of the existing/previous popups. Each call increases the internal z-index counter and the returned z-index.
+	 * Returns a fixed z-index value.
 	 *
-	 * @returns {number} the next z-index on top of the Popup stack
+	 * <b>Note:</b> Since the Popup manages the browser's top layer via the native
+	 * Popover API, the returned z-index no longer reflects a real stacking value
+	 * and the internal z-index counter is no longer increased. A fixed value of
+	 * <code>10</code> is always returned.
+	 *
+	 * @returns {number} the fixed z-index value <code>10</code>
 	 * @public
+	 * @deprecated As of version 1.156. The Popup now uses the native Popover API
+	 * (browser top layer) for z-axis management, so a z-index has no effect: a DOM
+	 * element placed outside the top layer is always painted underneath a popup
+	 * shown via the Popover API, no matter how high its z-index is. Use cases that
+	 * relied on this z-index to stack above a popup must be adapted to the Popover
+	 * API (<code>popover="manual"</code> and <code>showPopover()</code>) instead.
 	 */
 	Popup.getNextZIndex = function(){
-		iLastZIndex += 10;
-		if (iLastZIndex >= iMaxInteger) {
-			throw new Error("Z-index can't be higher than Number.MAX_SAFE_INTEGER");
-		}
-		return iLastZIndex;
+		Log.warning("[DEPRECATED] Popup.getNextZIndex: The Popup now uses the native Popover API (browser top layer) for z-axis management, so the z-index has no effect. Adapt the use case to the Popover API ('popover=\"manual\"' and showPopover()) instead.");
+
+		return 10;
 	};
 
 	/**
-	 * Returns the next available z-index on top of the existing/previous popups. Each call increases the internal z-index counter and the returned z-index.
+	 * Returns a fixed z-index value.
 	 *
-	 * @returns {number} the next z-index on top of the Popup stack
+	 * <b>Note:</b> Since the Popup manages the browser's top layer via the native
+	 * Popover API, the returned z-index no longer reflects a real stacking value
+	 * and the internal z-index counter is no longer increased. A fixed value of
+	 * <code>10</code> is always returned.
+	 *
+	 * @returns {number} the fixed z-index value <code>10</code>
 	 * @public
+	 * @deprecated As of version 1.156. The Popup now uses the native Popover API
+	 * (browser top layer) for z-axis management, so a z-index has no effect: a DOM
+	 * element placed outside the top layer is always painted underneath a popup
+	 * shown via the Popover API, no matter how high its z-index is. Use cases that
+	 * relied on this z-index to stack above a popup must be adapted to the Popover
+	 * API (<code>popover="manual"</code> and <code>showPopover()</code>) instead.
 	 */
 	Popup.prototype.getNextZIndex = function(){
 		return Popup.getNextZIndex();
@@ -768,7 +844,7 @@ sap.ui.define([
 		}
 
 		var $Ref = this._$(true);
-		$Ref.addClass("sapUiPopupInitial");
+		$Ref.addClass("sapUiPopupInitial sapUiPopup");
 		$Ref.css({
 			"position" : "absolute",
 			"display": this._getCSSDisplayType(),
@@ -800,14 +876,11 @@ sap.ui.define([
 			_oPosition.of = this._oPosition.of || document;
 		}
 
-		this._iZIndex = this._iZIndex === this.getLastZIndex() ? this._iZIndex : this.getNextZIndex();
-
 		var oStaticArea = StaticArea.getDomRef();
 
 		if (!($Ref[0].parentNode == oStaticArea)) { // do not move in DOM if not required - otherwise this destroys e.g. the RichTextEditor
 			$Ref.appendTo(oStaticArea);
 		}
-		$Ref.css("z-index", this._iZIndex);
 
 		Log.debug("position popup content " + $Ref.attr("id") + " at " + JSON.stringify(_oPosition.at));
 		this._applyPosition(_oPosition);
@@ -823,6 +896,20 @@ sap.ui.define([
 
 		this._duringOpen(!bNoAnimation);
 
+		const openingInitiated = ["OPENING", "OPEN"].includes(this.getOpenState());
+		if (openingInitiated) {
+			const element = this.getContent();
+			if (element) {
+				const domRef = element instanceof HTMLElement ? element : element?.getDomRef();
+				if (domRef && domRef.isConnected) {
+					domRef.setAttribute("popover", "manual");
+					domRef.showPopover();
+
+					aPopupStack.push(this);
+				}
+			}
+		}
+
 		if (bNoAnimation) { // do not animate if there is a duration == 0
 			this._opened();
 		} else if (this._animations.open) { // if custom animation is defined, call it
@@ -830,6 +917,7 @@ sap.ui.define([
 		} else { // otherwise play the default animation
 			$Ref.fadeTo(iRealDuration, 1, this._opened.bind(this));
 		}
+
 	};
 
 	Popup.prototype._getCSSDisplayType = function () {
@@ -1058,7 +1146,7 @@ sap.ui.define([
 				if (this._bModal && !bContains) { // case: modal popup and focus has gone somewhere else in the document
 					// The popup is modal, but the focus has moved to a part of the document that is NOT inside the popup
 					// check whether this modal popup is the topmost one
-					var bTopMost = Popup.blStack.length > 0 && Popup.blStack[Popup.blStack.length - 1].popup === this;
+					var bTopMost = aModalPopupStack.length && aModalPopupStack[aModalPopupStack.length - 1] === this;
 
 					if (bTopMost) {
 						// if in desktop browser or the DOM node which has the focus is input outside the popup,
@@ -1162,9 +1250,24 @@ sap.ui.define([
 
 		assert(iDuration === undefined || (typeof iDuration === "number" && (iDuration % 1 == 0)), "iDuration must be empty or an integer");
 
-		if (this.eOpenState == OpenState.CLOSED || this.eOpenState == OpenState.CLOSING) {
+		if (this.eOpenState == OpenState.CLOSED) {
 			return;
-		} // also close when OPENING
+		}
+
+		// If already closing (animation in progress) and close(0) is called,
+		// complete the close immediately without waiting for the animation.
+		// This is needed e.g. when destroy() calls close(0) while a closing
+		// animation is still running.
+		// The 'closed' event is suppressed because the owner (e.g. a Popover
+		// control) may have already cleaned up internal state before destroying
+		// this Popup, and afterClose listeners could access destroyed references.
+		if (this.eOpenState == OpenState.CLOSING) {
+			if (iDuration === 0) {
+				this._bSuppressClosedEvent = true;
+				this._closed();
+			}
+			return;
+		}
 		// the above will queue the animations (close only after opening), but may lead to the CLOSED event happening before the OPENED event
 
 		var iRealDuration = "fast";
@@ -1271,6 +1374,15 @@ sap.ui.define([
 	 * @private
 	 */
 	Popup.prototype._closed = function() {
+		// Guard against being called twice — can happen when close(0)
+		// forces immediate completion while a closing animation callback
+		// is still pending.
+		if (this.eOpenState === OpenState.CLOSED) {
+			return;
+		}
+
+		let oDomRef;
+
 		var $Ref = this._$(/* bForceReRender */false, /* bGetOnly */true);
 
 		if (this._bModal) {
@@ -1283,7 +1395,7 @@ sap.ui.define([
 		this._restoreUserSelection();
 
 		if ($Ref.length) {
-			var oDomRef = $Ref.get(0);
+			oDomRef = $Ref.get(0);
 
 			// hide the old DOM ref
 			if (oDomRef) {
@@ -1308,6 +1420,18 @@ sap.ui.define([
 			}
 		}
 
+		if (oDomRef && oDomRef.matches && oDomRef.matches(":popover-open")) {
+			oDomRef.hidePopover();
+		}
+
+		if (oDomRef) {
+			oDomRef.removeAttribute("popover");
+			var iIndex = aPopupStack.indexOf(this);
+			if (iIndex !== -1) {
+				aPopupStack.splice(iIndex, 1);
+			}
+		}
+
 		if (this._bModal) {
 			// try to set the focus back to whatever was focused before. Do this here because animation needs to be finished.
 			//- TODO: currently focus is restored only for modal popups. Non modal popups have to do it themselves because the outside focus can change!
@@ -1325,7 +1449,14 @@ sap.ui.define([
 		}
 
 		// notify users that the popup is now officially closed
-		this.fireClosed();
+		// Skip during forced immediate completion (close(0) while CLOSING)
+		// because the owner may have already cleaned up internal state that
+		// afterClose listeners depend on.
+		if (!this._bSuppressClosedEvent) {
+			this.fireClosed();
+		}
+		this._bSuppressClosedEvent = false;
+
 	};
 
 	/**
@@ -1428,6 +1559,11 @@ sap.ui.define([
 	Popup.prototype.setContent = function(oContent) {
 		assert(typeof oContent === "object", "oContent must be an object");
 		this.oContent = oContent;
+
+		if (this.oContent instanceof Control) {
+			this.oContent.addStyleClass("sapUiPopup");
+		}
+
 		return this;
 	};
 
@@ -1834,7 +1970,11 @@ sap.ui.define([
 	/**
 	 * Used to specify whether the Popup should be modal. A modal popup will put some fading "block layer" over the background and
 	 * prevent attempts to put the focus outside/below the popup.
-	 * Setting this while the popup is open will change "block layer" immediately.
+	 *
+	 * <b>Note:</b> Changing the modality while the popup is open does not take
+	 * effect immediately. The change is applied the next time the popup is
+	 * opened. Re-showing the block layer at runtime would disrupt the stacking
+	 * order of other open popups in the browser's top layer.
 	 *
 	 * @param {boolean} bModal whether the Popup is of modal type
 	 * @param {string} [sModalCSSClass] a CSS class (or space-separated list of classes) that should be added to the block layer
@@ -1845,35 +1985,15 @@ sap.ui.define([
 		assert(typeof bModal === "boolean", "bModal must be boolean");
 		assert(!sModalCSSClass || typeof sModalCSSClass === "string", "sModalCSSClass must be empty or a string");
 
-		var bOldModal = this._bModal;
-
 		this._bModal = bModal;
 		this._sModalCSSClass = sModalCSSClass;
 
-		// update the blocklayer and autoclose handler when the popup is open
 		if (this.isOpen()) {
-			if (bOldModal !== bModal) {
-				Popup._clearSelection();
-
-				if (bModal) {
-					this._setupUserSelection();
-					this._showBlockLayer();
-				} else {
-					this._hideBlockLayer();
-					this._restoreUserSelection();
-				}
-
-				if (this.touchEnabled && this._bAutoClose) {
-					if (!bModal) {
-						// register the autoclose handler when modal is set to false
-						jQuery(document).on("touchstart mousedown", this._fAutoCloseHandler);
-					} else {
-						// deregister the autoclose handler when modal is set to true
-						jQuery(document).off("touchstart mousedown", this._fAutoCloseHandler);
-					}
-				}
-			}
+			Log.error("Popup: changing modality while the popup is open is not supported. "
+				+ "The change will be reflected the next time the popup is closed and opened again.",
+				"", "sap.ui.core.Popup");
 		}
+
 		return this;
 	};
 
@@ -2197,6 +2317,15 @@ sap.ui.define([
 
 		// close the popup without any animation
 		this.close(0);
+
+		// Remove the per-popup block layer DOM element from the document.
+		// It is kept alive across close/open cycles for reuse,
+		// but must be cleaned up when the popup is destroyed.
+		if (this._$BlockRef) {
+			this._$BlockRef.remove();
+			this._$BlockRef = null;
+		}
+
 		this.oContent = null;
 
 		if (this._bFollowOf) {
@@ -2484,9 +2613,10 @@ sap.ui.define([
 	 * @param {object} oEvent.getParameters
 	 * @param {boolean} oEvent.getParameters.visible Indicates whether a blocking layer is currently visible <code>visible: true</code>
 	 *  or not <code>visible: false</code>
-	 * @param {number} oEvent.getParameters.zIndex In case a blocking layer is visible, the <code>zIndex</code> property
-	 *  will represent the zIndex at which the blocking layer is displayed.
-	 *  In case of <code>visible: false</code>, <code>zIndex</code> represents the zIndex value of the last open popup.
+	 * @param {number} oEvent.getParameters.zIndex Always <code>0</code>.
+	 *  @deprecated As of version 1.156. The blocking layer is now shown in the browser's
+	 *  top layer via the native Popover API, so it no longer has a meaningful z-index. This
+	 *  parameter is always <code>0</code> and kept only for backward compatibility.
 	 * @static
 	 * @public
 	 */
@@ -2554,6 +2684,7 @@ sap.ui.define([
 			clearSizeAndPosition($BlockRef);
 			document.documentElement.classList.add("sapUiBLyBack");
 		} else {
+			mWithinToBlockRef.set(oWithinDOMRef, $BlockRef);
 			adaptSizeAndPosition($BlockRef, oWithinDOMRef);
 			oWithinDOMRef.classList.add("sapUiBLyBack");
 			oResizeObserver.observe(oWithinDOMRef);
@@ -2564,6 +2695,7 @@ sap.ui.define([
 		if (oWithinDOMRef === window) {
 			document.documentElement.classList.remove("sapUiBLyBack");
 		} else {
+			mWithinToBlockRef.delete(oWithinDOMRef);
 			oWithinDOMRef.classList.remove("sapUiBLyBack");
 			oResizeObserver.unobserve(oWithinDOMRef);
 		}
@@ -2613,107 +2745,99 @@ sap.ui.define([
 	 * @private
 	 */
 	Popup.prototype._showBlockLayer = function() {
-		var $BlockRef = jQuery("#sap-ui-blocklayer-popup"),
-			sClassName = "sapUiBLy" + (this._sModalCSSClass ? " " + this._sModalCSSClass : ""),
-			oWithinDOMRef;
+		var sClassName = "sapUiBLy" + (this._sModalCSSClass ? " " + this._sModalCSSClass : "");
 
-		if ($BlockRef.length === 0) {
-			$BlockRef = jQuery('<div id="sap-ui-blocklayer-popup" tabindex="0" class="' + sClassName + '"></div>');
+		let $BlockRef = this._$BlockRef;
+		if (!$BlockRef) {
+			$BlockRef = jQuery(`<div id="sap-ui-blocklayer-popup" tabindex="0" class="${sClassName}" popover="manual"></div>`);
+			this._$BlockRef = $BlockRef;
 			$BlockRef.appendTo(StaticArea.getDomRef());
-		} else {
-			$BlockRef.removeClass().addClass(sClassName);
 		}
+
+		let oWithinDOMRef;
 
 		// unregister the resize handler for the within area of the currently top most popup
-		var oLastPopupInfo = Popup.blStack[Popup.blStack.length - 1];
-		if (oLastPopupInfo) {
-			oWithinDOMRef = convertWithin(oLastPopupInfo.popup._oLastPosition.within);
+		var oLastPopup = aModalPopupStack[aModalPopupStack.length - 1];
+		if (oLastPopup) {
+			oWithinDOMRef = convertWithin(oLastPopup._oLastPosition.within);
 			disconnectBlockLayerAndWithin(oWithinDOMRef);
 		}
-
 		oWithinDOMRef = convertWithin(this._oLastPosition.within);
 		connectBlockLayerAndWithin($BlockRef, oWithinDOMRef);
 
-		// push current z-index to stack
-		Popup.blStack.push({
-			zIndex: this._iZIndex - 2,
-			popup: this
-		});
+		const oBlockRef = $BlockRef[0];
+		oBlockRef.setAttribute("id", "sap-ui-blocklayer-popup");
+		oBlockRef.showPopover();
+		oBlockRef.classList.remove("sapUiBLyHidden");
 
-		$BlockRef.css({
-			"z-index": this._iZIndex - 2,
-			"visibility": "visible"
-		}).show();
+		// collect all blocklayer and hide them except the current one
+		if (aModalPopupStack.length > 0) {
+			aModalPopupStack.forEach((oPopup) => {
+				if (oPopup !== this && oPopup._$BlockRef) {
+					const oDomRef = oPopup._$BlockRef[0];
+					oDomRef.removeAttribute('id');
+					oDomRef.classList.add('sapUiBLyHidden');
+				}
+			});
+		}
+
+		aModalPopupStack.push(this);
 
 		if (!this.isInPopup(this._oLastPosition.of)) {
 			this._bFocusExtenderAdded = true;
 			FocusHandler.addFocusInfoExtender(this._extendFocusInfo, this);
 		}
 
-		if (Popup.blStack.length === 1) {
+		if (aModalPopupStack.length == 1) {
 			_fireBlockLayerStateChange({
 				visible: true,
-				zIndex: Popup.blStack[0].zIndex
+				zIndex: 0
 			});
 		}
 	};
 
 	Popup.prototype._hideBlockLayer = function() {
-		// a dialog was closed so pop his z-index from the stack
-		var $BlockRef = jQuery("#sap-ui-blocklayer-popup"),
-			oBlockLayerDomRef = $BlockRef[0],
-			that = this,
-			oLastPopupInfo, oWithinDOMRef;
+		if (!this._$BlockRef) {
+			return;
+		}
 
-		oWithinDOMRef = convertWithin(this._oLastPosition.within);
+		var oBlockRef = this._$BlockRef[0];
+
+		if (!oBlockRef) {
+			return;
+		}
+
+		const oWithinDOMRef = convertWithin(this._oLastPosition.within);
 		disconnectBlockLayerAndWithin(oWithinDOMRef);
 
-		if ($BlockRef.length) {
-			if (this._bFocusExtenderAdded) {
-				this._bFocusExtenderAdded = false;
-				FocusHandler.removeFocusInfoExtender(this._extendFocusInfo, this);
-			}
+		if (this._bFocusExtenderAdded) {
+			this._bFocusExtenderAdded = false;
+			FocusHandler.removeFocusInfoExtender(this._extendFocusInfo, this);
+		}
 
-			// remove custom css classes if available
-			const aCurrentCustomClasses = this._sModalCSSClass?.split(" ") ?? [];
-			aCurrentCustomClasses.forEach((sModalCSSClass) => {
-				oBlockLayerDomRef.classList.remove(sModalCSSClass);
+		// hide current block layer and remove from stack
+		oBlockRef.hidePopover();
+		oBlockRef.removeAttribute("id");
+		oBlockRef.classList.add("sapUiBLyHidden");
+
+		const iIndex = aModalPopupStack.indexOf(this);
+		if (iIndex !== -1) {
+			aModalPopupStack.splice(iIndex, 1);
+		}
+
+		if (aModalPopupStack.length > 0) {
+			const oLastPopup = aModalPopupStack[aModalPopupStack.length - 1];
+			const oCurrentBlockLayer = oLastPopup._$BlockRef[0];
+			oCurrentBlockLayer.classList.remove('sapUiBLyHidden');
+			oCurrentBlockLayer.setAttribute('id', `sap-ui-blocklayer-popup`);
+
+			const oWithinDOMRef = convertWithin(oLastPopup._oLastPosition.within);
+			connectBlockLayerAndWithin(oLastPopup._$BlockRef, oWithinDOMRef);
+		} else {
+			_fireBlockLayerStateChange({
+				visible: false,
+				zIndex: 0
 			});
-
-			// if there are more z-indices this means there are more dialogs stacked
-			// up. So redisplay the block layer (with new z-index) under the new
-			// current dialog which should be displayed.
-			if (Popup.blStack.length > 1) {
-				Popup.blStack = Popup.blStack.filter(function(oPopupInfo) {
-					return oPopupInfo.popup !== that;
-				});
-				oLastPopupInfo = Popup.blStack[Popup.blStack.length - 1];
-				// set the block layer z-index to the last z-index in the stack and show it
-				oBlockLayerDomRef.style.zIndex = oLastPopupInfo.zIndex;
-
-				// restore custom css classes if available
-				const aModalCSSClasses = oLastPopupInfo.popup._sModalCSSClass?.split(" ") ?? [];
-				aModalCSSClasses.forEach((sModalCSSClass) => {
-					oBlockLayerDomRef.classList.add(sModalCSSClass);
-				});
-
-				oBlockLayerDomRef.style.visibility = "visible";
-				oBlockLayerDomRef.style.display = "block";
-
-				oWithinDOMRef = convertWithin(oLastPopupInfo.popup._oLastPosition.within);
-				connectBlockLayerAndWithin($BlockRef, oWithinDOMRef);
-			} else {
-				oLastPopupInfo = Popup.blStack.pop();
-				// the last dialog was closed so we can hide the block layer now
-				oBlockLayerDomRef.style.visibility = "hidden";
-				oBlockLayerDomRef.style.display = "none";
-
-
-				_fireBlockLayerStateChange({
-					visible: false,
-					zIndex: oLastPopupInfo.zIndex
-				});
-			}
 		}
 	};
 
@@ -2808,90 +2932,6 @@ sap.ui.define([
 	};
 
 	//****************************************************
-	//Focus Handling Delegate function for use with the given content (of type sap.ui.core.Element)
-	//****************************************************
-
-	/**
-	 * Delegate function for handling of touchstart event on sap.ui.core.Element as content
-	 *
-	 * This is a fix for preventing the Popup A from getting higher z-index than popup B when popup B is opened within popup A.
-	 *
-	 * Mousedown event is fired with 300ms delay and when the event is caught by popup A, the popup B is already opened. Therefore popup A increases its z-index to be on the front.
-	 * When ontouchstart is called, the next mousedown event which comes with a 300ms delay will be ignored.
-	 *
-	 * @param {jQuery.Event} oEvent The event
-	 * @private
-	 */
-	Popup.prototype.ontouchstart = function(oEvent){
-		this.onmousedown(oEvent, true);
-		// this marks that the onmousedown function is already called by listening to touchstart event on device which supports touchstart.
-		// the onmousedown won't be called again by listening to mousedown event
-		this._bMousedownCalled = true;
-	};
-
-	/**
-	 * Delegate function for handling of mousedown event on sap.ui.core.Element as content
-	 *
-	 * @param {jQuery.Event} oEvent The event
-	 * @param {boolean} bSupressChecking Determines if the retrieved event was fired by another event with that no further checking is needed
-	 * @private
-	 */
-	Popup.prototype.onmousedown = function(oEvent, bSupressChecking) {
-		if (this._bMousedownCalled && !bSupressChecking) {
-			//if onmousedown is already called, isn't needed to be called again.
-			this._bMousedownCalled = false;
-			return;
-		}
-
-		/*
-		 *  If this Popup is 'uppermost' and therefore everything is ok.
-		 *  Or if this is a modal Popup - its index has to be the 'uppermost'
-		 *  otherwise there must be another issue with the modal-mode.
-		 */
-		if (this._iZIndex === this.getLastZIndex() || this.getModal()) {
-			return;
-		}
-
-		this._increaseMyZIndex("", "mousedown", oEvent);
-	};
-
-	/**
-	 * Increases the z-index of the popup
-	 *
-	 * @param {string} sChannel channel of the EventBus
-	 * @param {string} sEvent name of the event
-	 * @param {jQuery.Event} oEventData the object containing the event data
-	 * @private
-	 */
-	Popup.prototype._increaseMyZIndex = function(sChannel, sEvent, oEventData) {
-		var oParentPopup = this.getParentPopup(this._oLastPosition.of);
-
-		/*
-		 * Checks if the parent Popup should increase its z-index.
-		 * If true then all child popups should increase their indexes accordingly
-		 * to the parent popup.
-		 */
-		if (oEventData && oEventData.type === "mousedown" || oEventData && oEventData.isFromParentPopup || oParentPopup.length === 0) {
-			this._iZIndex = this.getNextZIndex();
-
-			var $Ref = this._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			$Ref.css("z-index", this._iZIndex);
-
-			// only increase children's z-index if this function called via mousedown
-			if (oEventData && !oEventData.type || oEventData && oEventData.type != "mousedown" || sEvent === "mousedown") {
-				var aChildPopups = this.getChildPopups();
-				for (var i = 0, l = aChildPopups.length; i < l; i++) {
-					this.increaseZIndex(aChildPopups[i], /*bIsParent*/ true);
-				}
-			}
-		} else if (oParentPopup.length > 0) {
-			// call the parent popup to increase index
-			var sPopupId = jQuery(oParentPopup.get(0)).attr("data-sap-ui-popup");
-			this.increaseZIndex(sPopupId, /*bIsParent*/ false);
-		}
-	};
-
-	//****************************************************
 	//Rerendering Handling Delegate function for use with the given content (of type sap.ui.core.Element)
 	//****************************************************
 
@@ -2903,9 +2943,18 @@ sap.ui.define([
 	Popup.prototype.onAfterRendering = function(){
 		var oContent = this.getContent();
 		var $Ref = oContent instanceof Element ? oContent.$() : jQuery(oContent);
+		var ref = $Ref[0];
 
 		// TODO all stuff done in 'open' is destroyed if the content was rerendered
 		$Ref.toggleClass("sapUiShd", this._bShadow);
+
+		if (ref && !ref.hasAttribute("popover")) {
+			ref.setAttribute("popover", "manual");
+			if (!ref.matches(":popover-open")) {
+				ref.showPopover();
+			}
+		}
+
 		if (this._bModal) {
 			Popup._clearSelection();
 		}
@@ -2916,7 +2965,6 @@ sap.ui.define([
 		this._setIdentity($Ref);
 
 		// Ensure right position is used for this call
-		var ref = $Ref[0];
 		var left = ref.style.left;
 		var right = ref.style.right;
 		var top = ref.style.top;
@@ -2928,8 +2976,7 @@ sap.ui.define([
 		}
 
 		$Ref.show().css({
-			"visibility" : "visible",
-			"z-index" : this._iZIndex
+			"visibility" : "visible"
 		});
 
 		if (this.isOpen() && (this.getModal() || this.getAutoClose())) {
@@ -3171,22 +3218,22 @@ sap.ui.define([
 		var $Ref = this._$(/* bForceReRender */false, /* bGetOnly */true);
 
 		// mark the popup as user selectable
-		Popup._markAsUserSelectable($Ref, /* bForce */this._bModal || Popup.blStack.length > 0);
+		Popup._markAsUserSelectable($Ref, /* bForce */this._bModal || aModalPopupStack.length > 0);
 
 		if (this._bModal){
-			if (Popup.blStack.length > 0){
+			if (aModalPopupStack.length > 0){
 				// determine the last popup in the stack
-				var oLastPopup = Popup.blStack[Popup.blStack.length - 1];
+				var oLastPopup = aModalPopupStack[aModalPopupStack.length - 1];
 
 				var fnGetPopupId = function(oPopup){
-					return oPopup.popup.getId();
+					return oPopup.getId();
 				};
 
-				if (Popup.blStack.map(fnGetPopupId).indexOf(this.getId()) === -1){
+				if (aModalPopupStack.map(fnGetPopupId).indexOf(this.getId()) === -1){
 					// new current popup does not exist in the stack -> it will be added soon,
 					// lets mark the last popup in the stack as explicitly not user selectable
-					Popup._markAsNotUserSelectable(oLastPopup.popup._$(false, true), /* bForce */true);
-				} else if (oLastPopup.popup.getId() !== this.getId()){
+					Popup._markAsNotUserSelectable(oLastPopup._$(false, true), /* bForce */true);
+				} else if (oLastPopup.getId() !== this.getId()){
 					// the current popup exists however its not at the top of the stack, so it should be marked as explicitly not user selectable
 					Popup._markAsNotUserSelectable($Ref, /* bForce */true);
 				}
@@ -3212,9 +3259,9 @@ sap.ui.define([
 		// mark this popup as not longer forced user selectable
 		Popup._markAsNotUserSelectable($Ref, /* bForce */false);
 
-		if (Popup.blStack.length > 0) {
+		if (aModalPopupStack.length > 0) {
 			// mark the next popup in the stack as user selectable
-			Popup._markAsUserSelectable(Popup.blStack[Popup.blStack.length - 1].popup._$(false, true), /* bForce */true);
+			Popup._markAsUserSelectable(aModalPopupStack[aModalPopupStack.length - 1]?._$(false, true), /* bForce */true);
 		} else {
 			// unfreeze the whole document
 			Popup._markAsUserSelectable(jQuery("html"), /* bForce */false);
@@ -3229,7 +3276,42 @@ sap.ui.define([
 	 * @ui-restricted sap.m.Popover
 	 */
 	Popup.prototype.isTopmost = function() {
-		return this._iZIndex === Popup.getLastZIndex();
+		return this === aPopupStack[aPopupStack.length - 1];
+	};
+
+	/**
+	 * Returns the value for the <code>popover</code> HTML attribute that the popup content
+	 * control should render on its root element.
+	 *
+	 * Popup controls that are aware of the Popover API should call this method in their
+	 * renderer and write the attribute via <code>oRm.attr("popover", sValue)</code>.
+	 * This prevents the DOM Patcher from removing the attribute during re-rendering.
+	 *
+	 * The attribute alone does not move the element into the browser's top layer —
+	 * <code>showPopover()</code> must be called separately, which is handled by
+	 * <code>Popup.prototype.open</code>.
+	 *
+	 * This method returns <code>"manual"</code> only when the popup is in the
+	 * <code>OPEN</code> or <code>OPENING</code> state. When the popup is closed,
+	 * it returns <code>undefined</code> so that renderers do not output the attribute.
+	 * This avoids the browser's UA stylesheet <code>display: none</code> rule for
+	 * <code>[popover]</code> elements that have not been shown via
+	 * <code>showPopover()</code>.
+	 *
+	 * Controls whose renderer outputs this attribute prevent the DOM Patcher from
+	 * removing it during re-rendering while the popup is open. Controls that do not
+	 * render the attribute are handled by the <code>onAfterRendering</code> delegate
+	 * in <code>Popup.prototype.open</code>, which re-applies the attribute after rendering.
+	 *
+	 * @returns {string|undefined} The value <code>"manual"</code> when the popup is open, <code>undefined</code> otherwise
+	 * @public
+	 * @since 1.155
+	 */
+	Popup.prototype.getPopoverAttribute = function() {
+		var sState = this.getOpenState();
+		if (sState === OpenState.OPEN || sState === OpenState.OPENING) {
+			return "manual";
+		}
 	};
 
 	/**
@@ -3346,7 +3428,7 @@ sap.ui.define([
 	 */
 	Popup.markExternalContentAsSelectable = function() {
 		Popup._clearSelection();
-		if (Popup.blStack.length > 0){
+		if (aModalPopupStack.length > 0){
 			Popup._markExternalContentAsUserSelectable(true);
 		}
 	};
@@ -3359,7 +3441,7 @@ sap.ui.define([
 	 */
 	Popup.markExternalContentAsNotSelectable = function() {
 		Popup._clearSelection();
-		if (Popup.blStack.length > 0){
+		if (aModalPopupStack.length > 0){
 			Popup._markExternalContentAsNotUserSelectable(false);
 		}
 	};

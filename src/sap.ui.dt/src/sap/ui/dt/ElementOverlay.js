@@ -4,36 +4,38 @@
 
 sap.ui.define([
 	"sap/ui/base/Object",
+	"sap/ui/dt/ControlObserver",
+	"sap/ui/dt/DOMUtil",
+	"sap/ui/dt/ElementDesignTimeMetadata",
+	"sap/ui/dt/ElementUtil",
+	"sap/ui/dt/ManagedObjectObserver",
 	"sap/ui/dt/Overlay",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/OverlayUtil",
-	"sap/ui/dt/ControlObserver",
-	"sap/ui/dt/ManagedObjectObserver",
-	"sap/ui/dt/ElementDesignTimeMetadata",
-	"sap/ui/dt/ElementUtil",
-	"sap/ui/dt/DOMUtil",
 	"sap/ui/dt/Util",
 	"sap/ui/core/Control",
 	"sap/base/Log",
 	"sap/base/util/isPlainObject",
 	"sap/base/util/merge",
-	"sap/base/util/restricted/_intersection"
+	"sap/base/util/restricted/_intersection",
+	"sap/ui/dt/ZIndexConstants"
 ], function(
 	BaseObject,
+	ControlObserver,
+	DOMUtil,
+	ElementDesignTimeMetadata,
+	ElementUtil,
+	ManagedObjectObserver,
 	Overlay,
 	OverlayRegistry,
 	OverlayUtil,
-	ControlObserver,
-	ManagedObjectObserver,
-	ElementDesignTimeMetadata,
-	ElementUtil,
-	DOMUtil,
 	Util,
 	Control,
 	Log,
 	isPlainObject,
 	merge,
-	_intersection
+	_intersection,
+	ZIndexConstants
 ) {
 	"use strict";
 
@@ -411,7 +413,7 @@ sap.ui.define([
 				this._handleOverflowScroll(
 					mScrollContainerGeometry, oScrollContainerOverlayDomRef, this, bForceScrollbarSync, aScrollContainers
 				);
-				this._setZIndex(mScrollContainerGeometry, oScrollContainerOverlayDomRef);
+				oScrollContainerOverlayDomRef.style.zIndex = ZIndexConstants.INTERACTIVE_Z_INDEX;
 				this._setClipPath(oScrollContainerOverlayDomRef, oScrollContainerDomRef);
 			} else {
 				oScrollContainerOverlayDomRef.style.display = "none";

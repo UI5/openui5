@@ -7,7 +7,6 @@ sap.ui.define([
 	"sap/ui/core/Element",
 	"sap/ui/core/Lib",
 	"sap/ui/core/StaticArea",
-	"sap/ui/dt/util/ZIndexManager",
 	"sap/ui/model/resource/ResourceModel",
 	"sap/ui/rta/toolbar/BaseRenderer",
 	"sap/ui/rta/util/Animation"
@@ -16,7 +15,6 @@ sap.ui.define([
 	Element,
 	Lib,
 	StaticArea,
-	ZIndexManager,
 	ResourceModel,
 	BaseRenderer,
 	Animation
@@ -47,11 +45,6 @@ sap.ui.define([
 				color: {
 					type: "string",
 					defaultValue: "default"
-				},
-
-				/** z-index of the toolbar on the page. Please consider of using bringToFront() function */
-				zIndex: {
-					type: "int"
 				},
 
 				/**
@@ -174,7 +167,6 @@ sap.ui.define([
 	 * @protected
 	 */
 	Base.prototype.placeToContainer = function() {
-		// Render toolbar
 		this.placeAt(StaticArea.getDomRef());
 	};
 
@@ -209,7 +201,6 @@ sap.ui.define([
 				}
 			};
 			this.addEventDelegate(oDelegate, this);
-			this.bringToFront();
 			this.setVisible(true); // show DomRef
 		}.bind(this))
 		// 2) animate DomRef
@@ -262,9 +253,6 @@ sap.ui.define([
 	 * Place the Toolbar above everything on the page
 	 * @public
 	 */
-	Base.prototype.bringToFront = function() {
-		this.setZIndex(ZIndexManager.getNextZIndex());
-	};
 
 	Base.prototype._onScroll = function() {
 		var oDomElement = this.getDomRef();

@@ -6,11 +6,14 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/MessageToast",
 	"sap/ui/core/Element",
+	"sap/ui/core/StaticArea",
 	"sap/ui/dt/DesignTimeMetadata",
 	"sap/ui/dt/DOMUtil",
 	"sap/ui/dt/OverlayRegistry",
+	"sap/ui/dt/ZIndexConstants",
 	"sap/ui/events/KeyCodes",
 	"sap/ui/fl/apply/api/FlexRuntimeInfoAPI",
+	"sap/ui/fl/initial/_internal/Loader",
 	"sap/ui/fl/write/_internal/Versions",
 	"sap/ui/fl/write/api/ChangesWriteAPI",
 	"sap/ui/fl/write/api/FeaturesAPI",
@@ -32,11 +35,14 @@ sap.ui.define([
 	MessageBox,
 	MessageToast,
 	Element,
+	StaticArea,
 	DesignTimeMetadata,
 	DOMUtil,
 	OverlayRegistry,
+	ZIndexConstants,
 	KeyCodes,
 	FlexRuntimeInfoAPI,
+	Loader,
 	Versions,
 	ChangesWriteAPI,
 	FeaturesAPI,
@@ -822,6 +828,127 @@ sap.ui.define([
 
 			assert.strictEqual(this.oRta.getNonInteractiveMode(), false, "then the property defaults to false");
 			assert.strictEqual(RtaUtils.nonInteractiveMode, false, "then the global suppression flag stays off");
+		});
+
+		QUnit.test("when RTA is started, UIArea z-Index is correctly set", async function(assert) {
+			this.oRta = new RuntimeAuthoring({
+				rootControl: oComp.getAggregation("rootControl")
+			});
+
+			await RtaQunitUtils.clear();
+			await this.oRta.start();
+			const oRootControl = oComp.getAggregation("rootControl");
+			this.oRootControlOverlay = OverlayRegistry.getOverlay(oRootControl);
+
+			// Get all UIArea elements
+			const aUIAreas = document.querySelectorAll("[data-sap-ui-area]");
+			const oStaticArea = StaticArea.getDomRef();
+
+			// Check that non-StaticArea UIAreas have correct z-index
+			aUIAreas.forEach(function(oUIArea) {
+				if (oUIArea !== oStaticArea) {
+					assert.strictEqual(
+						oUIArea.style.zIndex,
+						ZIndexConstants.APP_CONTENT_Z_INDEX,
+						"UIArea has z-index set to '0'"
+					);
+					assert.strictEqual(
+						oUIArea.style.isolation,
+						"isolate",
+						"UIArea has isolation set to 'isolate'"
+					);
+				}
+			});
+
+			// Check toolbar z-index
+			const oToolbar = document.querySelector(".sapUiRtaToolbar");
+			assert.strictEqual(
+				window.getComputedStyle(oToolbar).zIndex,
+				ZIndexConstants.INTERACTIVE_Z_INDEX,
+				"Toolbar has z-index set to '2'"
+			);
+
+			// Check root overlay container z-index
+			const oRootOverlayContainer = this.oRootControlOverlay.getDomRef();
+			assert.strictEqual(
+				window.getComputedStyle(oRootOverlayContainer).zIndex,
+				ZIndexConstants.OVERLAY_Z_INDEX,
+				"Root overlay container has z-index set to '1'"
+			);
+
+			await this.oRta.stop();
+
+			// After stopping RTA, verify styles are cleared
+			aUIAreas.forEach(function(oUIArea) {
+				if (oUIArea !== oStaticArea) {
+					assert.strictEqual(
+						oUIArea.style.zIndex,
+						"",
+						"UIArea z-index is cleared after stopping RTA"
+					);
+					assert.strictEqual(
+						oUIArea.style.isolation,
+						"",
+						"UIArea isolation is cleared after stopping RTA"
+					);
+				}
+			});
+		});
+
+		QUnit.test("when RTA starts with pre-existing UIArea styles, original values are preserved", async function(assert) {
+			// Set pre-existing styles on UIAreas before RTA starts
+			const aUIAreas = document.querySelectorAll("[data-sap-ui-area]");
+			const oStaticArea = StaticArea.getDomRef();
+			const sOriginalZIndex = "100";
+			const sOriginalIsolation = "auto";
+
+			aUIAreas.forEach(function(oUIArea) {
+				if (oUIArea !== oStaticArea) {
+					oUIArea.style.zIndex = sOriginalZIndex;
+					oUIArea.style.isolation = sOriginalIsolation;
+				}
+			});
+
+			this.oRta = new RuntimeAuthoring({
+				rootControl: oComp.getAggregation("rootControl")
+			});
+
+			await RtaQunitUtils.clear();
+			await this.oRta.start();
+
+			// Verify RTA styles are applied
+			aUIAreas.forEach(function(oUIArea) {
+				if (oUIArea !== oStaticArea) {
+					assert.strictEqual(
+						oUIArea.style.isolation,
+						"isolate",
+						"RTA isolation style is applied"
+					);
+					assert.strictEqual(
+						oUIArea.style.zIndex,
+						ZIndexConstants.APP_CONTENT_Z_INDEX,
+						"RTA z-index is applied"
+					);
+				}
+			});
+
+			await this.oRta.stop();
+
+			// Verify original styles are restored
+			aUIAreas.forEach(function(oUIArea) {
+				if (oUIArea !== oStaticArea) {
+					assert.strictEqual(
+						oUIArea.style.zIndex,
+						sOriginalZIndex,
+						"Original z-index is restored"
+					);
+					assert.strictEqual(
+						oUIArea.style.isolation,
+						sOriginalIsolation,
+						"Original isolation is restored"
+					);
+				}
+			});
 		});
 	});
 

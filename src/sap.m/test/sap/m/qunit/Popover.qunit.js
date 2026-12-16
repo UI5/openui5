@@ -1213,17 +1213,6 @@ sap.ui.define([
 		}
 	});
 
-	QUnit.test("Set modal to true or false", async function (assert){
-		this.oButton.firePress();
-		this.oPopover.setModal(true);
-		await nextUIUpdate();
-		assert.ok(document.getElementById("sap-ui-blocklayer-popup"), "Block layer is rendered");
-		assert.equal(jQuery("#sap-ui-blocklayer-popup").css("visibility"), "visible", "block layer is visible");
-		this.oPopover.setModal(false);
-		await nextUIUpdate();
-		assert.equal(jQuery("#sap-ui-blocklayer-popup").css("visibility"), "hidden", "block layer is invisible");
-	});
-
 	QUnit.test("Set title", async function (assert){
 		const sNewTitle = "Title Changed";
 		this.oButton.firePress();

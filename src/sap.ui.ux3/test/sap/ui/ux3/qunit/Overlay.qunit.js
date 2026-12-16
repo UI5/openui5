@@ -38,7 +38,7 @@ sap.ui.define([
 		assert.equal(true, true, "...");
 		var oDomRef = oOverlay.getDomRef();
 		assert.ok(oDomRef, "Rendered Overlay should exist in the page");
-		assert.equal(oDomRef.className, "sapUiUx3Overlay", "Rendered Overlay should have the class 'sapUiUx3TI'");
+		assert.ok(oDomRef.classList.contains("sapUiUx3Overlay"), "Rendered Overlay should have the class 'sapUiUx3TI'");
 	});
 
 	QUnit.module("Behaviour");

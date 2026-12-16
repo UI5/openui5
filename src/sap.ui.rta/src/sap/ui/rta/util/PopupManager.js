@@ -8,9 +8,10 @@ sap.ui.define([
 	"sap/ui/base/ManagedObject",
 	"sap/ui/core/Component",
 	"sap/ui/core/StaticArea",
-	"sap/ui/dt/util/ZIndexManager",
+	"sap/ui/core/Popup",
 	"sap/ui/dt/Overlay",
 	"sap/ui/dt/OverlayRegistry",
+	"sap/ui/dt/ZIndexConstants",
 	"sap/ui/fl/Utils"
 ], function(
 	_curry,
@@ -18,9 +19,10 @@ sap.ui.define([
 	ManagedObject,
 	Component,
 	StaticArea,
-	ZIndexManager,
+	Popup,
 	Overlay,
 	OverlayRegistry,
+	ZIndexConstants,
 	FlUtils
 ) {
 	"use strict";
@@ -69,17 +71,11 @@ sap.ui.define([
 	});
 
 	/**
-	 * Creates Map for modal states
-	 *
 	 * @private
 	 */
 	PopupManager.prototype.init = function() {
-		// create map for modal states
-		this._oModalState = new Map();
 		this._aPopupFilters = [this._isSupportedPopup.bind(this), this._isPopupAdaptable.bind(this)];
-		this._aPopupFilters.forEach(function(fnFilter) {
-			ZIndexManager.addPopupFilter(fnFilter);
-		});
+		this._bWithinAreaOverridden = false;
 	};
 
 	/**
@@ -93,7 +89,6 @@ sap.ui.define([
 		// check open popups and create overlays while starting RTA
 		this._applyPopupAttributes({
 			method: this._createPopupOverlays,
-			setModal: true,
 			bringToTop: true
 		});
 
@@ -170,7 +165,9 @@ sap.ui.define([
 			? oPopup.getContent().some(
 				function(oContent) {
 					if (oContent.isA("sap.ui.core.ComponentContainer")) {
-						return this.oRtaRootAppComponent === FlUtils.getAppComponentForControl(Component.getComponentById(oContent.getComponent()));
+						return this.oRtaRootAppComponent === FlUtils.getAppComponentForControl(
+							Component.getComponentById(oContent.getComponent())
+						);
 					}
 					return undefined;
 				}.bind(this))
@@ -185,7 +182,37 @@ sap.ui.define([
 	 * @private
 	 */
 	PopupManager.prototype._isSupportedPopup = function(oPopup) {
+		// sap.m.Menu renders via sap.m.ResponsivePopover, whose inner _oControl is a sap.m.Popover.
+		// That inner Popover registers with InstanceManager directly; exclude it to avoid
+		// spurious backdrop toggling when the context menu opens/closes.
+		if (oPopup.isA("sap.m.Popover") && oPopup.getParent()?.isA("sap.m.ResponsivePopover")) {
+			return false;
+		}
 		return (oPopup.isA("sap.m.Dialog") || oPopup.isA("sap.m.Popover"));
+	};
+
+	/**
+	 * Checks if there are any open popups on the screen
+	 * @returns {boolean} <code>true</code> if there are open popups
+	 * @public
+	 */
+	PopupManager.prototype.hasOpenPopups = function() {
+		const oRelevantPopups = this.getCategorizedOpenPopups();
+		return (
+			oRelevantPopups.aDialogs.length > 0 ||
+			oRelevantPopups.aPopovers.length > 0 ||
+			oRelevantPopups.aAllSupportedPopups.length > 0
+		);
+	};
+
+	/**
+	 * Gets all currently open adaptable popup elements (dialogs and popovers)
+	 * @returns {sap.ui.core.Control[]} Array of open popup elements
+	 * @public
+	 */
+	PopupManager.prototype.getOpenPopupElements = function() {
+		const oRelevantPopups = this.getCategorizedOpenPopups();
+		return [...oRelevantPopups.aDialogs, ...oRelevantPopups.aPopovers];
 	};
 
 	/**
@@ -200,24 +227,47 @@ sap.ui.define([
 			const oRootControl = oRta.getRootControlInstance();
 			this.oRtaRootAppComponent = FlUtils.getAppComponentForControl(oRootControl);
 			// listener for RTA mode change
-			const fnModeChange = this._onModeChange.bind(this);
-			oRta.attachModeChanged(fnModeChange);
+			oRta.attachModeChanged(this._onModeChange, this);
+			oRta.attachStop(this._restoreWithinArea, this);
+			oRta._oDesignTime.attachSynced(this._updateRootOverlayVisibility, this);
 			this._overrideInstanceFunctions();
 		}
 	};
 
 	/**
-	 * Setting visibility hidden on the other root element overlays
-	 * keeps the focus on the current popover overlay
-	 * @param {boolean} bVisible - Overlay visibility
-	 * @param {sap.m.Popover} oPopover - Current popover
+	 * Keeps background roots out of the focus order while an adaptable popup is open.
+	 * @private
 	 */
-	PopupManager.prototype._adjustRootOverlayVisibility = function(bVisible, oPopover) {
-		this.getRta()._oDesignTime.getRootElements().forEach(function(oRootElement) {
-			if (oRootElement.getId() !== oPopover.getId()) {
-				OverlayRegistry.getOverlay(oRootElement).setVisible(bVisible);
+	PopupManager.prototype._updateRootOverlayVisibility = function() {
+		const oDesignTime = this.getRta()?._oDesignTime;
+		if (!oDesignTime) {
+			return;
+		}
+		const aRootElements = oDesignTime.getRootElements();
+		const aOpenPopups = this.getOpenPopupElements();
+		// Popup roots are added after opening, so the last remaining popup root is the active one.
+		const oActivePopup = aRootElements.filter((oRootElement) => aOpenPopups.includes(oRootElement)).pop();
+		const bEnabled = oDesignTime.getEnabled();
+		aRootElements.forEach((oRootElement) => {
+			const oOverlay = OverlayRegistry.getOverlay(oRootElement);
+			const bVisible = bEnabled && (!oActivePopup || oRootElement === oActivePopup);
+			if (oOverlay && oOverlay.getVisible() !== bVisible) {
+				oOverlay.setVisible(bVisible);
+				oOverlay.fireApplyStylesRequired();
 			}
 		});
+	};
+
+	/**
+	 * Restores the host's popup boundary after leaving navigation mode or stopping RTA.
+	 * @private
+	 */
+	PopupManager.prototype._restoreWithinArea = function() {
+		if (this._bWithinAreaOverridden) {
+			Popup.setWithinArea(this._vOriginalWithinArea);
+			this._bWithinAreaOverridden = false;
+			delete this._vOriginalWithinArea;
+		}
 	};
 
 	/**
@@ -226,25 +276,38 @@ sap.ui.define([
 	 */
 	PopupManager.prototype._onModeChange = function(oEvent) {
 		const sNewMode = oEvent.getParameters().mode;
-		const fnApplyFocusAndSetModal = function(sMode, oPopover) {
+		// Ensure that the toolbar is visible in navigation mode
+		// the Element passed to the Popup.setWithinArea should have the size
+		// of the screen below the toolbar
+		if (sNewMode === "navigation") {
+			if (!this._bWithinAreaOverridden) {
+				this._vOriginalWithinArea = Popup.getWithinArea();
+				this._bWithinAreaOverridden = true;
+			}
+			const oRootElement = this.getRta().getRootControlInstance();
+			Popup.setWithinArea(oRootElement.getRootControl?.() ? oRootElement.getRootControl() : oRootElement);
+		} else {
+			this._restoreWithinArea();
+		}
+		const fnApplyFocus = function(sMode, oPopover) {
 			if (sMode === "navigation") {
 				// add focus handlers
 				oPopover.oPopup[this._getFocusEventName("add")]();
 			} else {
 				// remove focus handler
 				oPopover.oPopup[this._getFocusEventName("remove")]();
-				// ensure the toolbar is visible
-				if (this.getRta().getShowToolbars()) {
-					this.getRta().getToolbar().bringToFront();
-				}
 			}
 		};
 
 		if (sNewMode === "navigation") {
-			this._applyPatchesToOpenPopups(_curry(fnApplyFocusAndSetModal)(sNewMode));
+			this._applyPatchesToOpenPopups(_curry(fnApplyFocus)(sNewMode));
 		} else {
-			this._removePatchesToOpenPopups(_curry(fnApplyFocusAndSetModal)(sNewMode));
+			this._removePatchesToOpenPopups(_curry(fnApplyFocus)(sNewMode));
 		}
+		this._updateRootOverlayVisibility();
+
+		// Update backdrop overlay state based on new mode and current popup state
+		this._updateAppBackdropOverlay(sNewMode);
 	};
 
 	/**
@@ -255,8 +318,7 @@ sap.ui.define([
 	PopupManager.prototype._applyPatchesToOpenPopups = function(fnEvent) {
 		this._applyPopupAttributes({
 			method: fnEvent,
-			focus: true,
-			setModal: false
+			focus: true
 		});
 	};
 
@@ -267,8 +329,7 @@ sap.ui.define([
 	 */
 	PopupManager.prototype._removePatchesToOpenPopups = function(fnEvent) {
 		this._applyPopupAttributes({
-			method: fnEvent,
-			setModal: true
+			method: fnEvent
 		});
 	};
 
@@ -315,39 +376,11 @@ sap.ui.define([
 					oPopupElement.attachEventOnce("afterOpen", this._createPopupOverlays, this);
 					// PopupManager internal method
 					oPopupElement.attachEventOnce("afterOpen", this.fireOpen, this);
-					this._setModal(true, oPopupElement);
-				} else if (!(oPopupElement.isA("sap.m.Popover"))) {
-					// for all popups which are non-adaptable and non-popovers
-					this._setModal(true, oPopupElement);
 				}
+				oPopupElement.attachEventOnce("afterOpen", () => this._updateAppBackdropOverlay(), this);
 			}
 			return vOriginalReturn;
 		}.bind(this);
-	};
-
-	/**
-	 * Sets or un-sets the passed popup element as a modal.
-	 *
-	 * @param {boolean} bSetModal - If the passed popup element is required to be set as modal
-	 * @param {sap.ui.core.Control} oPopupElement - The popup element
-	 *
-	 * @private
-	 */
-	PopupManager.prototype._setModal = function(bSetModal, oPopupElement) {
-		const bOriginalModalState = this._oModalState.get(oPopupElement.oPopup);
-		if (typeof bOriginalModalState !== "boolean" && bSetModal && this.getRta().getMode() !== "navigation") {
-			this._oModalState.set(oPopupElement.oPopup, oPopupElement.oPopup.getModal());
-			if (this._isPopupAdaptable(oPopupElement)) {
-				this._adjustRootOverlayVisibility(false, oPopupElement);
-			}
-			oPopupElement.oPopup.setModal(true);
-		} else if (typeof bOriginalModalState === "boolean" && bSetModal === false) {
-			oPopupElement.oPopup.setModal(bOriginalModalState);
-			if (this._isPopupAdaptable(oPopupElement)) {
-				this._adjustRootOverlayVisibility(true, oPopupElement);
-			}
-			this._oModalState.delete(oPopupElement.oPopup);
-		}
 	};
 
 	PopupManager.prototype._applyPopupAttributes = function(mPropertyBag) {
@@ -369,9 +402,6 @@ sap.ui.define([
 				}.bind(this));
 			}
 		}.bind(this));
-
-		// set modal for all popups
-		oRelevantPopups.aAllSupportedPopups.forEach(this._setModal.bind(this, mPropertyBag.setModal));
 	};
 
 	/**
@@ -450,10 +480,11 @@ sap.ui.define([
 					&& this.getRta()._oDesignTime) {
 					this.getRta()._oDesignTime.removeRootElement(oPopupElement);
 				}
-				// remove the Modal state from the map (can be undefined if RTA has just been stopped)
-				this._oModalState?.delete(oPopupElement.oPopup);
+				this._updateRootOverlayVisibility();
 				// PopupManager internal method
 				this.fireClose(oPopupElement);
+
+				this._updateAppBackdropOverlay();
 			}
 			return vOriginalReturn;
 		}.bind(this);
@@ -577,16 +608,79 @@ sap.ui.define([
 	};
 
 	/**
+	 * Creates and shows the backdrop overlay for app content, which is used
+	 * to show that the application is blocked when the popup is open.
+	 * After the switch to the popover api we can not use the modal functionality of the popover
+	 * as it creates its own backdrop which covers the whole screen including the RTA toolbar.
+	 * @private
+	 */
+	PopupManager.prototype._showAppBackdropOverlay = function() {
+		if (this._oAppBackdropOverlay) {
+			return;
+		}
+
+		this._oAppBackdropOverlay = document.createElement("div");
+		this._oAppBackdropOverlay.className = "sapUiRtaAppBackdropOverlay";
+		this._oAppBackdropOverlay.id = "sapUiRtaAppBackdropOverlay";
+		// we set the z-index to OVERLAY_Z_INDEX so that it is below the toolbar
+		this._oAppBackdropOverlay.style.zIndex = ZIndexConstants.OVERLAY_Z_INDEX;
+
+		document.body.appendChild(this._oAppBackdropOverlay);
+	};
+
+	/**
+	 * Removes the backdrop overlay
+	 * Handles both mode switching and popup closing scenarios
+	 */
+	PopupManager.prototype._removeAppBackdropOverlay = function() {
+		if (!this._oAppBackdropOverlay) {
+			return;
+		}
+
+		if (this._oAppBackdropOverlay && this._oAppBackdropOverlay.parentNode) {
+			this._oAppBackdropOverlay.parentNode.removeChild(this._oAppBackdropOverlay);
+		}
+		this._oAppBackdropOverlay = null;
+	};
+
+	/**
+	 * Determines whether the app backdrop overlay should be shown
+	 * @param {string} sMode The current RTA mode
+	 * @returns {boolean} <code>true</code> if overlay should be shown
+	 * @private
+	 */
+	PopupManager.prototype._shouldShowAppBackdropOverlay = function(sMode) {
+		const bHasOpenAdaptablePopups = this.hasOpenPopups();
+
+		// Show overlay in adaptation or visualization mode when there are open adaptable popups
+		return (sMode === "adaptation" || sMode === "visualization") && bHasOpenAdaptablePopups;
+	};
+
+	/**
+	 * Updates the app backdrop overlay state based on current conditions
+	 * @param {string} [sMode] The current RTA mode; defaults to the associated RTA instance's mode
+	 */
+	PopupManager.prototype._updateAppBackdropOverlay = function(sMode = this.getRta()?.getMode()) {
+		if (this._shouldShowAppBackdropOverlay(sMode)) {
+			this._showAppBackdropOverlay();
+		} else {
+			this._removeAppBackdropOverlay();
+		}
+	};
+
+	/**
 	 * Called after PopupManager instance is destroyed.
 	 *
 	 * @public
 	 */
 	PopupManager.prototype.exit = function() {
+		const oRta = this.getRta();
+		oRta?.detachModeChanged(this._onModeChange, this);
+		oRta?.detachStop(this._restoreWithinArea, this);
+		oRta?._oDesignTime?.detachSynced(this._updateRootOverlayVisibility, this);
+		this._restoreWithinArea();
 		this._restoreInstanceFunctions();
-		delete this._oModalState;
-		this._aPopupFilters.forEach(function(fnFilter) {
-			ZIndexManager.removePopupFilter(fnFilter);
-		});
+		this._removeAppBackdropOverlay();
 	};
 
 	return PopupManager;

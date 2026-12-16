@@ -165,11 +165,6 @@ sap.ui.define(function() {
 					only: ["sap/ui/dt/support/debug/debug-tools"]
 				}
 			},
-			"util/ZIndexManager": {
-				coverage: {
-					only: ["sap/ui/dt/util/ZIndexManager"]
-				}
-			},
 			"util/_createPromise": {
 				coverage: {
 					only: ["sap/ui/dt/util/_createPromise"]

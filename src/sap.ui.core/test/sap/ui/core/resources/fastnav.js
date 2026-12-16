@@ -89,7 +89,7 @@ sap.ui.define([
 			oPopup = new Popup(container(false, "background:yellow;", "", [
 					container(true, null, "", [], true), nl(),
 					container(true, null, "", aAdditionalContent, true)
-			]), bModal, true, bAutoClose);
+			])[0], bModal, true, bAutoClose);
 			oPopup.setNavigationMode(sMode);
 
 			window["oPopup" + i] = oPopup;

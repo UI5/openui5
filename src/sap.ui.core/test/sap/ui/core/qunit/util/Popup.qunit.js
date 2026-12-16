@@ -16,7 +16,8 @@ sap.ui.define([
 	"sap/ui/dom/containsOrEquals",
 	"sap/ui/events/KeyCodes",
 	"sap/ui/test/utils/nextUIUpdate",
-	"sap/ui/qunit/utils/createAndAppendDiv"
+	"sap/ui/qunit/utils/createAndAppendDiv",
+	"sap/base/Log"
 ], function(
 	Popup,
 	Localization,
@@ -33,7 +34,8 @@ sap.ui.define([
 	containsOrEquals,
 	KeyCodes,
 	nextUIUpdate,
-	createAndAppendDiv
+	createAndAppendDiv,
+	Log
 ){
 	"use strict";
 
@@ -51,6 +53,20 @@ sap.ui.define([
 		jQuery(document).on("focusout", function(){
 			lastFocusedId = null;
 		});
+	}
+
+	function isOrderedSubset(aElements, aSubset) {
+		let iLastIndex = -1;
+
+		for (const oElement of aSubset) {
+			const iIndex = aElements.indexOf(oElement, iLastIndex + 1);
+			if (iIndex === -1) {
+				return false; // Item not found at all
+			}
+			iLastIndex = iIndex; // Move forward
+		}
+
+		return true;
 	}
 
 	QUnit.test("Initial Check", function(assert) {
@@ -106,6 +122,264 @@ sap.ui.define([
 		assert.equal(this.oPopup.isOpen(), false, "Popup should not be open initially");
 		assert.equal(this.$Ref.css("display"), "none", "Popup should be 'display:none' initially");
 		assert.equal(this.$Ref.css("visibility"), "hidden", "Popup should be 'visibility:hidden' initially");
+		this.oPopup.open();
+	});
+
+	QUnit.test("Open popup should add content to the top layer", function(assert) {
+		var done = assert.async();
+		var oDomRef = this.oDomRef;
+
+		var fnOpened = function() {
+			this.oPopup.detachOpened(fnOpened, this);
+
+			assert.equal(oDomRef.getAttribute("popover"), "manual", "Popover attribute should be 'manual' after opening");
+			assert.ok(oDomRef.matches(":popover-open"), "Content should be in the top layer after opening");
+
+			this.oPopup.close();
+		};
+
+		var fnClosed = function() {
+			this.oPopup.detachClosed(fnClosed, this);
+
+			assert.ok(!oDomRef.hasAttribute("popover"), "Popover attribute should be removed after closing");
+			assert.ok(!oDomRef.matches(":popover-open"), "Content should not be in the top layer after closing");
+
+			done();
+		};
+
+		this.oPopup.attachOpened(fnOpened, this);
+		this.oPopup.attachClosed(fnClosed, this);
+		this.oPopup.open();
+	});
+
+	QUnit.test("Open popup with UI5 Control content should add content to the top layer", function(assert) {
+		var done = assert.async();
+		var oButton = new Button({text: "Test"});
+		var oPopup = new Popup();
+
+		oPopup.setContent(oButton);
+		oPopup.setDurations(0, 0);
+
+		var fnOpened = function() {
+			oPopup.detachOpened(fnOpened);
+			var oDomRef = oButton.getDomRef();
+
+			assert.equal(oDomRef.getAttribute("popover"), "manual", "Popover attribute should be 'manual' for Control content");
+			assert.ok(oDomRef.matches(":popover-open"), "Control content should be in the top layer");
+
+			oPopup.close();
+		};
+
+		var fnClosed = function() {
+			oPopup.detachClosed(fnClosed);
+
+			oButton.destroy();
+			oPopup.destroy();
+			done();
+		};
+
+		oPopup.attachOpened(fnOpened);
+		oPopup.attachClosed(fnClosed);
+		oPopup.open();
+	});
+
+	QUnit.test("isTopmost with single popup", function(assert) {
+		var done = assert.async();
+
+		assert.equal(this.oPopup.isTopmost(), false, "Popup should not be topmost before opening");
+
+		var fnOpened = function() {
+			this.oPopup.detachOpened(fnOpened, this);
+
+			assert.equal(this.oPopup.isTopmost(), true, "Popup should be topmost when open");
+
+			this.oPopup.close();
+		};
+
+		var fnClosed = function() {
+			this.oPopup.detachClosed(fnClosed, this);
+
+			assert.equal(this.oPopup.isTopmost(), false, "Popup should not be topmost after closing");
+
+			done();
+		};
+
+		this.oPopup.attachOpened(fnOpened, this);
+		this.oPopup.attachClosed(fnClosed, this);
+		this.oPopup.open();
+	});
+
+	QUnit.test("isTopmost with stacked popups", function(assert) {
+		var done = assert.async();
+		var oPopup1DomRef = document.getElementById("popup1");
+		var oPopup2DomRef = document.getElementById("popup2");
+		var oPopup1 = new Popup(oPopup1DomRef);
+		var oPopup2 = new Popup(oPopup2DomRef);
+
+		oPopup1.setDurations(0, 0);
+		oPopup2.setDurations(0, 0);
+
+		var fnOpened1 = function() {
+			oPopup1.detachOpened(fnOpened1);
+
+			assert.equal(oPopup1.isTopmost(), true, "Popup1 should be topmost when it is the only open popup");
+
+			oPopup2.open();
+		};
+
+		var fnOpened2 = function() {
+			oPopup2.detachOpened(fnOpened2);
+
+			assert.equal(oPopup2.isTopmost(), true, "Popup2 should be topmost after opening on top of Popup1");
+			assert.equal(oPopup1.isTopmost(), false, "Popup1 should not be topmost when Popup2 is on top");
+
+			oPopup2.close();
+		};
+
+		var fnClosed2 = function() {
+			oPopup2.detachClosed(fnClosed2);
+
+			assert.equal(oPopup1.isTopmost(), true, "Popup1 should be topmost again after Popup2 is closed");
+
+			oPopup1.close();
+		};
+
+		var fnClosed1 = function() {
+			oPopup1.detachClosed(fnClosed1);
+
+			oPopup1.destroy();
+			oPopup2.destroy();
+			done();
+		};
+
+		oPopup1.attachOpened(fnOpened1);
+		oPopup2.attachOpened(fnOpened2);
+		oPopup2.attachClosed(fnClosed2);
+		oPopup1.attachClosed(fnClosed1);
+		oPopup1.open();
+	});
+
+	QUnit.test("Out-of-order close should not corrupt popup stack", function(assert) {
+		var done = assert.async();
+		var oPopup1 = new Popup(document.getElementById("popup1"));
+		var oPopup2 = new Popup(document.getElementById("popup2"));
+		var oPopup3 = new Popup(document.getElementById("popup3"));
+
+		oPopup1.setDurations(0, 0);
+		oPopup2.setDurations(0, 0);
+		oPopup3.setDurations(0, 0);
+
+		var fnOpened1 = function() {
+			oPopup1.detachOpened(fnOpened1);
+			oPopup2.open();
+		};
+
+		var fnOpened2 = function() {
+			oPopup2.detachOpened(fnOpened2);
+			oPopup3.open();
+		};
+
+		var fnOpened3 = function() {
+			oPopup3.detachOpened(fnOpened3);
+
+			assert.equal(oPopup3.isTopmost(), true, "Popup3 should be topmost before closing Popup2");
+
+			// Close the middle popup (out of LIFO order)
+			oPopup2.close();
+		};
+
+		var fnClosed2 = function() {
+			oPopup2.detachClosed(fnClosed2);
+
+			// After closing Popup2 (middle), Popup3 should still be topmost
+			assert.equal(oPopup3.isTopmost(), true, "Popup3 should still be topmost after closing Popup2 (middle)");
+			assert.equal(oPopup1.isTopmost(), false, "Popup1 should not be topmost");
+
+			oPopup3.close();
+		};
+
+		var fnClosed3 = function() {
+			oPopup3.detachClosed(fnClosed3);
+
+			assert.equal(oPopup1.isTopmost(), true, "Popup1 should be topmost after Popup3 and Popup2 are closed");
+
+			oPopup1.close();
+		};
+
+		var fnClosed1 = function() {
+			oPopup1.detachClosed(fnClosed1);
+
+			oPopup1.destroy();
+			oPopup2.destroy();
+			oPopup3.destroy();
+			done();
+		};
+
+		oPopup1.attachOpened(fnOpened1);
+		oPopup2.attachOpened(fnOpened2);
+		oPopup3.attachOpened(fnOpened3);
+		oPopup2.attachClosed(fnClosed2);
+		oPopup3.attachClosed(fnClosed3);
+		oPopup1.attachClosed(fnClosed1);
+		oPopup1.open();
+	});
+
+	QUnit.test("Re-rendering open popup content should keep it in the top layer", async function(assert) {
+		var oButton = new Button({text: "Initial"});
+		var oPopup = new Popup();
+
+		oPopup.setContent(oButton);
+		oPopup.setDurations(0, 0);
+
+		var oOpenPromise = waitTillOpen(oPopup);
+		oPopup.open();
+		await oOpenPromise;
+
+		var oDomRef = oButton.getDomRef();
+		assert.equal(oDomRef.getAttribute("popover"), "manual", "Popover attribute should be set after opening");
+		assert.ok(oDomRef.matches(":popover-open"), "Content should be in the top layer after opening");
+
+		// Invalidate content to trigger re-rendering
+		oButton.setText("Changed");
+		await nextUIUpdate();
+
+		var oNewDomRef = oButton.getDomRef();
+		assert.equal(oNewDomRef.getAttribute("popover"), "manual", "Popover attribute should be re-applied after re-rendering");
+
+		assert.ok(oNewDomRef.matches(":popover-open"), "Content should remain in the top layer after re-rendering");
+
+		var oClosePromise = waitTillClose(oPopup);
+		oPopup.close();
+		await oClosePromise;
+
+		oButton.destroy();
+		oPopup.destroy();
+	});
+
+	QUnit.test("Popover API delegate should not be added for HTMLElement content", function(assert) {
+		var done = assert.async();
+		var oDomRef = this.oDomRef;
+
+		// aDelegates is only available on sap.ui.core.Element instances
+		// For raw HTMLElement content, no delegate should be added
+		assert.ok(!(oDomRef instanceof Control), "Content is a raw HTMLElement, not a UI5 Control");
+
+		var fnOpened = function() {
+			this.oPopup.detachOpened(fnOpened, this);
+
+			// The content should still get the popover attribute via the direct code path in open()
+			assert.equal(oDomRef.getAttribute("popover"), "manual", "Popover attribute should be set via direct path");
+
+			this.oPopup.close();
+		};
+
+		var fnClosed = function() {
+			this.oPopup.detachClosed(fnClosed, this);
+			done();
+		};
+
+		this.oPopup.attachOpened(fnOpened, this);
+		this.oPopup.attachClosed(fnClosed, this);
 		this.oPopup.open();
 	});
 
@@ -1302,68 +1576,6 @@ sap.ui.define([
 		this.oParentPop.open();
 	});
 
-	QUnit.test("Increase z-index: Child must not be re-rendered", function(assert) {
-		var done = assert.async();
-		var oDelegate = {
-			onBeforeRendering : function() {}
-		};
-
-		this.oRenderingStub = sinon.stub(oDelegate, "onBeforeRendering");
-
-		var oButton = new Button({
-			text : "Sis is se dschaild"
-		}).addDelegate(oDelegate, this);
-		var oChildPop = new Popup(oButton);
-
-		// Create some stubs to check if and how many times the functions were called
-		this.oMouseSpy = sinon.spy(this.oParentPop, "onmousedown");
-
-		var fnGetZIndexFromDomRef = function(oDomRef) {
-			if (oDomRef) {
-				return parseInt(jQuery(oDomRef).css("z-index"));
-			} else {
-				return -1;
-			}
-		};
-
-		var fnParentOpened = function() {
-			this.oParentPop.detachOpened(fnParentOpened);
-
-			oChildPop.open(0, Popup.Dock.BeginTop, Popup.Dock.BeginBottom, this.oChildOpener, "0 0", "fit");
-		}.bind(this);
-
-		var fnChildOpened = function() {
-			oChildPop.detachOpened(fnParentOpened);
-
-			assert.equal(this.oRenderingStub.callCount, 1, "'onBeforeRendering' should have been called once for rendering for child");
-
-			var oDomRef = this.oParentPop._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iParentOldIndex = fnGetZIndexFromDomRef(oDomRef);
-			oDomRef = oChildPop._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iChildOldIndex = fnGetZIndexFromDomRef(oDomRef);
-			assert.ok(iParentOldIndex < iChildOldIndex, "Child should have a bigger z-index that its parent");
-
-			QUnitUtils.triggerMouseEvent(this.oParentPop, "onmousedown", /*iOffsetX*/0, /*iOffsetY*/0, /*iPageX*/0, /*iPageY*/0, /*Button left*/0);
-			assert.equal(this.oMouseSpy.callCount, 1, "'onmousedown' should have been called at parent Popup");
-
-			oDomRef =  this.oParentPop._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iParentNewIndex = fnGetZIndexFromDomRef(oDomRef);
-			oDomRef = oChildPop._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iChildNewIndex = fnGetZIndexFromDomRef(oDomRef);
-			assert.ok(iParentNewIndex < iChildNewIndex, "Child should still have a bigger z-index that its parent");
-			assert.ok(iChildOldIndex < iChildNewIndex, "Child z-index should have been increased");
-			assert.ok(iParentOldIndex < iParentNewIndex, "Parent z-index should have been increased");
-
-			assert.equal(this.oRenderingStub.callCount, 1, "'onBeforeRendering' shouldn't have been called after increasing the z-index for child");
-
-			oChildPop.destroy();
-			done();
-		}.bind(this);
-
-		this.oParentPop.attachOpened(fnParentOpened);
-		oChildPop.attachOpened(fnChildOpened);
-		this.oParentPop.open();
-	});
 
 	QUnit.module("BlockLayer", {
 		beforeEach: function() {
@@ -1387,12 +1599,8 @@ sap.ui.define([
 			assert.ok(jQuery("html").hasClass("sapUiBLyBack"), "CSS class added to HTML-tag");
 
 			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-			var $oPopup = this.oPopup._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-
 			assert.ok($oDomRefBL.length, "BlockLayer added to DOM");
-			var iBLIndex = parseInt($oDomRefBL.css("z-index"));
-			var iPopupIndex = parseInt($oPopup.css("z-index"));
-			assert.ok(iBLIndex && iPopupIndex && iBLIndex < iPopupIndex, "Z-index of BlockLayer must be smaller than the popup's z-index");
+			assert.strictEqual($oDomRefBL[0], this.oPopup._$BlockRef[0], "BlockLayer DOM reference is correct");
 
 			this.oPopup.close();
 		};
@@ -1400,12 +1608,12 @@ sap.ui.define([
 		var fnClosed = function() {
 			this.oPopup.detachClosed(fnClosed);
 
-			assert.ok(this.oSpyHideBL.calledOnce, "_showBlockLayer called within Popup");
+			assert.ok(this.oSpyHideBL.calledOnce, "_hideBlockLayer called within Popup");
 
-			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-			setTimeout(function() {
+			setTimeout(() => {
 				assert.ok(!jQuery("html").hasClass("sapUiBLyBack"), "CSS class removed from HTML-tag");
-				assert.equal($oDomRefBL.css("visibility"), "hidden", "BlockLayer should be hidden");
+				assert.ok(this.oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "BlockLayer should be hidden");
+				assert.ok(!this.oPopup._$BlockRef[0].id, "BlockLayer should not have id");
 				done();
 			}, 1);
 		};
@@ -1440,9 +1648,6 @@ sap.ui.define([
 		}.bind(this);
 
 		var fnClosed = function() {
-			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-			assert.equal($oDomRefBL.css("visibility"), "hidden", "BlockLayer should be hidden");
-
 			assert.equal(oSpyClose.callCount, 1, "'close' has been called");
 			assert.equal(oSpyClosed.callCount, 1, "'_closed' has been called after closing");
 			assert.equal(oSpyHideBlocklayer.callCount, 1, "'_hideBlockLayer' has been called after closing");
@@ -1464,7 +1669,7 @@ sap.ui.define([
 		this.oPopup.destroy();
 
 		// assert
-		assert.equal(jQuery("#sap-ui-blocklayer-popup").css("visibility"), "hidden", "BlockLayer should be hidden");
+		assert.ok(!this.oPopup._$BlockRef, "BlockLayer is also removed and destroyed");
 	});
 
 	QUnit.test("Stacked Modal Popups Should Change Z-Index of BlockLayer", function(assert) {
@@ -1475,28 +1680,20 @@ sap.ui.define([
 
 		var done = assert.async();
 		var fnOpened = function() {
-			var $oPop1 = oPopup1._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iZIndex1 = parseInt($oPop1.css("z-index"));
+			const $oPop1 = oPopup1._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
+			const $oPop2 = oPopup2._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
 
-			var $oPop2 = oPopup2._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iZIndex2 = parseInt($oPop2.css("z-index"));
+			const oRectInfo = $oPop2[0].getBoundingClientRect();
+			const aDOMElementsAtPoint = document.elementsFromPoint(oRectInfo.x + oRectInfo.width / 2, oRectInfo.y + oRectInfo.height / 2);
 
-			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-			var iZIndexBL = parseInt($oDomRefBL.css("z-index"));
-
-			assert.ok($oDomRefBL.length, "BlockLayer should be added to DOM");
-
-			assert.ok(iZIndex1 && iZIndex2 && iZIndex1 < iZIndex2, "Z-Index of Popup1 must be smaller z-index of Popup2's");
-			assert.ok(iZIndexBL && iZIndex1 < iZIndexBL < iZIndex2, "Z-Index of BlockLayer must be between Popup1 and Popup2");
+			assert.ok(isOrderedSubset(aDOMElementsAtPoint, [$oPop2[0], oPopup2._$BlockRef[0], $oPop1[0]]), "BlockLayer and Popup should be rendered in correct order");
 
 			oPopup2.close();
 		};
 
 		var fnClosed1 = function() {
-			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-
 			setTimeout(function() {
-				assert.equal($oDomRefBL.css("visibility"), "hidden", "BlockLayer should be hidden");
+				assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "BlockLayer should be hidden");
 				assert.ok(!jQuery("html").hasClass("sapUiBLyBack"), "CSS class should be removed from HTML-tag");
 
 				oPopup1.destroy();
@@ -1506,15 +1703,11 @@ sap.ui.define([
 		};
 
 		var fnClosed2 = function() {
-			var $oPop1 = oPopup1._$(/*bForceReRender*/ false, /*bGetOnly*/ true);
-			var iZIndex1 = parseInt($oPop1.css("z-index"));
-
 			var $oDomRefBL = jQuery("#sap-ui-blocklayer-popup");
-			var iZIndexBL = parseInt($oDomRefBL.css("z-index"));
 
 			assert.ok($oDomRefBL.length, "BlockLayer should still in DOM");
-
-			assert.ok(iZIndex1 && iZIndexBL && iZIndexBL < iZIndex1, "Z-Index of BlockLayer must be smaller than z-index of Popup1 now");
+			assert.ok(!$oDomRefBL.hasClass("sapUiBLyHidden"), "BlockLayer should be visible");
+			assert.strictEqual($oDomRefBL[0], oPopup1._$BlockRef[0], "BlockLayer DOM reference should be correct");
 
 			oPopup1.close();
 		};
@@ -1527,6 +1720,133 @@ sap.ui.define([
 		oPopup2.attachOpened(fnOpened);
 		oPopup2.attachClosed(fnClosed2);
 		oPopup2.open();
+	});
+
+	QUnit.test("Modal popup block layer should be in the top layer", function(assert) {
+		var done = assert.async();
+
+		var fnOpened = function() {
+			this.oPopup.detachOpened(fnOpened, this);
+
+			var oBlockRef = this.oPopup._$BlockRef[0];
+			assert.ok(oBlockRef, "Block layer DOM reference should exist");
+			assert.equal(oBlockRef.getAttribute("popover"), "manual", "Block layer should have popover='manual'");
+			assert.ok(oBlockRef.matches(":popover-open"), "Block layer should be in the top layer");
+			assert.equal(oBlockRef.id, "sap-ui-blocklayer-popup", "Block layer should have the expected ID");
+
+			this.oPopup.close();
+		};
+
+		var fnClosed = function() {
+			this.oPopup.detachClosed(fnClosed, this);
+
+			var oBlockRef = this.oPopup._$BlockRef[0];
+			assert.ok(oBlockRef.classList.contains("sapUiBLyHidden"), "Block layer should be hidden after closing");
+			assert.ok(!oBlockRef.matches(":popover-open"), "Block layer should not be in the top layer after closing");
+
+			done();
+		};
+
+		this.oPopup.setDurations(0, 0);
+		this.oPopup.attachOpened(fnOpened, this);
+		this.oPopup.attachClosed(fnClosed, this);
+		this.oPopup.open();
+	});
+
+	QUnit.test("Each stacked modal popup should have its own block layer", function(assert) {
+		var oPopup1DomRef = document.getElementById("popup1");
+		var oPopup2DomRef = document.getElementById("popup2");
+		var oPopup1 = new Popup(oPopup1DomRef, /*bModal*/ true);
+		var oPopup2 = new Popup(oPopup2DomRef, /*bModal*/ true);
+
+		var done = assert.async();
+		var fnOpened = function() {
+			var oBlockRef1 = oPopup1._$BlockRef[0];
+			var oBlockRef2 = oPopup2._$BlockRef[0];
+
+			assert.notStrictEqual(oBlockRef1, oBlockRef2, "Each modal popup should have its own block layer DOM element");
+
+			assert.ok(oBlockRef1.classList.contains("sapUiBLyHidden"), "First popup's block layer should be hidden");
+			assert.ok(!oBlockRef2.classList.contains("sapUiBLyHidden"), "Second popup's block layer should be visible");
+
+			assert.strictEqual(getBlockLayer(), oBlockRef2, "getBlockLayer() should return the topmost block layer");
+
+			oPopup2.close();
+		};
+
+		var fnClosed2 = function() {
+			var oBlockRef1 = oPopup1._$BlockRef[0];
+			var oBlockRef2 = oPopup2._$BlockRef[0];
+
+			assert.ok(!oBlockRef1.classList.contains("sapUiBLyHidden"), "First popup's block layer should be restored to visible");
+			assert.equal(oBlockRef1.id, "sap-ui-blocklayer-popup", "First popup's block layer should get the ID back");
+			assert.ok(oBlockRef1.matches(":popover-open"), "First popup's block layer should be in the top layer");
+
+			assert.ok(oBlockRef2.classList.contains("sapUiBLyHidden"), "Second popup's block layer should be hidden");
+			assert.ok(!oBlockRef2.matches(":popover-open"), "Second popup's block layer should not be in the top layer");
+
+			oPopup1.close();
+		};
+
+		var fnClosed1 = function() {
+			setTimeout(function() {
+				oPopup1.destroy();
+				oPopup2.destroy();
+				done();
+			}, 1);
+		};
+
+		oPopup1.setDurations(0, 0);
+		oPopup2.setDurations(0, 0);
+		oPopup1.attachClosed(fnClosed1);
+		oPopup2.attachOpened(fnOpened);
+		oPopup2.attachClosed(fnClosed2);
+		oPopup1.open();
+		oPopup2.open();
+	});
+
+	QUnit.test("setModal on open popup logs error and takes effect on next open", function(assert) {
+		var oPopup = new Popup(document.getElementById("popup1"), /*bModal*/ false);
+		var oLogSpy = this.spy(Log, "error");
+		oPopup.setDurations(0, 0);
+
+		var pOpened = waitTillOpen(oPopup);
+		oPopup.open();
+		return pOpened.then(function() {
+			var oDomRef = document.getElementById("popup1");
+
+			assert.ok(oDomRef.matches(":popover-open"), "Popup content should be in the top layer");
+			assert.notOk(oPopup._$BlockRef, "No block layer should exist before setModal");
+
+			// Switch to modal while popup is open — should log error and NOT create block layer
+			oPopup.setModal(true);
+
+			assert.ok(oLogSpy.calledWith(sinon.match("changing modality while the popup is open")),
+				"Error should be logged when setModal is called while open");
+			assert.notOk(oPopup._$BlockRef, "Block layer should NOT be created when setModal is called while open");
+
+			var pClosed = waitTillClose(oPopup);
+			oPopup.close();
+			return pClosed;
+		}).then(function() {
+			// Reopen — now the modal setting should take effect
+			var pOpened2 = waitTillOpen(oPopup);
+			oPopup.open();
+			return pOpened2;
+		}).then(function() {
+			var oDomRef = document.getElementById("popup1");
+			var oBlockRef = oPopup._$BlockRef && oPopup._$BlockRef[0];
+
+			assert.ok(oBlockRef, "Block layer should be created on reopen with modal=true");
+			assert.ok(oBlockRef.matches(":popover-open"), "Block layer should be in the top layer");
+			assert.ok(oDomRef.matches(":popover-open"), "Popup content should still be in the top layer");
+
+			var pClosed = waitTillClose(oPopup);
+			oPopup.close();
+			return pClosed;
+		}).then(function() {
+			oPopup.destroy();
+		});
 	});
 
 	QUnit.test("Should mark only the highest popup content as user selectable - only modal popups", function(assert){
@@ -1839,131 +2159,115 @@ sap.ui.define([
 		var oPopup3 = new Popup(oPopup3DomRef, /*bModal*/ false);
 		var oPopup4 = new Popup(oPopup4DomRef, /*bModal*/ true);
 
-		var done = assert.async();
-
 		// Clear any leftover selection from previous tests
 		document.getSelection().removeAllRanges();
 
-		var fnOpened3 = function(){
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "The text selection should be preserved when a non-modal popup opens.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-			QUnitUtils.triggerSelectAll();
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
-
-			// switch to modal state
-			oPopup3.setModal(true);
-
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.ok(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should be marked explicitly as user selectable.");
-			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should be marked explicitly as not user selectable.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-
-			QUnitUtils.triggerSelectAll();
-
-			assert.ok(QUnitUtils.isSelectedTextEqual("OpenPopup"), "The selected text should be correct 'OpenPopup'.");
-
-			// switch to non modal state
-			oPopup3.setModal(false);
-
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-			QUnitUtils.triggerSelectAll();
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
-			oPopup3.close();
-		};
-
-		var fnClosed3 = function(){
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "The text selection should be preserved when a non-modal popup closes.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiUserSelectable"), "The content of the whole html document should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "The text selection should still be preserved.");
-			oPopup4.open();
-		};
-
-		var fnOpened4 = function(){
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.ok(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as user selectable.");
-			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should be marked explicitly as not user selectable.");
-
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as not user selectable.");
-
-			QUnitUtils.triggerSelectAll();
-
-			assert.ok(QUnitUtils.isSelectedTextEqual("Button"), "The selected text should be correct 'Button'.");
-
-			// switch to non modal state
-			oPopup4.setModal(false);
-
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as not user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-			QUnitUtils.triggerSelectAll();
-			assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
-
-			// switch to modal state
-			oPopup4.setModal(true);
-
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as not user selectable.");
-
-			assert.ok(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should be marked explicitly as user selectable.");
-			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should be marked explicitly as not user selectable.");
-
-			QUnitUtils.triggerSelectAll();
-
-			assert.ok(QUnitUtils.isSelectedTextEqual("Button"), "The selected text should be correct 'Button'.");
-			oPopup4.close();
-		};
-
-		var fnClosed4 = function(){
-			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as user selectable.");
-			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup4.getId() + " should not be marked explicitly as not user selectable.");
-			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-			oPopup3.destroy();
-			oPopup4.destroy();
-			done();
-		};
-
 		oPopup3.setDurations(0, 0);
-		oPopup3.attachOpened(fnOpened3);
-		oPopup3.attachClosed(fnClosed3);
-
 		oPopup4.setDurations(0, 0);
-		oPopup4.attachOpened(fnOpened4);
-		oPopup4.attachClosed(fnClosed4);
 
 		assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected.");
 		QUnitUtils.triggerSelectAll();
 		assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
 
 		// changing the modal state of not opened popup should not have any effect
-		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as user selectable.");
-		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-		assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-		QUnitUtils.triggerSelectAll();
-		assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
+		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "popup3 should not be marked as user selectable before open.");
+		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "popup3 should not be marked as not user selectable before open.");
+		assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable before open.");
 
-		// switch to modal state
+		// switch to modal state while closed — no visible effect yet
 		oPopup3.setModal(true);
 
-		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as user selectable.");
-		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiNotUserSelectable"), "The content of popup with ID: " + oPopup3.getId() + " should not be marked explicitly as not user selectable.");
-		assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "The content of the whole html document should not be marked explicitly as not user selectable.");
-		QUnitUtils.triggerSelectAll();
-		assert.ok(QUnitUtils.isSelectedTextEqual(), "There should be any text selected.");
+		assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "popup3 should not be marked as user selectable after setModal while closed.");
+		assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable after setModal while closed.");
 
-		// switch to non modal state
+		// switch back to non-modal before opening
 		oPopup3.setModal(false);
 
+		// Open popup3 as non-modal
+		var pOpened3 = waitTillOpen(oPopup3);
 		oPopup3.open();
+		return pOpened3.then(function() {
+			assert.ok(QUnitUtils.isSelectedTextEqual(), "Text selection should be preserved when non-modal popup opens.");
+			assert.notOk(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "popup3 (non-modal) should not be marked as user selectable.");
+			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable with non-modal popup.");
+
+			// Close popup3
+			var pClosed3 = waitTillClose(oPopup3);
+			oPopup3.close();
+			return pClosed3;
+		}).then(function() {
+			// Set to modal and reopen
+			oPopup3.setModal(true);
+			var pOpened3b = waitTillOpen(oPopup3);
+			oPopup3.open();
+			return pOpened3b;
+		}).then(function() {
+			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected with modal popup.");
+			assert.ok(jQuery(oPopup3DomRef).hasClass("sapUiUserSelectable"), "popup3 (modal) should be marked as user selectable.");
+			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should be marked as not user selectable with modal popup.");
+
+			QUnitUtils.triggerSelectAll();
+			assert.ok(QUnitUtils.isSelectedTextEqual("OpenPopup"), "Selected text should be correct 'OpenPopup'.");
+
+			// Close popup3 (modal)
+			var pClosed3b = waitTillClose(oPopup3);
+			oPopup3.close();
+			return pClosed3b;
+		}).then(function() {
+			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable after modal popup closes.");
+
+			// Now open popup4 (already modal from constructor)
+			var pOpened4 = waitTillOpen(oPopup4);
+			oPopup4.open();
+			return pOpened4;
+		}).then(function() {
+			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected with modal popup4.");
+			assert.ok(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "popup4 (modal) should be marked as user selectable.");
+			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should be marked as not user selectable.");
+
+			QUnitUtils.triggerSelectAll();
+			assert.ok(QUnitUtils.isSelectedTextEqual("Button"), "Selected text should be correct 'Button'.");
+
+			// Close popup4
+			var pClosed4 = waitTillClose(oPopup4);
+			oPopup4.close();
+			return pClosed4;
+		}).then(function() {
+			// Set to non-modal and reopen
+			oPopup4.setModal(false);
+			var pOpened4b = waitTillOpen(oPopup4);
+			oPopup4.open();
+			return pOpened4b;
+		}).then(function() {
+			assert.notOk(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "popup4 (non-modal) should not be marked as user selectable.");
+			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable with non-modal popup.");
+
+			// Close popup4
+			var pClosed4b = waitTillClose(oPopup4);
+			oPopup4.close();
+			return pClosed4b;
+		}).then(function() {
+			// Set back to modal and reopen for final check
+			oPopup4.setModal(true);
+			var pOpened4c = waitTillOpen(oPopup4);
+			oPopup4.open();
+			return pOpened4c;
+		}).then(function() {
+			assert.notOk(QUnitUtils.isSelectedTextEqual(), "There should not be any text selected with re-opened modal popup4.");
+			assert.ok(jQuery(oPopup4DomRef).hasClass("sapUiUserSelectable"), "popup4 (modal again) should be marked as user selectable.");
+			assert.ok(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should be marked as not user selectable.");
+
+			QUnitUtils.triggerSelectAll();
+			assert.ok(QUnitUtils.isSelectedTextEqual("Button"), "Selected text should be correct 'Button'.");
+
+			var pClosed4c = waitTillClose(oPopup4);
+			oPopup4.close();
+			return pClosed4c;
+		}).then(function() {
+			assert.notOk(jQuery("html").hasClass("sapUiNotUserSelectable"), "html should not be marked as not user selectable after all popups closed.");
+			oPopup3.destroy();
+			oPopup4.destroy();
+		});
 	});
 
 	QUnit.test("Should not clear text selection when non-modal popup opens or closes", function(assert){
@@ -2760,7 +3064,7 @@ sap.ui.define([
 
 		var fnClosed = function() {
 			const oBlockLayer = document.getElementById("sap-ui-blocklayer-popup");
-			assert.equal(oBlockLayer.style.visibility, "visible", "blocklayer is still visible");
+			assert.ok(!oBlockLayer.classList.contains("sapUiBLyHidden"), "blocklayer is still visible");
 			assert.ok(oBlockLayer.classList.contains("myCustomClass"), "Custom css class should be restored on blocklayer.");
 
 			done();
@@ -2911,10 +3215,13 @@ sap.ui.define([
 
 			assert.equal(oSecondCallParams.visible, false,
 				"Block layer should be set hidden after all popups have been closed");
-			assert.ok(oSecondCallParams.zIndex, "Contains popup zIndex for setting blocking layer");
+			assert.ok(oSecondCallParams.hasOwnProperty("zIndex"), "Contains popup zIndex for setting blocking layer");
 
 
 			oFireBlockLayerChangeSpy.restore();
+
+			oPopup1.destroy();
+			oPopup2.destroy();
 			fnDone();
 		};
 
@@ -2925,7 +3232,7 @@ sap.ui.define([
 
 			assert.equal(oFirstCallParams.visible, true,
 				"Block layer should be set visible after first popup got opened");
-			assert.ok(oFirstCallParams.zIndex, "Contains blocking layer zIndex of last popup");
+			assert.ok(oFirstCallParams.hasOwnProperty("zIndex"), "Contains blocking layer zIndex of last popup");
 
 			Popup.attachBlockLayerStateChange(fnClosingHandler);
 		};
@@ -2938,8 +3245,6 @@ sap.ui.define([
 		oPopup2.open();
 		oPopup2.close();
 		oPopup1.close();
-		oPopup1.destroy();
-		oPopup2.destroy();
 	});
 
 	if (!Localization.getRTL()) {
@@ -2967,6 +3272,33 @@ sap.ui.define([
 			oPopup.open("end top", "end bottom", oButton);
 		});
 	}
+
+	QUnit.test("Closing an already-closed popup should not throw", function(assert) {
+		var done = assert.async();
+
+		this.oPopup.setDurations(0, 0);
+
+		var fnClosed = function() {
+			this.oPopup.detachClosed(fnClosed, this);
+
+			// Calling close again on an already-closed popup should not throw
+			// (hidePopover() on a non-showing element is guarded by hasAttribute check)
+			assert.ok(true, "First close completed");
+
+			try {
+				this.oPopup.close();
+				assert.ok(true, "Second close() call should not throw");
+			} catch (e) {
+				assert.ok(false, "Second close() call should not throw but threw: " + e.message);
+			}
+
+			done();
+		};
+
+		this.oPopup.attachClosed(fnClosed, this);
+		this.oPopup.open();
+		this.oPopup.close();
+	});
 
 	function waitTillOpen(oPopup) {
 		return new Promise(function(resolve, reject) {
@@ -3181,6 +3513,11 @@ sap.ui.define([
 
 			return oPopupClosePromise;
 		}).then(function() {
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(!oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the open popup is visible");
+			assert.strictEqual(getBlockLayer(), oPopup1._$BlockRef[0], "The blocklayer of the open popup is the one which is visible");
+
 			compareClientRect(getBlockLayer().getBoundingClientRect(), oWithinArea1.getBoundingClientRect(), assert);
 
 			var oPopup1ClosePromise = waitTillClose(oPopup1);
@@ -3188,7 +3525,10 @@ sap.ui.define([
 
 			return oPopup1ClosePromise;
 		}).then(function() {
-			assert.strictEqual(getBlockLayer().style.visibility, "hidden", "The blocklayer is hidden from the ui.");
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
 
 			oPopup.destroy();
 			oPopup1.destroy();
@@ -3223,6 +3563,11 @@ sap.ui.define([
 
 			return oPopup1ClosePromise;
 		}).then(function() {
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(!oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the open popup is visible");
+			assert.strictEqual(getBlockLayer(), oPopup._$BlockRef[0], "The blocklayer of the open popup is the one which is visible");
+
 			compareClientRect(getBlockLayer().getBoundingClientRect(), oWithinArea.getBoundingClientRect(), assert);
 
 			var oPopupClosePromise = waitTillClose(oPopup);
@@ -3230,7 +3575,10 @@ sap.ui.define([
 
 			return oPopupClosePromise;
 		}).then(function() {
-			assert.strictEqual(getBlockLayer().style.visibility, "hidden", "The blocklayer is hidden from the ui.");
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
 
 			oPopup.destroy();
 			oPopup1.destroy();
@@ -3266,6 +3614,11 @@ sap.ui.define([
 
 			return oPopup1ClosePromise;
 		}).then(function() {
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(!oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the open popup is visible");
+			assert.strictEqual(getBlockLayer(), oPopup._$BlockRef[0], "The blocklayer of the open popup is the one which is visible");
+
 			compareClientRect(getBlockLayer().getBoundingClientRect(), oWithinArea.getBoundingClientRect(), assert);
 
 			var oPopupClosePromise = waitTillClose(oPopup);
@@ -3273,7 +3626,10 @@ sap.ui.define([
 
 			return oPopupClosePromise;
 		}).then(function() {
-			assert.strictEqual(getBlockLayer().style.visibility, "hidden", "The blocklayer is hidden from the ui.");
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
 
 			oPopup.destroy();
 			oPopup1.destroy();
@@ -3310,6 +3666,11 @@ sap.ui.define([
 
 			return oPopup1ClosePromise;
 		}).then(function() {
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(!oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the open popup is visible");
+			assert.strictEqual(getBlockLayer(), oPopup._$BlockRef[0], "The blocklayer of the open popup is the one which is visible");
+
 			var oClientRect = getBlockLayer().getBoundingClientRect();
 			assert.ok(Math.abs(oClientRect.width - document.documentElement.clientWidth) < 1, "The blocklayer covers the entire screen width");
 			assert.ok(Math.abs(oClientRect.height - document.documentElement.clientHeight) < 1, "The blocklayer covers the entire screen height");
@@ -3319,7 +3680,10 @@ sap.ui.define([
 
 			return oPopupClosePromise;
 		}).then(function() {
-			assert.strictEqual(getBlockLayer().style.visibility, "hidden", "The blocklayer is hidden from the ui.");
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
 
 			oPopup.destroy();
 			oPopup1.destroy();
@@ -3390,7 +3754,10 @@ sap.ui.define([
 
 			return oPopupClosePromise;
 		}).then(function() {
-			assert.strictEqual(getBlockLayer().style.visibility, "hidden", "The blocklayer is hidden from the ui.");
+			assert.ok(oPopup._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
+			assert.ok(oPopup1._$BlockRef.hasClass("sapUiBLyHidden"), "The blocklayer of the closed popup is hidden");
+			assert.ok(!oPopup1._$BlockRef[0].id, "The blocklayer of the closed popup has no id");
 
 			oTestContent.removeChild(oAppDom);
 			oPopup.destroy();

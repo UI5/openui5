@@ -119,7 +119,7 @@ sap.ui.define([
 
 		this._opening = true;
 		this._forceShellHeaderVisible();
-		this._getPopup().setModal(true, Popup.blStack.length == 0 && this._getAnimActive() ? "sapUiUfdShellOvrlyBly sapUiUfdShellOvrlyBlyTp" : "");
+		this._getPopup().setModal(true, this._getAnimActive() ? "sapUiUfdShellOvrlyBly sapUiUfdShellOvrlyBlyTp" : "");
 		this._getPopup().open(0, Popup.Dock.BeginTop, Popup.Dock.BeginTop, window, "0 0", "none");
 		var oSearch = this.getSearch();
 		if (oSearch) {
@@ -154,7 +154,7 @@ sap.ui.define([
 
 		setTimeout(function(){
 			var $Bl = jQuery(document.getElementById("sap-ui-blocklayer-popup"));
-			if (Popup.blStack.length == 1 && this._getAnimActive() && $Bl.hasClass("sapUiUfdShellOvrlyBly")) {
+			if (this._getAnimActive() && $Bl.hasClass("sapUiUfdShellOvrlyBly")) {
 				$Bl.toggleClass("sapUiUfdShellOvrlyBlyTp", true);
 			}
 		}.bind(this), Math.max(this._getAnimDuration(false) - this._getBLAnimDuration(), 0));

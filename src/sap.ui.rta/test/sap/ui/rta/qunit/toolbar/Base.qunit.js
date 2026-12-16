@@ -116,45 +116,6 @@ sap.ui.define([
 			}.bind(this));
 		});
 
-		QUnit.test("setZIndex() method", function(assert) {
-			return this.oToolbar.show().then(async function() {
-				var iInitialZIndex = parseInt(getComputedStyle(this.oToolbar.getDomRef())["z-index"]);
-				assert.strictEqual(this.oToolbar.getZIndex(), iInitialZIndex, "z-index is rendered properly");
-
-				var iZIndex = iInitialZIndex + 1;
-				this.oToolbar.setZIndex(iZIndex);
-				await nextUIUpdate();
-				assert.strictEqual(parseInt(getComputedStyle(this.oToolbar.getDomRef())["z-index"]), iZIndex, "z-index is updated properly");
-			}.bind(this));
-		});
-
-		QUnit.test("bringToFront() method", function(assert) {
-			return this.oToolbar.show().then(function() {
-				var iInitialZIndex = this.oToolbar.getZIndex();
-				this.oToolbar.bringToFront();
-				assert.ok(this.oToolbar.getZIndex() > iInitialZIndex, "current z-index is bigger than initial");
-			}.bind(this));
-		});
-
-		QUnit.test("bringToFront() method with BusyIndicator", function(assert) {
-			var fnDone = assert.async();
-			var fnOpen = function() {
-				this.oToolbar.show().then(function() {
-					this.oToolbar.bringToFront(); // explicit call regardless it"s being called in show() method already
-					assert.ok(this.oToolbar.getZIndex() + 2 < BusyIndicator.oPopup._iZIndex, "current z-index should be at least on 2 units lower");
-
-					// clean up
-					BusyIndicator.hide();
-					BusyIndicator.detachOpen(fnOpen, this);
-
-					fnDone();
-				}.bind(this));
-			};
-
-			BusyIndicator.attachOpen(fnOpen, this);
-			BusyIndicator.show(); // runs test
-		});
-
 		QUnit.test("buildControls() method", function(assert) {
 			return this.oToolbar.buildControls().then(function(aControls) {
 				assert.ok(Array.isArray(aControls) && aControls.length === 0, "returns an empty array");
