@@ -253,6 +253,83 @@ sap.ui.define([
 		fnLogErrorSpy.restore();
 	});
 
+	QUnit.test("should return true without logging for 'label' when propertyKey is '$search'", function (assert) {
+		const fnLogErrorSpy = sinon.spy(Log, "error");
+
+		const fnGetIdStub = sinon.stub().returns("__control0");
+		const fnGetPropertyKeyStub = sinon.stub().returns("$search");
+		const fnGetPropertyStub = sinon.stub().returns("");
+		const fnIsPropertyInitialStub = sinon.stub().returns(false);
+		const fnIsBoundStub = sinon.stub().returns(false);
+		const oControlMock = {
+			getId: fnGetIdStub,
+			getPropertyKey: fnGetPropertyKeyStub,
+			getProperty: fnGetPropertyStub,
+			isPropertyInitial: fnIsPropertyInitialStub,
+			isBound: fnIsBoundStub
+		};
+
+		const bReturnValue = PropertyInfoValidator.checkMandatoryProperty(oControlMock, "label");
+
+		assert.ok(bReturnValue, "should return true");
+		assert.ok(fnLogErrorSpy.notCalled, "should not log an error");
+		assert.ok(fnIsPropertyInitialStub.notCalled, "should not call 'isPropertyInitial'");
+		assert.ok(fnGetPropertyStub.notCalled, "should not call 'getProperty'");
+
+		fnLogErrorSpy.restore();
+	});
+
+	QUnit.test("should still validate 'label' when propertyKey is not '$search'", function (assert) {
+		const fnLogErrorSpy = sinon.spy(Log, "error");
+
+		const sId = "__control0";
+		const fnGetIdStub = sinon.stub().returns(sId);
+		const fnGetPropertyKeyStub = sinon.stub().returns("someProperty");
+		const fnGetPropertyStub = sinon.stub().returns("");
+		const fnIsPropertyInitialStub = sinon.stub().returns(false);
+		const fnIsBoundStub = sinon.stub().returns(false);
+		const fnGetBindingStub = sinon.stub().returns(undefined);
+		const oControlMock = {
+			getId: fnGetIdStub,
+			getPropertyKey: fnGetPropertyKeyStub,
+			getProperty: fnGetPropertyStub,
+			isPropertyInitial: fnIsPropertyInitialStub,
+			isBound: fnIsBoundStub,
+			getBinding: fnGetBindingStub
+		};
+
+		const bReturnValue = PropertyInfoValidator.checkMandatoryProperty(oControlMock, "label");
+
+		assert.notOk(bReturnValue, "should return false");
+		assert.ok(fnLogErrorSpy.calledOnce, "should log an error");
+		assert.ok(fnLogErrorSpy.calledWith(`sap.ui.mdc.util.PropertyInfoValidator: Control '${sId}' is missing mandatory property 'label'`), "should log correct error");
+
+		fnLogErrorSpy.restore();
+	});
+
+	QUnit.test("should still validate '$search' for properties other than 'label'", function (assert) {
+		const sId = "__control0";
+		const fnGetIdStub = sinon.stub().returns(sId);
+		const fnGetPropertyKeyStub = sinon.stub().returns("$search");
+		const fnGetPropertyStub = sinon.stub().returns("");
+		const fnIsPropertyInitialStub = sinon.stub().returns(false);
+		const fnIsBoundStub = sinon.stub().returns(false);
+		const fnGetBindingStub = sinon.stub().returns(undefined);
+		const oControlMock = {
+			getId: fnGetIdStub,
+			getPropertyKey: fnGetPropertyKeyStub,
+			getProperty: fnGetPropertyStub,
+			isPropertyInitial: fnIsPropertyInitialStub,
+			isBound: fnIsBoundStub,
+			getBinding: fnGetBindingStub
+		};
+
+		const bReturnValue = PropertyInfoValidator.checkMandatoryProperty(oControlMock, "dataType");
+
+		assert.notOk(bReturnValue, "should return false and still validate other mandatory properties");
+		assert.ok(fnIsPropertyInitialStub.calledOnce, "should call 'isPropertyInitial'");
+	});
+
 	QUnit.module("checkMandatoryProperties");
 
 	const MANDATORY_PROPERTIES = {

@@ -75,6 +75,11 @@ sap.ui.define([
 			return false;
 		}
 
+		// $search is a pseudo-property and by design has no label
+		if (sPropertyName === "label" && oControl.getPropertyKey?.() === "$search") {
+			return true;
+		}
+
 		// as bound propertys are never initial even if there is no existing binding right now check the binding too
 		if (oControl.isBound(sPropertyName) && !oControl.getBinding(sPropertyName) && !Object.hasOwn(oControl.mProperties, sPropertyName)) {
 			return false;
