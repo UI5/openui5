@@ -95,6 +95,15 @@ sap.ui.define(["sap/ui/Device"], function (Device) {
 					]
 				}
 			},
+			"FilterPanel": {
+				group: "UI Panels",
+				module: "./panels/FilterPanel.qunit",
+				ui5: {
+					libs: [
+						"sap.ui.mdc"
+					]
+				}
+			},
 			"GroupView": {
 				group: "UI Panels",
 				module: "./panels/GroupView.qunit",
