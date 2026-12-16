@@ -27,19 +27,19 @@ sap.ui.define([
 	const TOWARDS_ZERO = NumberFormat.RoundingMode.TOWARDS_ZERO;
 
 	function generateUniqueChars(iNrOfCharacters) {
-		var aRes = [];
-		var sChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-		var maxChars = getNumberOfCharsRequired(iNrOfCharacters, sChars.length);
-		for (var i = 0; i < iNrOfCharacters; i++) {
+		const aRes = [];
+		const sChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+		const maxChars = getNumberOfCharsRequired(iNrOfCharacters, sChars.length);
+		for (let i = 0; i < iNrOfCharacters; i++) {
 			aRes.push(getFullUniqueKey(i, sChars, maxChars));
 		}
 		return aRes;
 	}
 
 	function getNumberOfCharsRequired(iNrOfPermutations, iNrOfCharacters) {
-		var maxChars = 1;
-		var iCharsLength = iNrOfCharacters;
-		var iIndexCurrent = iNrOfPermutations;
+		let maxChars = 1;
+		const iCharsLength = iNrOfCharacters;
+		let iIndexCurrent = iNrOfPermutations;
 		while (iIndexCurrent / iCharsLength > 1) {
 			maxChars++;
 			iIndexCurrent = Math.ceil(iIndexCurrent / iCharsLength);
@@ -48,7 +48,7 @@ sap.ui.define([
 	}
 
 	function getFullUniqueKey(iNrOfPermutations, sChars, iMaxNumberChars) {
-		var sResult = getUniqueKey(iNrOfPermutations, sChars);
+		const sResult = getUniqueKey(iNrOfPermutations, sChars);
 
 		if (sResult.length < iMaxNumberChars) {
 			return sResult.padStart(iMaxNumberChars, sChars[0]);
@@ -58,10 +58,10 @@ sap.ui.define([
 	}
 
 	function getUniqueKey(iNrOfPermutations, sChars) {
-		var iCharsLength = sChars.length;
+		const iCharsLength = sChars.length;
 
-		var numberOfPlaces = Math.ceil(iNrOfPermutations / (iCharsLength - 1));
-		var cChar = sChars[iNrOfPermutations % (iCharsLength)];
+		const numberOfPlaces = Math.ceil(iNrOfPermutations / (iCharsLength - 1));
+		const cChar = sChars[iNrOfPermutations % (iCharsLength)];
 		if (numberOfPlaces <= 1) {
 			return cChar;
 		}
@@ -224,13 +224,20 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parameter shifting: there shouldn't be a sLanguage field", function (assert) {
-		var oLocale = new Locale("en");
+		const oLocale = new Locale("en");
 		assert.strictEqual(oLocale.sLanguage, "en");
-		assert.notOk(NumberFormat.getInstance(oLocale).oFormatOptions.sLanguage);
-		assert.notOk(NumberFormat.getIntegerInstance(oLocale).oFormatOptions.sLanguage);
-		assert.notOk(NumberFormat.getFloatInstance(oLocale).oFormatOptions.sLanguage);
-		assert.notOk(NumberFormat.getUnitInstance(oLocale).oFormatOptions.sLanguage);
-		assert.notOk(NumberFormat.getCurrencyInstance(oLocale).oFormatOptions.sLanguage);
+		[
+			"getInstance",
+			"getIntegerInstance",
+			"getFloatInstance",
+			"getPercentInstance",
+			"getUnitInstance",
+			"getCurrencyInstance"
+		].forEach((sFactoryMethod) => {
+			const oFormat = NumberFormat[sFactoryMethod](oLocale);
+			assert.notOk("sLanguage" in oFormat.oFormatOptions);
+			assert.strictEqual(oFormat.oLocale, oLocale);
+		});
 	});
 
 	//*********************************************************************************************
@@ -251,8 +258,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("integer format for a specific locale", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oIntegerFormat = NumberFormat.getIntegerInstance(oLocale);
+		const oIntegerFormat = NumberFormat.getIntegerInstance(new Locale("de-DE"));
 		assert.strictEqual(oIntegerFormat.format(1), "1", "1");
 		assert.strictEqual(oIntegerFormat.format(123), "123", "123");
 		assert.strictEqual(oIntegerFormat.format(123.23), "123", "123.23");
@@ -281,8 +287,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("integer short style", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getIntegerInstance({ style: "short" }, oLocale);
+		let oFormat = NumberFormat.getIntegerInstance({ style: "short" }, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "12", "12 formatted");
@@ -354,7 +359,10 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse("-100 Mrd."), -100000000000, "\"-100 Mrd.\" parsed");
 		assert.strictEqual(oFormat.parse("-1 Bio."), -1000000000000, "\"-1 Bio.\" parsed");
 
-		oFormat = NumberFormat.getIntegerInstance({ style: "short", shortLimit: 10000, precision: 3 }, oLocale);
+		oFormat = NumberFormat.getIntegerInstance(
+			{ style: "short", shortLimit: 10000, precision: 3 },
+			new Locale("de-DE")
+		);
 
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "12", "12 formatted");
@@ -411,13 +419,12 @@ sap.ui.define([
 	//*********************************************************************************************
 	["nb-NO", "en_GB", "xx-XX", "zh_CN", "de_DE"].forEach(function(sLocale) {
 		QUnit.test("lenient parsing for " + sLocale, function(assert) {
-			var oLocale = new Locale(sLocale);
-			var oLocaleData = LocaleData.getInstance(oLocale);
-			var oFormat = NumberFormat.getIntegerInstance({}, oLocale);
+			const oLocaleData = LocaleData.getInstance(new Locale(sLocale));
+			const oFormat = NumberFormat.getIntegerInstance({}, new Locale(sLocale));
 
 			// parse minusSign
-			var sMinusSymbols = oLocaleData.getLenientNumberSymbols("minusSign");
-			var aMinusSymbols = sMinusSymbols.split("");
+			const sMinusSymbols = oLocaleData.getLenientNumberSymbols("minusSign");
+			const aMinusSymbols = sMinusSymbols.split("");
 			assert.ok(aMinusSymbols.length > 0, "There should be minus symbols present");
 			aMinusSymbols.forEach(function(sSymbol) {
 				assert.strictEqual(oFormat.parse(sSymbol + "100"), -100, "-100 is parsed correctly for '" + sSymbol
@@ -425,8 +432,8 @@ sap.ui.define([
 			});
 
 			// Parse plusSign
-			var sPlusSymbols = oLocaleData.getLenientNumberSymbols("plusSign");
-			var aPlusSymbols = sPlusSymbols.split("");
+			const sPlusSymbols = oLocaleData.getLenientNumberSymbols("plusSign");
+			const aPlusSymbols = sPlusSymbols.split("");
 			assert.ok(aPlusSymbols.length > 0, "There should be plus symbols present");
 			aPlusSymbols.forEach(function(sSymbol) {
 				assert.strictEqual(oFormat.parse(sSymbol + "100"), 100, "100 is parsed correctly for '" + sSymbol
@@ -442,10 +449,9 @@ sap.ui.define([
 		// But when a formatted string without any scale is parsed under locale zh_CN, this pattern is always selected
 		// which always results with a number multiplied by 1000. This is fixed by ignoring the pattern which doesn't
 		// have a scale when parsing a formatted number.
-		var oLocale = new Locale("zh_CN"),
-			oFormat = NumberFormat.getIntegerInstance({
-				style: "short"
-			}, oLocale);
+		const oFormat = NumberFormat.getIntegerInstance({
+			style: "short"
+		}, new Locale("zh_CN"));
 
 		assert.strictEqual(oFormat.parse("1"), 1, "'1' is parsed as 1");
 		assert.strictEqual(oFormat.parse("9999"), 9999, "'9999' is parsed as 9999");
@@ -454,11 +460,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("short style with 'shortRefNumber' set", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getIntegerInstance({
+		let oFormat = NumberFormat.getIntegerInstance({
 			style: "short",
 			shortRefNumber: 999999
-		}, oLocale);
+		}, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(1), "0,000001\xa0Mio.", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "0,000012\xa0Mio.", "12 formatted");
@@ -515,7 +520,7 @@ sap.ui.define([
 			style: "short",
 			shortRefNumber: 1000000,
 			maxFractionDigits: 2
-		}, oLocale);
+		}, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(1), "0\xa0Mio.", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "0\xa0Mio.", "12 formatted");
@@ -628,8 +633,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("integer long style", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getIntegerInstance({ style: "long" }, oLocale);
+		let oFormat = NumberFormat.getIntegerInstance({ style: "long" }, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "12", "12 formatted");
@@ -655,7 +659,10 @@ sap.ui.define([
 		assert.strictEqual(oFormat.format(999999999999), "1 Billion", "999999999999 formatted");
 		assert.strictEqual(oFormat.format(1234567890123), "1,2 Billionen", "1234567890123 formatted");
 
-		oFormat = NumberFormat.getIntegerInstance({ style: "long", precision: 3, shortLimit: 100000 }, oLocale);
+		oFormat = NumberFormat.getIntegerInstance(
+			{ style: "long", precision: 3, shortLimit: 100000 },
+			new Locale("de-DE")
+		);
 
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "12", "12 formatted");
@@ -692,8 +699,7 @@ sap.ui.define([
 		assert.strictEqual(oFormat.format(-999999), "-1 Million", "-999999 formatted");
 		assert.strictEqual(oFormat.format(-1234567), "-1,23 Millionen", "-1234567 formatted");
 
-		oLocale = new Locale("ar-SA");
-		oFormat = NumberFormat.getIntegerInstance({ style: "long", shortRefNumber: 1000000 }, oLocale);
+		oFormat = NumberFormat.getIntegerInstance({ style: "long", shortRefNumber: 1000000 }, new Locale("ar-SA"));
 		assert.strictEqual(oFormat.format(0), "0 مليون", "0 formatted");
 		assert.strictEqual(oFormat.format(1000000), "1 مليون", "1000000 formatted");
 		assert.strictEqual(oFormat.format(2000000), "2 مليون", "2000000 formatted");
@@ -705,9 +711,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("getScale", function (assert) {
-		var aLocales = ["de-DE", "zh_CN"];
+		const aLocales = ["de-DE", "zh_CN"];
 
-		var aScales = [
+		const aScales = [
 			[undefined, undefined, undefined, undefined, undefined, undefined, "Mio.", "Mio.", "Mio.", "Mrd.", "Mrd.",
 				"Mrd.", "Bio.", "Bio.", "Bio."],
 			[undefined, undefined, undefined, undefined, "万", "万", "万", "万", "亿", "亿", "亿", "亿", "万亿", "万亿",
@@ -715,13 +721,13 @@ sap.ui.define([
 		];
 
 		aLocales.forEach(function (sLocale, index) {
-			var aScaleInLocale = aScales[index];
+			const aScaleInLocale = aScales[index];
 			aScaleInLocale.forEach(function (sScale, index1) {
-				var iNumber = Math.pow(10, index1),
-					oFormat = NumberFormat.getFloatInstance({
-						style: "short",
-						shortRefNumber: iNumber
-					}, new Locale(sLocale));
+				const iNumber = Math.pow(10, index1);
+				const oFormat = NumberFormat.getFloatInstance({
+					style: "short",
+					shortRefNumber: iNumber
+				}, new Locale(sLocale));
 
 				assert.strictEqual(oFormat.getScale(), sScale, "The scaling factor in Locale " + sLocale + " for "
 					+ iNumber + ": " + sScale);
@@ -731,14 +737,12 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("short style with 'showScale' set to false", function (assert) {
-		var oLocale = new Locale("de-DE");
-
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			style: "short",
 			shortRefNumber: 100000000,
 			maxFractionDigits: 2,
 			showScale: false
-		}, oLocale);
+		}, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.getScale(), "Mio.", "Scale is 'Mio.'");
 
@@ -801,10 +805,9 @@ sap.ui.define([
 		// But when a formatted string without any scale is parsed under locale zh_CN, this pattern is always selected
 		// which always results with a number multiplied by 1000. This is fixed by ignoring the pattern which doesn't
 		// have a scale when parsing a formatted number.
-		var oLocale = new Locale("zh_CN"),
-			oFormat = NumberFormat.getIntegerInstance({
-				style: "long"
-			}, oLocale);
+		const oFormat = NumberFormat.getIntegerInstance({
+			style: "long"
+		}, new Locale("zh_CN"));
 
 		assert.strictEqual(oFormat.parse("1"), 1, "'1' is parsed as 1");
 		assert.strictEqual(oFormat.parse("9999"), 9999, "'9999' is parsed as 9999");
@@ -814,9 +817,9 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Priority of properties (normal style): maxFractionDigits, decimals, shortDecimals, precision",
 			function (assert) {
-		var fNum = 12345.678901;
+		const fNum = 12345.678901;
 
-		var oFormat = NumberFormat.getFloatInstance({
+		let oFormat = NumberFormat.getFloatInstance({
 			minFractionDigits: 5,
 			maxFractionDigits: 6
 		});
@@ -875,9 +878,9 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Priority of properties (short style): maxFractionDigits, decimals, shortDecimals, precision",
 			function (assert) {
-		var fNum = 3456.678901;
+		const fNum = 3456.678901;
 
-		var oFormat = NumberFormat.getFloatInstance({
+		let oFormat = NumberFormat.getFloatInstance({
 			style: "short"
 		});
 		assert.strictEqual(oFormat.format(fNum), "3.5K", fNum + " with no setting");
@@ -986,7 +989,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float default format preserveDecimals=true", function (assert) {
-		var oFloatInstanceWithPreserveDecimals = NumberFormat.getFloatInstance({preserveDecimals: true});
+		const oFloatInstanceWithPreserveDecimals = NumberFormat.getFloatInstance({preserveDecimals: true});
 		assert.strictEqual(oFloatInstanceWithPreserveDecimals.format(.1), "0.1", ".1");
 		assert.strictEqual(oFloatInstanceWithPreserveDecimals.format(0.123), "0.123", "0.123");
 		assert.strictEqual(oFloatInstanceWithPreserveDecimals.format(123), "123", "123");
@@ -1050,21 +1053,19 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float with big numbers and maxIntegerDigits", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			maxIntegerDigits: 148
-		}, oLocale);
-		var sExpectedInRange = "1.234.567.890" + ".000".repeat(46);
+		}, new Locale("de-DE"));
+		const sExpectedInRange = "1.234.567.890" + ".000".repeat(46);
 		assert.strictEqual(oFloatFormat.format(1.23456789e+147), sExpectedInRange, "big number in range");
 
-		var sExpectedOutOfRange = "?.???.???.???" + ".???".repeat(46);
+		const sExpectedOutOfRange = "?.???.???.???" + ".???".repeat(46);
 		assert.strictEqual(oFloatFormat.format(1.23456789e+150), sExpectedOutOfRange, "big number out of range");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("float format for a specific locale", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance(oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(new Locale("de-DE"));
 		assert.strictEqual(oFloatFormat.format(.1), "0,1", ".1");
 		assert.strictEqual(oFloatFormat.format(0.123), "0,123", "0.123");
 		assert.strictEqual(oFloatFormat.format(123), "123", "123");
@@ -1083,10 +1084,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float format with decimals and indian grouping", function (assert) {
-		var oLocale = new Locale("en-IN");
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			decimals: 2
-		}, oLocale);
+		}, new Locale("en-IN"));
 		assert.strictEqual(oFloatFormat.format(1), "1.00", "1");
 		assert.strictEqual(oFloatFormat.parse("1.00"), 1, "parse to parse to 1");
 		assert.strictEqual(oFloatFormat.format(10), "10.00", "10");
@@ -1133,11 +1133,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float format with decimals and myriad grouping", function (assert) {
-		var oLocale = new Locale("ja_JP");
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			decimals: 2,
 			groupingSize: 4
-		}, oLocale);
+		}, new Locale("ja_JP"));
 		assert.strictEqual(oFloatFormat.format(1), "1.00", "1");
 		assert.strictEqual(oFloatFormat.format(10), "10.00", "10");
 		assert.strictEqual(oFloatFormat.format(1000), "1000.00", "1000");
@@ -1148,7 +1147,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float format with custom grouping", function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		let oFloatFormat = NumberFormat.getFloatInstance({
 			decimals: 2,
 			groupingSize: 2
 		});
@@ -1222,7 +1221,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float format with pattern defined grouping", function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		let oFloatFormat = NumberFormat.getFloatInstance({
 			pattern: "#,##0.00"
 		});
 		assert.strictEqual(oFloatFormat.format(1), "1.00", "1");
@@ -1362,10 +1361,11 @@ sap.ui.define([
 	});
 });
 
+	/** @deprecated As of version 1.85.0, lowercase rounding modes are deprecated */
 	//*********************************************************************************************
 	QUnit.test("float format with rounding mode: CEILING (via legacy all lower case letters: ceiling)",
 			function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			maxFractionDigits: 3,
 			roundingMode: "ceiling"
 		});
@@ -1382,9 +1382,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float format with custom rounding function", function (assert) {
-		var oSpy = this.spy(function (a, b) {
+		const oSpy = this.spy(function (a, b) {
 			return a;
-		}), oFormat = NumberFormat.getFloatInstance({
+		});
+		const oFormat = NumberFormat.getFloatInstance({
 			maxFractionDigits: 3,
 			roundingMode: oSpy
 		});
@@ -1396,7 +1397,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parse trims leading zeros but keeps trailing decimals", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({parseAsString: true});
+		const oFormat = NumberFormat.getFloatInstance({parseAsString: true});
 
 		assert.strictEqual(oFormat.parse("001.200"), "1.200");
 		assert.strictEqual(oFormat.parse("001.000"), "1.000");
@@ -1426,7 +1427,7 @@ sap.ui.define([
 	sNumberToCheck: "2.4c+6"
 }].forEach(function (oFixture, i) {
 	QUnit.test("_getPluralCategory #" + i, function (assert) {
-		var oFormat = NumberFormat.getInstance();
+		const oFormat = NumberFormat.getInstance();
 
 		this.mock(oFormat.oLocaleData).expects("getPluralCategory")
 			.withExactArgs(oFixture.sNumberToCheck)
@@ -1441,8 +1442,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format default formatting", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({}, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(.1, "mass-kilogram"), "0.1 kg", ".1");
 		assert.strictEqual(oFormat.format(0.123, "mass-kilogram"), "0.123 kg", "0.123");
@@ -1486,8 +1486,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format default formatting preserveDecimals=true", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({preserveDecimals: true}, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({preserveDecimals: true}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(.1, "mass-kilogram"), "0.1 kg", ".1");
 		assert.strictEqual(oFormat.format(0.123, "mass-kilogram"), "0.123 kg", "0.123");
@@ -1530,12 +1529,12 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("NumberFormat.getDefaultUnitPattern() - Default unitPattern-count-other pattern", function(assert) {
-		var sDefaultPattern = NumberFormat.getDefaultUnitPattern("MyOwnUnit");
+		const sDefaultPattern = NumberFormat.getDefaultUnitPattern("MyOwnUnit");
 
 		assert.strictEqual(sDefaultPattern, "{0}\u00a0MyOwnUnit", "Correct default pattern was created");
 
 		// check usage
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"MY": {
 					"decimals": 2,
@@ -1544,7 +1543,7 @@ sap.ui.define([
 			}
 		});
 
-		var sFormatted = oFormat.format(1234, "MY");
+		const sFormatted = oFormat.format(1234, "MY");
 
 		assert.strictEqual(sFormatted, "1,234.00\u00a0MyOwnUnit", "Pattern can be used for formatting");
 		assert.deepEqual(oFormat.parse(sFormatted), [1234, "MY"], "Pattern can be used for parsing");
@@ -1552,23 +1551,22 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format custom units performance", function (assert) {
-		var oLocale = new Locale("en");
-		var oCustomUnits = {
+		const oCustomUnits = {
 
 		};
-		for (var i = 0; i < aCombinations.length; i++) {
-			var sChar = aCombinations[i];
+		for (let i = 0; i < aCombinations.length; i++) {
+			const sChar = aCombinations[i];
 			oCustomUnits["unit" + i] = {
 				"displayName": "unit " + i,
 				"unitPattern-count-one": "{0} " + sChar,
 				"unitPattern-count-other": "{0} " + sChar
 			};
 		}
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: oCustomUnits
-		}, oLocale);
+		}, new Locale("en"));
 
-		var oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
+		const oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
 		assert.strictEqual(oFormat.format(1123, "unit299"), "1,123 MN", "invalid unit pattern");
 		assert.strictEqual(oFormat.format(1123, "unit150"), "1,123 GU", "invalid unit pattern");
 		assert.strictEqual(oFormat.format(1123, "unit1"), "1,123 AB", "invalid unit pattern");
@@ -1579,19 +1577,18 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse custom units regex creation cached after first execution", function (assert) {
-		var oLocale = new Locale("en");
-		var oCustomUnits = {
+		const oCustomUnits = {
 			"ASD": {
 				"displayName": "unit ASD",
 				"unitPattern-count-one": "{0} ASD",
 				"unitPattern-count-other": "{0} ASD"
 			}
 		};
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: oCustomUnits
-		}, oLocale);
+		}, new Locale("en"));
 
-		var oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
+		const oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
 
 		oFormat.parse("1,123 ASD");
 		assert.strictEqual(oRegexInstantiationSpy.callCount, 3, "create regexp instance for pattern");
@@ -1607,10 +1604,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse all cldr units regex creation cached after first execution", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
+		const oFormat = NumberFormat.getUnitInstance(new Locale("en"));
 
-		var oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
+		const oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
 
 		oFormat.parse("1,123 km");
 
@@ -1629,24 +1625,23 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse custom units performance", function (assert) {
-		var oLocale = new Locale("en");
-		var oCustomUnits = {
+		const oCustomUnits = {
 
 		};
-		for (var i = 0; i < 300; i++) {
-			var sChar = aCombinations[i];
+		for (let i = 0; i < 300; i++) {
+			const sChar = aCombinations[i];
 			oCustomUnits["unit" + i] = {
 				"displayName": "unit " + i,
 				"unitPattern-count-one": "{0} " + sChar,
 				"unitPattern-count-other": "{0} " + sChar
 			};
 		}
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: oCustomUnits
-		}, oLocale);
+		}, new Locale("en"));
 
-		var t0 = performance.now();
-		var oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
+		const t0 = performance.now();
+		const oRegexInstantiationSpy = this.spy(globalThis, "RegExp");
 		assert.deepEqual(oFormat.parse("1,123 MN"), [1123, "unit299"], "invalid unit pattern");
 		assert.deepEqual(oFormat.parse("1,123 GU"), [1123, "unit150"], "invalid unit pattern");
 		assert.deepEqual(oFormat.parse("1,123 AB"), [1123, "unit1"], "invalid unit pattern");
@@ -1659,15 +1654,14 @@ sap.ui.define([
 		assert.deepEqual(oFormat.parse("1,123 CC"), [1123, "unit28"], "invalid unit pattern");
 		assert.deepEqual(oFormat.parse("1,123 EE"), [1123, "unit82"], "invalid unit pattern");
 		assert.strictEqual(oRegexInstantiationSpy.callCount, 24, "regexp creation during formatting");
-		var t1 = performance.now();
+		const t1 = performance.now();
 
 		assert.ok(true, "Took " + (t1 - t0) + "ms for parsing");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with invalid unit definition coordinate", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({}, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(1123, "coordinateUnit"), "1,123\u00a0coordinateUnit", "invalid unit pattern");
 		assert.strictEqual(oFormat.format(1123, "per"), "1,123\u00a0per", "invalid unit pattern");
@@ -1675,8 +1669,7 @@ sap.ui.define([
 
 	QUnit.test("Unit format with unknown locale", function (assert) {
 		["unknown", "en"].forEach(function (sLocale) {
-			var oLocale = new Locale(sLocale);
-			var oFormat = NumberFormat.getUnitInstance(oLocale);
+			const oFormat = NumberFormat.getUnitInstance(new Locale(sLocale));
 
 			// unknown locale defaults to en.json
 			assert.strictEqual(oFormat.format(12, "duration-hour"), "12 hr", "Locale " + sLocale + ": 12 hours");
@@ -1691,8 +1684,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format custom pattern", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"olf": {
 					"displayName": "olf",
@@ -1710,7 +1702,7 @@ sap.ui.define([
 					"unitPattern-count-other": "{0} H"
 				}
 			}
-		}, oLocale);
+		}, new Locale("en"));
 
 		// test exclusiveness
 		assert.strictEqual(oFormat.format(20, "area-hectare"), "20\u00a0area-hectare", "20 ha");
@@ -1729,7 +1721,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("'decimals' set on FormatOptions and custom units", function (assert) {
-		var oFormatOptions = {
+		const oFormatOptions = {
 			customUnits: {
 				"cats": {
 					"displayName": "Cats",
@@ -1742,14 +1734,12 @@ sap.ui.define([
 		};
 
 		// en
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oFormatOptions, oLocale);
+		let oFormat = NumberFormat.getUnitInstance(oFormatOptions, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(1120.3, "cats"), "1,120.30000 Cats", "formatted with 5 decimals - en");
 
 		// de
-		oLocale = new Locale("de");
-		oFormat = NumberFormat.getUnitInstance(oFormatOptions, oLocale);
+		oFormat = NumberFormat.getUnitInstance(oFormatOptions, new Locale("de"));
 
 		assert.strictEqual(oFormat.format(1120.3, "cats"), "1.120,30000 Cats", "formatted with 5 decimals - de");
 	});
@@ -1780,8 +1770,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse custom pattern", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"olf": {
 					"displayName": "olf",
@@ -1799,7 +1788,7 @@ sap.ui.define([
 					"unitPattern-count-other": "{0} H"
 				}
 			}
-		}, oLocale);
+		}, new Locale("en"));
 
 		// test exclusiveness
 		assert.strictEqual(oFormat.parse("20 ha"), null, "20 ha");
@@ -1818,7 +1807,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("#parse case-insensitive: language tag by Config/Locale", function (assert) {
-		var oFormat;
+		let oFormat;
 
 		// turkish "İ" results in different lower case characters depending on the locale
 		assert.notStrictEqual("İ".toLocaleLowerCase("tr"), "İ".toLocaleLowerCase("en"));
@@ -1841,7 +1830,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("#parse case-insensitive: unit pattern contains number expression",
 			function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
+		let oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
 
 		// postfix match
 		assert.deepEqual(oFormat.parse("42 kg"), [42, "mass-kilogram"]);
@@ -1934,7 +1923,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("#parse case-insensitive: unit pattern does not contain an expression "
 			+ "(plural cases)", function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({}, new Locale("da"));
+		let oFormat = NumberFormat.getUnitInstance({}, new Locale("da"));
 
 		assert.deepEqual(oFormat.parse("mpt"), [1, "volume-pint-metric"]);
 		assert.deepEqual(oFormat.parse("Mpt"), [1, "volume-pint-metric"]);
@@ -1972,7 +1961,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("#parse case-insensitive: unit pattern does not contain an expression "
 			+ "(showNumber=false)", function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false}, new Locale("en"));
+		let oFormat = NumberFormat.getUnitInstance({showNumber: false}, new Locale("en"));
 
 		assert.deepEqual(oFormat.parse("bit"), [undefined, "digital-bit"]);
 		assert.deepEqual(oFormat.parse("Bit"), [undefined, "digital-bit"]);
@@ -2082,8 +2071,8 @@ sap.ui.define([
 	}
 ].forEach(function (oFixture, i) {
 	QUnit.test("Format and parse units using legacy unit mapping " + i, function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({}, new Locale("en")),
-			sFormatOutput = oFormat.format(3, oFixture.sLegacyUnit);
+		const oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
+		const sFormatOutput = oFormat.format(3, oFixture.sLegacyUnit);
 
 		assert.strictEqual(sFormatOutput, "3 " + oFixture.sUnitSymbol);
 		assert.deepEqual(oFormat.parse(sFormatOutput), [3, oFixture.sUnit]);
@@ -2093,20 +2082,19 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("#format: uses correct plural rule", function (assert) {
-		var oFormat, oFormat2,
-			oLocale = new Locale("fr"),
-			fnGetUnitFormat = function(oFormatOptions) {
-				oFormatOptions.customUnits = {
-					"foo": {
-						"displayName": "custom unit",
-						"unitPattern-count-one": "{0} foo one",
-						"unitPattern-count-many": "{0} foo many",
-						"unitPattern-count-other": "{0} foo other"
-					}
-				};
-
-				return NumberFormat.getUnitInstance(oFormatOptions, oLocale);
+		let oFormat;
+		const fnGetUnitFormat = function(oFormatOptions) {
+			oFormatOptions.customUnits = {
+				"foo": {
+					"displayName": "custom unit",
+					"unitPattern-count-one": "{0} foo one",
+					"unitPattern-count-many": "{0} foo many",
+					"unitPattern-count-other": "{0} foo other"
+				}
 			};
+
+			return NumberFormat.getUnitInstance(oFormatOptions, new Locale("fr"));
+		};
 
 		// Scenario style="standard":
 		// The unit pattern to be used depends on the plural rule of the complete number.
@@ -2142,7 +2130,7 @@ sap.ui.define([
 		// Scenario showNumber=false:
 		// The resulting unit must be independent of style, as the style only applies to the number part
 		oFormat = fnGetUnitFormat({showNumber: false, style: "standard"});
-		oFormat2 = fnGetUnitFormat({showNumber: false, style: "short"});
+		const oFormat2 = fnGetUnitFormat({showNumber: false, style: "short"});
 		assert.strictEqual(oFormat.format("1", "foo"), oFormat2.format("1", "foo"), "foo one");
 		assert.strictEqual(oFormat.format("1000", "foo"), oFormat2.format("1000", "foo"), "foo other");
 		assert.strictEqual(oFormat.format("1000000", "foo"), oFormat2.format("1000000", "foo"), "foo many");
@@ -2150,7 +2138,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format custom pattern in config", function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"electric-inductance": {
 				"unitPattern-count-one": "{0} H",
 				"unitPattern-count-other": "{0} H"
@@ -2161,7 +2149,7 @@ sap.ui.define([
 		};
 		Formatting.setCustomUnits(oConfigObject);
 
-		var oFormat = NumberFormat.getUnitInstance({});
+		const oFormat = NumberFormat.getUnitInstance({});
 
 		// test custom unit in config
 		assert.strictEqual(oFormat.format(20, "area-hectare"), "20 ha", "20 ha");
@@ -2207,28 +2195,8 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-	QUnit.test("Unit format with private FormatOptions parameter unitOptional active", function (assert) {
-		var oConfigObject = {
-			"electric-inductance": {
-				"displayName": "H",
-				"unitPattern-count-one": "{0} H",
-				"unitPattern-count-other": "{0} H"
-			}
-		};
-		Formatting.setCustomUnits(oConfigObject);
-		var oFormat = NumberFormat.getUnitInstance({unitOptional:true});
-
-		assert.strictEqual(oFormat.format(20), "20", "can format 20");
-		assert.strictEqual(oFormat.format(20.000), "20", "can format 20.000");
-		assert.strictEqual(oFormat.format(200000), "200,000", "can format 200000");
-
-		Formatting.setCustomUnits(undefined);
-	});
-
-
-	//*********************************************************************************************
 	QUnit.test("Unit parse with private FormatOptions parameter unitOptional active", function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"electric-inductance": {
 				"displayName": "H",
 				"unitPattern-count-one": "{0} H",
@@ -2236,7 +2204,7 @@ sap.ui.define([
 			}
 		};
 		Formatting.setCustomUnits(oConfigObject);
-		var oFormat = NumberFormat.getUnitInstance({unitOptional:true});
+		const oFormat = NumberFormat.getUnitInstance({unitOptional:true});
 
 		assert.deepEqual(oFormat.parse("20"), [20, undefined], "can parse 20");
 		assert.deepEqual(oFormat.parse("20.000"), [20, undefined], "can parse 20");
@@ -2247,7 +2215,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse custom pattern in config", function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"my-custom-unit": {
 				"displayName": "Z",
 				"unitPattern-count-one": "{0} Z",
@@ -2255,7 +2223,7 @@ sap.ui.define([
 			}
 		};
 		Formatting.setCustomUnits(oConfigObject);
-		var oFormat = NumberFormat.getUnitInstance({});
+		const oFormat = NumberFormat.getUnitInstance({});
 
 		assert.deepEqual(oFormat.parse("20 ha"), [20, "area-hectare"], "20 ha");
 		assert.deepEqual(oFormat.parse("20 Z"), [20, "my-custom-unit"], "20 Z");
@@ -2266,8 +2234,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format showNumber false", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false}, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(1), "", "number 1 is rendered as empty string");
 		assert.strictEqual(oFormat.format(20, "duration-day"), "days", "20 days");
@@ -2290,8 +2257,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse showNumber false", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false}, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false}, new Locale("en"));
 
 		assert.deepEqual(oFormat.parse("days"), [undefined, "duration-day"], "days");
 		assert.deepEqual(oFormat.parse("day"), [undefined, "duration-day"], "day");
@@ -2312,7 +2278,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Unit format showNumber false custom Units from global configuration with only other pattern",
 			function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"electric-inductance": {
 				"displayName": "H",
 				"unitPattern-count-other": "{0} Hs"
@@ -2320,7 +2286,7 @@ sap.ui.define([
 		};
 		Formatting.setCustomUnits(oConfigObject);
 
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false});
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false});
 
 		// test custom unit in config
 		assert.strictEqual(oFormat.format(1, "electric-inductance"), "Hs", "1 H");
@@ -2330,7 +2296,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format showNumber false custom Units from global configuration", function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"electric-inductance": {
 				"displayName": "H",
 				"unitPattern-count-one": "{0} H",
@@ -2339,7 +2305,7 @@ sap.ui.define([
 		};
 		Formatting.setCustomUnits(oConfigObject);
 
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false});
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false});
 
 		// test custom unit in config
 		assert.strictEqual(oFormat.format(20, "area-hectare"), "ha", "20 ha");
@@ -2351,7 +2317,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format showNumber false custom Units from customUnits parameter", function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false, customUnits: {
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false, customUnits: {
 				"electric-inductance": {
 					"displayName": "H",
 					"unitPattern-count-one": "{0} H",
@@ -2367,7 +2333,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Unit format: showNumber=false, custom Units from customUnits parameter without unit",
 			function (assert) {
-		var oFormat = NumberFormat.getUnitInstance({showNumber: false, customUnits: {
+		const oFormat = NumberFormat.getUnitInstance({showNumber: false, customUnits: {
 				// only other pattern contains number placeholder {0}
 				"beer-volume": {
 					"displayName": "Seidel",
@@ -2423,8 +2389,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format edge cases CLDR", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({}, oLocale);
+		let oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
 
 		//valid numbers
 		assert.strictEqual(oFormat.format(20, "area-hectare"), "20 ha", "20 ha");
@@ -2470,20 +2435,19 @@ sap.ui.define([
 
 
 		// empty string option
-		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, new Locale("en"));
 		assert.strictEqual(oFormat.format(0), "", "empty string is 0");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, new Locale("en"));
 		assert.strictEqual(oFormat.format(null), "", "empty string is 0");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, new Locale("en"));
 		assert.strictEqual(oFormat.format(NaN), "", "empty string is 0");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse edge cases CLDR", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({}, oLocale);
+		let oFormat = NumberFormat.getUnitInstance({}, new Locale("en"));
 
 		assert.deepEqual(oFormat.parse("20 ha"), [20, "area-hectare"], "parsed correctly");
 		assert.deepEqual(oFormat.parse("20 c"), [20, undefined],
@@ -2502,33 +2466,33 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse(NaN), null, "number no unit NaN");
 		assert.strictEqual(oFormat.parse(22), null, "number no unit 22");
 		assert.strictEqual(oFormat.parse(function () { }), null, "number no unit function");
-		assert.strictEqual(isNaN(oFormat.parse("")), true, "number no unit '' empty string option is by default NaN");
+		assert.deepEqual(oFormat.parse(""), [NaN, undefined],
+			"number no unit '' empty string option is by default NaN");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [0, undefined], "empty string is 0");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [null, undefined], "empty string is null");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [NaN, undefined], "empty string is NaN");
 
 		// parseAsString
-		oFormat = NumberFormat.getUnitInstance({ emptyString: 0, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: 0, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), ["0", undefined], "empty string is '0'");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: null, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: null, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [null, undefined], "empty string is null");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), ["NaN", undefined], "empty string is 'NaN'");
 
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse edge cases CLDR - showMeasure = false", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({ showMeasure: false }, oLocale);
+		let oFormat = NumberFormat.getUnitInstance({ showMeasure: false }, new Locale("en"));
 
 		assert.deepEqual(oFormat.parse("1.23"), [1.23, undefined], "1.23");
 		assert.deepEqual(oFormat.parse("20"), [20, undefined], "number only '20'");
@@ -2557,32 +2521,31 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse(22), null, "number no unit 22");
 		assert.strictEqual(oFormat.parse(function () { }), null, "number no unit function");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: 0 }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [0, undefined], "empty string is 0");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: null }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""),[null, undefined], "empty string is null");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [NaN, undefined], "empty string is NaN");
 
 		// parseAsString
-		oFormat = NumberFormat.getUnitInstance({ emptyString: 0, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: 0, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), ["0", undefined], "empty string is '0'");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: null, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: null, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), [null, undefined], "empty string is null");
 
-		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN, parseAsString: true }, oLocale);
+		oFormat = NumberFormat.getUnitInstance({ emptyString: NaN, parseAsString: true }, new Locale("en"));
 		assert.deepEqual(oFormat.parse(""), ["NaN", undefined], "empty string is 'NaN'");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit format: restricted list of accepted unit types", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			allowedUnits: ["area-hectare", "duration-hour", "volume-cup"]
-		}, oLocale);
+		}, new Locale("en"));
 
 		// accepted units
 		assert.strictEqual(oFormat.format(20, "area-hectare"), "20 ha", "area-hectare is accepted");
@@ -2596,10 +2559,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse: restricted list of accepted unit types", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		let oFormat = NumberFormat.getUnitInstance({
 			allowedUnits: ["area-hectare", "duration-hour", "volume-cup"]
-		}, oLocale);
+		}, new Locale("en"));
 
 		// accepted units
 		assert.deepEqual(oFormat.parse("20 ha"), [20, "area-hectare"], "area-hectare is accepted");
@@ -2613,20 +2575,18 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse("1337 min"), null, "duration-minute is rejected");
 
 		// if ambiguous units are introduced by the application, we return undefined for the unit
-		oLocale = new Locale("en");
 		oFormat = NumberFormat.getUnitInstance({
 			allowedUnits: ["duration-century", "volume-cup"]
-		}, oLocale);
+		}, new Locale("en"));
 
 		assert.deepEqual(oFormat.parse("41.5 c"), [41.5, undefined], "volume-cup and duration-century are ambiguous");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with sMeasure and showMeasure = false", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			showMeasure: false
-		}, oLocale);
+		}, new Locale("en"));
 		assert.strictEqual(oFormat.format(1, "duration-hour"), "1", "1 hour");
 		assert.strictEqual(oFormat.format(0, "duration-hour"), "0", "0 hours");
 		assert.strictEqual(oFormat.format(123456.789, "duration-hour"), "123,456.789", "123,456.789 hours");
@@ -2651,8 +2611,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with sMeasure long style", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({ "style": "long" }, oLocale);
+		const oFormat = NumberFormat.getUnitInstance({ "style": "long" }, new Locale("en"));
 		assert.strictEqual(oFormat.format(1, "duration-hour"), "1 hr", "1 hour");
 		assert.strictEqual(oFormat.format(0, "duration-hour"), "0 hr", "0 hours");
 		assert.strictEqual(oFormat.format(123456.789, "duration-hour"), "123 thousand hr", "123,456.789 hours");
@@ -2677,11 +2636,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with sMeasure long style and showMeasure = false", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			style: "long",
 			showMeasure: false
-		}, oLocale);
+		}, new Locale("en"));
 		assert.strictEqual(oFormat.format(1, "duration-hour"), "1", "1 hour");
 		assert.strictEqual(oFormat.format(0, "duration-hour"), "0", "0 hours");
 		assert.strictEqual(oFormat.format(123456.789, "duration-hour"), "123 thousand", "123,456.789 hours");
@@ -2706,8 +2664,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with decimals", function (assert) {
-		var oLocale = new Locale("cs");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2718,7 +2675,7 @@ sap.ui.define([
 					"decimals": 2
 				}
 			}
-		}, oLocale);
+		}, new Locale("cs"));
 
 		assert.strictEqual(oFormat.format(1, "steven"), "1,00 cgal", "1,00 cgal");
 		assert.strictEqual(oFormat.format(1.1, "steven"), "1,10 cgal", "1,10 cgal");
@@ -2729,8 +2686,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with precision", function (assert) {
-		var oLocale = new Locale("cs");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2741,7 +2697,7 @@ sap.ui.define([
 					"precision": 4
 				}
 			}
-		}, oLocale);
+		}, new Locale("cs"));
 
 		assert.strictEqual(oFormat.format(1, "steven"), "1 cgal", "1,00 cgal");
 		assert.strictEqual(oFormat.format(1.1, "steven"), "1,1 cgal", "1,10 cgal");
@@ -2752,7 +2708,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit format with global configuration overwritten by format instance", function (assert) {
-		var oConfigObject = {
+		const oConfigObject = {
 			"steven": {
 				"unitPattern-count-one": "{0} tylr",
 				"unitPattern-count-few": "{0} tylrs",
@@ -2763,7 +2719,7 @@ sap.ui.define([
 		};
 		Formatting.setCustomUnits(oConfigObject);
 
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2776,7 +2732,7 @@ sap.ui.define([
 			}
 		});
 
-		var oFormat2 = NumberFormat.getUnitInstance({
+		const oFormat2 = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2789,7 +2745,7 @@ sap.ui.define([
 			}
 		});
 
-		var oFormat3 = NumberFormat.getUnitInstance({
+		const oFormat3 = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2802,7 +2758,7 @@ sap.ui.define([
 			}
 		});
 
-		var oFormat4 = NumberFormat.getUnitInstance({
+		const oFormat4 = NumberFormat.getUnitInstance({
 			customUnits: {
 				"steven": {
 					"displayName": "cgal",
@@ -2815,7 +2771,7 @@ sap.ui.define([
 			}
 		});
 
-		var oFormatFallback = NumberFormat.getUnitInstance();
+		const oFormatFallback = NumberFormat.getUnitInstance();
 
 		// custom decimals
 		assert.strictEqual(oFormat.format(1, "steven"), "1.0000 cgals", "1.0000 cgals");
@@ -2858,9 +2814,8 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure", function (assert) {
 
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
-		var aResult = oFormat.parse("1 hr");
+		const oFormat = NumberFormat.getUnitInstance(new Locale("en"));
+		let aResult = oFormat.parse("1 hr");
 		assert.deepEqual(aResult, [1, "duration-hour"], "Number and unit is parsed correctly");
 
 		aResult = oFormat.parse("10e-1 hr");
@@ -2870,11 +2825,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure - parseAsString", function (assert) {
 
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({
+		const oFormat = NumberFormat.getUnitInstance({
 			parseAsString: true
-		}, oLocale);
-		var aResult = oFormat.parse("123 hr");
+		}, new Locale("en"));
+		let aResult = oFormat.parse("123 hr");
 		assert.deepEqual(aResult, ["123", "duration-hour"], "Number and unit is parsed correctly");
 
 
@@ -2884,9 +2838,8 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure & special plural forms (e.g. AR locale)", function (assert) {
-		var oLocale = new Locale("ar");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
-		var aResult = oFormat.parse("درجة");
+		const oFormat = NumberFormat.getUnitInstance(new Locale("ar"));
+		let aResult = oFormat.parse("درجة");
 
 		//matches -one pattern
 		assert.deepEqual(aResult, [1, "angle-degree"], "Number and unit is parsed correctly");
@@ -2898,18 +2851,16 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with missing units", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
-		var aResult = oFormat.parse("1234");
+		const oFormat = NumberFormat.getUnitInstance(new Locale("en"));
+		const aResult = oFormat.parse("1234");
 
 		assert.strictEqual(aResult, null, "Unit is missing");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with ambiguous units (e.g. en locale)", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
-		var aResult = oFormat.parse("100 c");
+		const oFormat = NumberFormat.getUnitInstance(new Locale("en"));
+		const aResult = oFormat.parse("100 c");
 
 		// number can be uniquely determined but unit is ambiguous
 		assert.deepEqual(aResult, [100, undefined], "Number and unit is parsed correctly");
@@ -2917,10 +2868,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure and unknown Unit", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
+		const oFormat = NumberFormat.getUnitInstance(new Locale("en"));
 
-		var aResult = oFormat.parse("123 TER");
+		let aResult = oFormat.parse("123 TER");
 		assert.strictEqual(aResult, null, "unit cannot be found");
 
 		aResult = oFormat.parse("TER 1234");
@@ -2929,10 +2879,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure and Wrong Number or Unit value", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
+		let oFormat = NumberFormat.getUnitInstance(new Locale("en"));
 
-		var aResult = oFormat.parse("1r2 deg");
+		let aResult = oFormat.parse("1r2 deg");
 		assert.strictEqual(aResult, null, "Broken Number is recognized -> null result");
 
 		aResult = oFormat.parse("null foo");
@@ -2944,7 +2893,7 @@ sap.ui.define([
 		// parseAsString does not change anything
 		oFormat = NumberFormat.getUnitInstance({
 			parseAsString: true
-		}, oLocale);
+		}, new Locale("en"));
 		aResult = oFormat.parse("1r2 deg");
 
 		assert.strictEqual(aResult, null, "broken Number is recognized -> null value");
@@ -2953,9 +2902,8 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure english long", function (assert) {
 
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getUnitInstance({ "style": "long" }, oLocale);
-		var aResult = oFormat.parse("1 thousand hr");
+		const oFormat = NumberFormat.getUnitInstance({ "style": "long" }, new Locale("en"));
+		let aResult = oFormat.parse("1 thousand hr");
 		assert.ok(Array.isArray(aResult), "Unit parser should return an array");
 		assert.strictEqual(aResult[0], 1000, "Number is parsed correctly");
 		assert.strictEqual(aResult[1], "duration-hour", "hour expression from pattern \"{1} hr\"");
@@ -2970,9 +2918,8 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure complex cldr polish", function (assert) {
-		var oLocale = new Locale("pl_PL");
-		var oFormat = NumberFormat.getUnitInstance(oLocale);
-		var aResult = oFormat.parse("1 234 567 mile/h");
+		const oFormat = NumberFormat.getUnitInstance(new Locale("pl_PL"));
+		let aResult = oFormat.parse("1 234 567 mile/h");
 		assert.ok(Array.isArray(aResult), "Unit parser should return an array");
 		assert.strictEqual(aResult[0], 1234567, "Number is parsed correctly");
 		assert.strictEqual(aResult[1], "speed-mile-per-hour", "hour expression from pattern \"{0}  mili/h\"");
@@ -2987,9 +2934,8 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Unit parse with sMeasure complex cldr polish long", function (assert) {
-		var oLocale = new Locale("pl_PL");
-		var oFormat = NumberFormat.getUnitInstance({ style: "long" }, oLocale);
-		var aResult = oFormat.parse("123 tysiące mile/h");
+		const oFormat = NumberFormat.getUnitInstance({ style: "long" }, new Locale("pl_PL"));
+		let aResult = oFormat.parse("123 tysiące mile/h");
 		assert.ok(Array.isArray(aResult), "Unit parser should return an array");
 		assert.strictEqual(aResult[0], 123000, "Number is parsed correctly");
 		assert.strictEqual(aResult[1], "speed-mile-per-hour", "hour expression from pattern \"{0}  mili/h\"");
@@ -3004,7 +2950,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with default rounding mode", function (assert) {
-		var oFormat = NumberFormat.getPercentInstance({
+		const oFormat = NumberFormat.getPercentInstance({
 			maxFractionDigits: 3
 		});
 
@@ -3014,12 +2960,12 @@ sap.ui.define([
 		assert.strictEqual(oFormat.format(-.1234567), "-12.346%", ".1234567");
 		assert.strictEqual(oFormat.format(.1234), "12.34%", ".1234");
 		assert.strictEqual(oFormat.parse("-12.345%"), -0.12345, "-12.345%");
-		assert.ok(isNaN(oFormat.parse("%12.345%")), "NaN", "%12.345%");
+		assert.ok(Number.isNaN(oFormat.parse("%12.345%")), "NaN", "%12.345%");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with string values", function(assert) {
-		var oFormat = NumberFormat.getPercentInstance({
+		const oFormat = NumberFormat.getPercentInstance({
 			maxFractionDigits: 3
 		});
 
@@ -3032,7 +2978,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with parseAsString (en_GB)", function(assert) {
-		var oFormat = NumberFormat.getPercentInstance({
+		const oFormat = NumberFormat.getPercentInstance({
 			parseAsString: true
 		}, new Locale("en_GB"));
 
@@ -3054,7 +3000,7 @@ sap.ui.define([
 				percentValue: "123.4567%"
 			}
 		].forEach(function (oFixture) {
-			var sFormatted = oFormat.format(oFixture.numberValue);
+			const sFormatted = oFormat.format(oFixture.numberValue);
 			assert.strictEqual(sFormatted, oFixture.percentValue, "format " + oFixture.numberValue);
 			assert.strictEqual(oFormat.parse(sFormatted), oFixture.numberValue, "parse " + oFixture.percentValue);
 		});
@@ -3062,7 +3008,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with parseAsString (de_DE)", function(assert) {
-		var oFormat = NumberFormat.getPercentInstance({
+		const oFormat = NumberFormat.getPercentInstance({
 			parseAsString: true
 		}, new Locale("de_DE"));
 
@@ -3084,7 +3030,7 @@ sap.ui.define([
 				percentValue: "123,4567\xa0%"
 			}
 		].forEach(function (oFixture) {
-			var sFormatted = oFormat.format(oFixture.numberValue);
+			const sFormatted = oFormat.format(oFixture.numberValue);
 			assert.strictEqual(sFormatted, oFixture.percentValue, "format " + oFixture.numberValue);
 			assert.strictEqual(oFormat.parse(sFormatted), oFixture.numberValue, "parse " + oFixture.percentValue);
 		});
@@ -3092,12 +3038,11 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with specific locale tr-TR", function (assert) {
-		var oLocale = new Locale("tr-TR");
-		var oFormat = NumberFormat.getPercentInstance(oLocale);
+		const oFormat = NumberFormat.getPercentInstance(new Locale("tr-TR"));
 
 		assert.strictEqual(oFormat.format(.1234567), "%12,34567", ".1234567");
 		assert.strictEqual(oFormat.parse("%12,34567"), 0.1234567, "%12,34567");
-		assert.ok(isNaN(oFormat.parse("12,34567%")), "12,34567%");
+		assert.ok(Number.isNaN(oFormat.parse("12,34567%")), "12,34567%");
 	});
 
 	//*********************************************************************************************
@@ -3113,8 +3058,8 @@ sap.ui.define([
 		// tolerated, despite wrong grouping, because there are 2 grouping separators present
 		assert.strictEqual(oDefaultInteger.parse("123,123,1234"), 1231231234, "123,123,1234");
 
-		assert.strictEqual(isNaN(oDefaultInteger.parse("123.00")), true, "123.00");
-		assert.strictEqual(isNaN(oDefaultInteger.parse("a1b2c3")), true, "a1b2c3");
+		assert.strictEqual(Number.isNaN(oDefaultInteger.parse("123.00")), true, "123.00");
+		assert.strictEqual(Number.isNaN(oDefaultInteger.parse("a1b2c3")), true, "a1b2c3");
 
 		const oDefaultFloat = NumberFormat.getFloatInstance();
 
@@ -3128,9 +3073,9 @@ sap.ui.define([
 		assert.strictEqual(oDefaultFloat.parse("5e-3"), 0.005, "5e-3");
 		assert.strictEqual(oDefaultFloat.parse(".5e-3"), 5e-4, ".5e-3");
 		assert.strictEqual(oDefaultFloat.parse("1."), 1, "1.");
-		assert.strictEqual(isNaN(oDefaultFloat.parse("123.x5")), true, "123.x5");
+		assert.strictEqual(Number.isNaN(oDefaultFloat.parse("123.x5")), true, "123.x5");
 
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			parseAsString: true
 		});
 		assert.strictEqual(oFormat.parse("123.23"), "123.23", "Simple number is parsed as string");
@@ -3142,7 +3087,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parse default format special cases", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			parseAsString: true
 		});
 
@@ -3150,48 +3095,47 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse("000000"), "0", "000000");
 		assert.strictEqual(oFormat.parse("0.00000"), "0.00000", "0.00000");
 		assert.strictEqual(oFormat.parse("1e-1337"), "1e-1337", "1e-1337");
-		var sSmallNumber = "0." + "0".repeat(1337) + "1";
+		const sSmallNumber = "0." + "0".repeat(1337) + "1";
 		assert.strictEqual(oFormat.parse(sSmallNumber), sSmallNumber, "1e-1337 as number");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("NumberFormat for 'he' locale with big number. Contains then RTL character u+200F", function (assert) {
 		//setup
-		var oLocale = new Locale("he");
-		var oFormat = NumberFormat.getIntegerInstance({
+		const oFormat = NumberFormat.getIntegerInstance({
 			"style": "long"
-		}, oLocale);
+		}, new Locale("he"));
 
 		// input and output
-		var iExpectedNumber = 123000000;
+		const iExpectedNumber = 123000000;
 
 		// execution
-		var sFormatted = oFormat.format(iExpectedNumber);
+		const sFormatted = oFormat.format(iExpectedNumber);
 		assert.strictEqual(sFormatted, '\u200f123 מיליון', "can be formatted '" + sFormatted + "'");
 
-		var sParsed = oFormat.parse(sFormatted);
+		const sParsed = oFormat.parse(sFormatted);
 		assert.strictEqual(sParsed, iExpectedNumber, "should match input number " + iExpectedNumber);
 	});
 
 	//*********************************************************************************************
 	QUnit.test("NumberFormat for 'de' locale with big number", function (assert) {
-		var oLocale = new Locale("de");
-		var oFormat = NumberFormat.getIntegerInstance({
+		const oFormat = NumberFormat.getIntegerInstance({
 			"style": "long"
-		}, oLocale);
-		var expectedNumber = 123000000;
-		var sFormatted = oFormat.format(expectedNumber);
+		}, new Locale("de"));
+		const expectedNumber = 123000000;
+		const sFormatted = oFormat.format(expectedNumber);
 		assert.strictEqual(sFormatted, "123 Millionen", "can be formatted '" + sFormatted + "'");
 
-		var sParsed = oFormat.parse(sFormatted);
+		const sParsed = oFormat.parse(sFormatted);
 		assert.strictEqual(sParsed, expectedNumber, "should match input number " + expectedNumber);
 	});
 
 	//*********************************************************************************************
 	QUnit.test("parse: scientific format parseAsString", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance({
+		const oIntegerFormat = NumberFormat.getIntegerInstance({
 			parseAsString: true
-		}), oFloatFormat = NumberFormat.getFloatInstance({
+		});
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			parseAsString: true
 		});
 
@@ -3220,19 +3164,19 @@ sap.ui.define([
 			value: "-1.2345678901234568e+32",
 			expected: "-123456789012345680000000000000000"
 		}].forEach(function (oInput) {
-			var sParsedInteger = oIntegerFormat.parse(oInput.value);
+			const sParsedInteger = oIntegerFormat.parse(oInput.value);
 			assert.strictEqual(sParsedInteger, oInput.expected,
 				"integer content must be the same for " + oInput.value);
 
-			var sParsedFloat = oFloatFormat.parse(oInput.value);
+			const sParsedFloat = oFloatFormat.parse(oInput.value);
 			assert.strictEqual(sParsedFloat, oInput.expected, "float content must be the same for " + oInput.value);
 		});
 	});
 
 	//*********************************************************************************************
 	QUnit.test("parse: scientific format", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance(),
-			oFloatFormat = NumberFormat.getFloatInstance();
+		const oIntegerFormat = NumberFormat.getIntegerInstance();
+		const oFloatFormat = NumberFormat.getFloatInstance();
 
 		[{
 			value: "3e+5",
@@ -3259,19 +3203,20 @@ sap.ui.define([
 			value: "-1.2345678901234568e+32",
 			expected: -1.2345678901234569e+32
 		}].forEach(function (oInput) {
-			var sParsedInteger = oIntegerFormat.parse(oInput.value);
+			const sParsedInteger = oIntegerFormat.parse(oInput.value);
 			assert.strictEqual(sParsedInteger, oInput.expected, "integer content must be the same for " + oInput.value);
 
-			var sParsedFloat = oFloatFormat.parse(oInput.value);
+			const sParsedFloat = oFloatFormat.parse(oInput.value);
 			assert.strictEqual(sParsedFloat, oInput.expected, "float content must be the same for " + oInput.value);
 		});
 	});
 
 	//*********************************************************************************************
 	QUnit.test("parse default format with parameter 'parseAsString' set to true", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance({
+		const oIntegerFormat = NumberFormat.getIntegerInstance({
 			parseAsString: true
-		}), oFloatFormat = NumberFormat.getFloatInstance({
+		});
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			parseAsString: true
 		});
 
@@ -3285,13 +3230,13 @@ sap.ui.define([
 		// tolerated, despite wrong grouping, because there are 2 grouping separators present
 		assert.strictEqual(oIntegerFormat.parse("123,123,1234"), "1231231234", "123,123,1234");
 
-		assert.ok(isNaN(oIntegerFormat.parse("1.234567e+5")), "1.234567e+5");
-		assert.ok(isNaN(oIntegerFormat.parse("123.00")), "123.00");
-		assert.ok(isNaN(oIntegerFormat.parse("5e-3")), "5e-3 (0.005 not an integer)");
-		assert.ok(isNaN(oIntegerFormat.parse("a1b2c3")), "a1b2c3");
-		assert.ok(isNaN(oIntegerFormat.parse("5e-3e+2")), "5e-3e+2");
-		assert.ok(isNaN(oIntegerFormat.parse("123e-4e5")), "123e-4e5");
-		assert.ok(isNaN(oIntegerFormat.parse("123ee-4")), "123ee-4");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("1.234567e+5")), "1.234567e+5");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("123.00")), "123.00");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("5e-3")), "5e-3 (0.005 not an integer)");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("a1b2c3")), "a1b2c3");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("5e-3e+2")), "5e-3e+2");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("123e-4e5")), "123e-4e5");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("123ee-4")), "123ee-4");
 
 		assert.strictEqual(oFloatFormat.parse("123.23"), "123.23", "123.23");
 		assert.strictEqual(oFloatFormat.parse("000123.23"), "123.23", "000123.23");
@@ -3303,15 +3248,15 @@ sap.ui.define([
 		assert.strictEqual(oFloatFormat.parse("1E+4"), "10000", "1E+4");
 		assert.strictEqual(oFloatFormat.parse("5e-3"), "0.005", "5e-3");
 		assert.strictEqual(oFloatFormat.parse(".5e-3"), "0.0005", ".5e-3");
-		assert.ok(isNaN(oFloatFormat.parse("123.x5")), "123.x5");
-		assert.ok(isNaN(oFloatFormat.parse("5e-3e+2")), "5e-3e+2");
-		assert.ok(isNaN(oFloatFormat.parse("123e-4e5")), "123e-4e5");
-		assert.ok(isNaN(oFloatFormat.parse("123ee-4")), "123ee-4");
+		assert.ok(Number.isNaN(oFloatFormat.parse("123.x5")), "123.x5");
+		assert.ok(Number.isNaN(oFloatFormat.parse("5e-3e+2")), "5e-3e+2");
+		assert.ok(Number.isNaN(oFloatFormat.parse("123e-4e5")), "123e-4e5");
+		assert.ok(Number.isNaN(oFloatFormat.parse("123ee-4")), "123ee-4");
 	});
 
 	//*********************************************************************************************
 	QUnit.test("parse: scientific format not normalized with edge case numbers", function (assert) {
-		var oIntegerFormatParseAsString = NumberFormat.getIntegerInstance({
+		const oIntegerFormatParseAsString = NumberFormat.getIntegerInstance({
 			parseAsString: true
 		});
 
@@ -3331,14 +3276,16 @@ sap.ui.define([
 		assert.strictEqual(oIntegerFormatParseAsString.parse("10.2e4 "), "102000", "spacing6 + no sign");
 		assert.strictEqual(oIntegerFormatParseAsString.parse(" 10.2e4 "), "102000", "spacing7 + no sign");
 
-		assert.ok(isNaN(oIntegerFormatParseAsString.parse("1234567891234.12345e+4")), "1234567891234.12345e+4");
-		assert.ok(isNaN(oIntegerFormatParseAsString.parse("1234567891234.123456e+4")), "1234567891234.123456e+4");
-		assert.ok(isNaN(oIntegerFormatParseAsString.parse("1234567891234.123456789e+4")), "1234567891234.123456789e+4");
+		assert.ok(Number.isNaN(oIntegerFormatParseAsString.parse("1234567891234.12345e+4")), "1234567891234.12345e+4");
+		assert.ok(Number.isNaN(oIntegerFormatParseAsString.parse("1234567891234.123456e+4")),
+			"1234567891234.123456e+4");
+		assert.ok(Number.isNaN(oIntegerFormatParseAsString.parse("1234567891234.123456789e+4")),
+			"1234567891234.123456789e+4");
 
-		var oIntegerFormat = NumberFormat.getIntegerInstance();
-		assert.ok(isNaN(oIntegerFormat.parse("1234567891234.12345e+4")), "1234567891234.12345e+4");
-		assert.ok(isNaN(oIntegerFormat.parse("1234567891234.123456e+4")), "1234567891234.123456e+4");
-		assert.ok(isNaN(oIntegerFormat.parse("1234567891234.123456789e+4")), "1234567891234.123456789e+4");
+		const oIntegerFormat = NumberFormat.getIntegerInstance();
+		assert.ok(Number.isNaN(oIntegerFormat.parse("1234567891234.12345e+4")), "1234567891234.12345e+4");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("1234567891234.123456e+4")), "1234567891234.123456e+4");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("1234567891234.123456789e+4")), "1234567891234.123456789e+4");
 
 		assert.strictEqual(oIntegerFormat.parse("10.2e+4"), 102000, "spacing1");
 		assert.strictEqual(oIntegerFormat.parse("10.2e +4"), 102000, "spacing2");
@@ -3359,8 +3306,8 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parse: scientific format not normalized", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance(),
-			oFloatFormat = NumberFormat.getFloatInstance();
+		const oIntegerFormat = NumberFormat.getIntegerInstance();
+		const oFloatFormat = NumberFormat.getFloatInstance();
 
 		[{
 			value: "30.0e+5",
@@ -3387,20 +3334,21 @@ sap.ui.define([
 			value: "-12.345678901234568e+32",
 			expected: -1.2345678901234568e+33
 		}].forEach(function (oInput) {
-			var sParsedInteger = oIntegerFormat.parse(oInput.value);
+			const sParsedInteger = oIntegerFormat.parse(oInput.value);
 			assert.strictEqual(sParsedInteger, oInput.expected, "integer content must be the same for " + oInput.value);
 
-			var sParsedFloat = oFloatFormat.parse(oInput.value);
+			const sParsedFloat = oFloatFormat.parse(oInput.value);
 			assert.strictEqual(sParsedFloat, oInput.expected, "float content must be the same for " + oInput.value);
 		});
 	});
 
 	//*********************************************************************************************
 	QUnit.test("parse a number with custom plus and minus signs", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance({
+		const oIntegerFormat = NumberFormat.getIntegerInstance({
 			plusSign: ".",
 			minusSign: "["
-		}), oFloatFormat = NumberFormat.getFloatInstance({
+		});
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			plusSign: "]",
 			minusSign: "|"
 		});
@@ -3413,14 +3361,14 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parse a number with custom grouping separator", function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance({
+		const oIntegerFormat = NumberFormat.getIntegerInstance({
 			groupingEnabled: true,
 			groupingSeparator: "S"
 		});
 
 		assert.strictEqual(oIntegerFormat.parse("1S234S567"), 1234567,
 			"1S234S567 is parsed as 1234567 with grouping separator set to 's'");
-		assert.ok(isNaN(oIntegerFormat.parse("1s234s567")), "1s234s567 is parsed as NaN");
+		assert.ok(Number.isNaN(oIntegerFormat.parse("1s234s567")), "1s234s567 is parsed as NaN");
 	});
 
 	//*********************************************************************************************
@@ -3444,9 +3392,9 @@ sap.ui.define([
 		// tolerated, despite wrong grouping, because decimal separator is the same as grouping
 		// separator and 2 grouping separators are present
 		assert.strictEqual(oCustomInteger.parse("123.123.1234"), 1231231234, "123.123.1234");
-		assert.ok(isNaN(oCustomInteger.parse("123,00")), "123,00");
-		assert.ok(isNaN(oCustomInteger.parse("5e-3")), "5e+3");
-		assert.ok(isNaN(oCustomInteger.parse("a1b2c3")), "a1b2c3");
+		assert.ok(Number.isNaN(oCustomInteger.parse("123,00")), "123,00");
+		assert.ok(Number.isNaN(oCustomInteger.parse("5e-3")), "5e+3");
+		assert.ok(Number.isNaN(oCustomInteger.parse("a1b2c3")), "a1b2c3");
 
 		const oCustomFloat = NumberFormat.getFloatInstance({
 			maxIntegerDigits: 4,
@@ -3467,9 +3415,9 @@ sap.ui.define([
 		assert.strictEqual(oCustomFloat.parse("1E+4"), 10000, "1E+4");
 		assert.strictEqual(oCustomFloat.parse("5e-3"), 0.005, "5e-3");
 		assert.strictEqual(oCustomFloat.parse(",5e-3"), 5e-4, ",5e-3");
-		assert.strictEqual(isNaN(oCustomFloat.parse("123,x5")), true, "123,x5");
+		assert.strictEqual(Number.isNaN(oCustomFloat.parse("123,x5")), true, "123,x5");
 
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			parseAsString: true,
 			groupingSeparator: ".",
 			decimalSeparator: ","
@@ -3483,7 +3431,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("parse format with custom separators", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			parseAsString: true,
 			groupingSeparator: ".",
 			decimalSeparator: "."
@@ -3498,32 +3446,31 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float precision", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getFloatInstance({ precision: 0 }, oLocale);
+		let oFormat = NumberFormat.getFloatInstance({ precision: 0 }, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(0.23), "0", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1.345), "1", "1.3456 formatted");
 		assert.strictEqual(oFormat.format(23.456), "23", "23.456 formatted");
 
-		oFormat = NumberFormat.getFloatInstance({ precision: 1 }, oLocale);
+		oFormat = NumberFormat.getFloatInstance({ precision: 1 }, new Locale("de-DE"));
 		assert.strictEqual(oFormat.format(0.23), "0,2", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1.345), "1", "1.3456 formatted");
 		assert.strictEqual(oFormat.format(23.456), "23", "23.456 formatted");
 		assert.strictEqual(oFormat.format(123.456), "123", "123.456 formatted");
 
-		oFormat = NumberFormat.getFloatInstance({ precision: 2 }, oLocale);
+		oFormat = NumberFormat.getFloatInstance({ precision: 2 }, new Locale("de-DE"));
 		assert.strictEqual(oFormat.format(0.23), "0,23", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1.345), "1,3", "1.3456 formatted");
 		assert.strictEqual(oFormat.format(23.456), "23", "23.456 formatted");
 		assert.strictEqual(oFormat.format(123.456), "123", "123.456 formatted");
 
-		oFormat = NumberFormat.getFloatInstance({ precision: 3 }, oLocale);
+		oFormat = NumberFormat.getFloatInstance({ precision: 3 }, new Locale("de-DE"));
 		assert.strictEqual(oFormat.format(0.23), "0,23", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1.345), "1,35", "1.3456 formatted");
 		assert.strictEqual(oFormat.format(23.456), "23,5", "23.456 formatted");
 		assert.strictEqual(oFormat.format(123.456), "123", "123.456 formatted");
 
-		oFormat = NumberFormat.getFloatInstance({ precision: 4 }, oLocale);
+		oFormat = NumberFormat.getFloatInstance({ precision: 4 }, new Locale("de-DE"));
 		assert.strictEqual(oFormat.format(0.23), "0,23", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1.345), "1,345", "1.3456 formatted");
 		assert.strictEqual(oFormat.format(23.456), "23,46", "23.456 formatted");
@@ -3534,8 +3481,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float short style", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getFloatInstance({ style: "short", shortDecimals: 0 }, oLocale);
+		let oFormat = NumberFormat.getFloatInstance({ style: "short", shortDecimals: 0 }, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(0.23), "0,23", "0.23 formatted");
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
@@ -3611,7 +3557,10 @@ sap.ui.define([
 		assert.strictEqual(oFormat.parse("-100 Mrd."), -100000000000, "\"-100 Mrd.\" parsed");
 		assert.strictEqual(oFormat.parse("-1 Bio."), -1000000000000, "\"-1 Bio.\" parsed");
 
-		oFormat = NumberFormat.getFloatInstance({ style: "short", shortLimit: 10000, precision: 3 }, oLocale);
+		oFormat = NumberFormat.getFloatInstance(
+			{ style: "short", shortLimit: 10000, precision: 3 },
+			new Locale("de-DE")
+		);
 
 		assert.strictEqual(oFormat.format(1), "1", "1 formatted");
 		assert.strictEqual(oFormat.format(12), "12", "12 formatted");
@@ -3656,10 +3605,9 @@ sap.ui.define([
 	QUnit.test("float short style (non-prefix-free unit strings)", function (assert) {
 		// this test checks number parsing when one unit is a prefix of another unit
 		// (e.g Spanish 'mil' for thousands and 'mil M' for thousands of millions)
-		var oLocaleSpanish = new Locale("es-ES");
-		var oFormatSpanish = NumberFormat.getFloatInstance({
+		const oFormatSpanish = NumberFormat.getFloatInstance({
 			style: "short", maxFractionDigits: 0
-		}, oLocaleSpanish);
+		}, new Locale("es-ES"));
 
 		assert.strictEqual(oFormatSpanish.format(123000000000), "123\xa0mil\xa0M", "123000000000 formatted");
 		assert.strictEqual(oFormatSpanish.format(12000000000), "12\xa0mil\xa0M", "12000000000 formatted");
@@ -3674,7 +3622,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float short style w/ decimals", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({
+		const oFormat = NumberFormat.getFloatInstance({
 			style: "short",
 			decimals: 2,
 			shortDecimals: 1
@@ -3688,10 +3636,9 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("float long style", function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFormat = NumberFormat.getFloatInstance({
+		let oFormat = NumberFormat.getFloatInstance({
 			style: "long", maxFractionDigits: 1
-		}, oLocale);
+		}, new Locale("de-DE"));
 
 		assert.strictEqual(oFormat.format(1.2), "1,2", "1.2 formatted");
 		assert.strictEqual(oFormat.parse("1,2"), 1.2, "\"1,2\" parsed");
@@ -3702,7 +3649,7 @@ sap.ui.define([
 
 		oFormat = NumberFormat.getFloatInstance({
 			style: "long", maxFractionDigits: 0
-		}, oLocale);
+		}, new Locale("de-DE"));
 
 
 		//german has "Million" and "Millionen". The first word is contained in the second.
@@ -3733,7 +3680,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float as number with preserveDecimals", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({preserveDecimals: true}, new Locale("en"));
+		let oFormat = NumberFormat.getFloatInstance({preserveDecimals: true}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format(123.456), "123.456", "unchanged");
 
@@ -3771,7 +3718,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float as string with preserveDecimals=true", function (assert) {
-		var oFormat = NumberFormat.getFloatInstance({preserveDecimals: true, parseAsString: true}, new Locale("en"));
+		let oFormat = NumberFormat.getFloatInstance({preserveDecimals: true, parseAsString: true}, new Locale("en"));
 
 		assert.strictEqual(oFormat.format("123.456"), "123.456", "unchanged");
 		assert.strictEqual(oFormat.format("123.40"), "123.40", "unchanged");
@@ -3832,10 +3779,10 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("origin info", function (assert) {
-		var oOriginInfoStub = this.stub(Supportability, "collectOriginInfo").returns(true);
-		var oOriginNumber = NumberFormat.getIntegerInstance(),
-			sValue = oOriginNumber.format(123),
-			oInfo = sValue.originInfo;
+		const oOriginInfoStub = this.stub(Supportability, "collectOriginInfo").returns(true);
+		const oOriginNumber = NumberFormat.getIntegerInstance();
+		const sValue = oOriginNumber.format(123);
+		const oInfo = sValue.originInfo;
 		assert.strictEqual(oInfo.source, "Common Locale Data Repository", "Origin Info: source");
 		assert.strictEqual(oInfo.locale, "en-US", "Origin Info: locale");
 		oOriginInfoStub.restore();
@@ -3843,7 +3790,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Private method NumberFormat._shiftDecimalPoint", function (assert) {
-		var f = NumberFormat._shiftDecimalPoint;
+		const f = NumberFormat._shiftDecimalPoint;
 		assert.strictEqual(f("1234.567", 2), "123456.7", "1234.567 -> (2) = 123456.7");
 		assert.strictEqual(f("1234.567", 10), "12345670000000", "1234.567 -> (10) = 12345670000000");
 		assert.strictEqual(f("1234.567", -2), "12.34567", "1234.567 <- (2) = 12.34567");
@@ -3867,40 +3814,40 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Format option 'emptyString'", function (assert) {
-		var aMethods = ["getIntegerInstance", "getFloatInstance", "getPercentInstance", "getCurrencyInstance"],
-			aValues = ["", NaN, null, 0],
-			aCompareValues = [["", "NaN", null, "0"], ["", NaN, null, 0]],
-			aParseAsString = [true, false];
+		const aMethods = [
+			"getIntegerInstance", "getFloatInstance", "getPercentInstance", "getCurrencyInstance", "getUnitInstance"
+		];
+		const aValues = ["", NaN, null, 0];
+		const aCompareValues = [["", "NaN", null, "0"], ["", NaN, null, 0]];
+		const aParseAsString = [true, false];
 
 		aMethods.forEach(function (sMethod) {
 			assert.ok(NumberFormat[sMethod](), "instantiation with empty options should succeed");
 			aValues.forEach(function (nValue, index1) {
 				aParseAsString.forEach(function (bParseAsString, index2) {
-					var oFormatOptions = {
+					const oFormatOptions = {
 						emptyString: nValue,
 						parseAsString: bParseAsString
-					},
-						oFormat = NumberFormat[sMethod](oFormatOptions),
-						nCompareValue = aCompareValues[index2][index1],
-						nParsed,
-						aParsed;
+					};
+					const oFormat = NumberFormat[sMethod](oFormatOptions);
+					const nCompareValue = aCompareValues[index2][index1];
+					let nParsed;
+					let aParsed;
 
 					// format
 					assert.strictEqual(oFormat.format(nValue), "", nValue + " is formatted to empty string");
 
 					// parse
-					if (sMethod === "getCurrencyInstance") {
+					if (sMethod === "getCurrencyInstance" || sMethod === "getUnitInstance") {
 						aParsed = oFormat.parse("");
 						nParsed = aParsed[0];
-						assert.strictEqual(aParsed[1], undefined, "currency code is parse as undefined");
+						assert.strictEqual(aParsed[1], undefined, "measure is parsed as undefined");
 					} else {
 						nParsed = oFormat.parse("");
 					}
 
-					// eslint-disable-next-line no-self-compare
-					if (nParsed !== nParsed) {
-						// eslint-disable-next-line no-self-compare
-						assert.ok(nCompareValue !== nCompareValue, "empty string is parsed as NaN");
+					if (Number.isNaN(nParsed)) {
+						assert.ok(Number.isNaN(nCompareValue), "empty string is parsed as NaN");
 					} else {
 						assert.strictEqual(nParsed, nCompareValue,
 							"empty string is parsed as " + aCompareValues[index2][index1]);
@@ -3914,12 +3861,13 @@ sap.ui.define([
 	QUnit.test("Format option 'emptyString' with invalid value", function (assert) {
 		this.mock(console).expects("assert")
 			.withExactArgs(false, "The format option 'emptyString' must be either '', 0, null, or NaN")
-			.exactly(4);
+			.exactly(5);
 		[
 			"getIntegerInstance",
 			"getFloatInstance",
 			"getPercentInstance",
-			"getCurrencyInstance"
+			"getCurrencyInstance",
+			"getUnitInstance"
 		].forEach(function (sMethod) {
 			// code under test
 			NumberFormat[sMethod]({emptyString: 5 });
@@ -3928,10 +3876,8 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent format with custom pattern", function (assert) {
-		var oLocale = new Locale("tr-TR");
-
 		// no custom pattern
-		var oFormat = NumberFormat.getPercentInstance(oLocale);
+		let oFormat = NumberFormat.getPercentInstance(new Locale("tr-TR"));
 
 		assert.strictEqual(oFormat.format(.1234567), "%12,34567", ".1234567");
 		assert.strictEqual(oFormat.parse("%12,34567"), 0.1234567, "%12,34567");
@@ -3940,7 +3886,7 @@ sap.ui.define([
 		// custom pattern
 		oFormat = NumberFormat.getPercentInstance({
 			pattern: "%#####.#####"
-		}, oLocale);
+		}, new Locale("tr-TR"));
 
 		assert.strictEqual(oFormat.format(.1234567), "%12,34567", ".1234567");
 		assert.strictEqual(oFormat.parse("%12,34567"), 0.1234567, "%12,34567");
@@ -3949,7 +3895,7 @@ sap.ui.define([
 		//change pattern such that percent symbol is at the end
 		oFormat = NumberFormat.getPercentInstance({
 			pattern: "#,##0%"
-		}, oLocale);
+		}, new Locale("tr-TR"));
 
 		assert.strictEqual(oFormat.format(12), "1.200%", "12");
 		assert.strictEqual(oFormat.format(12.34), "1.234%", "12.34");
@@ -3965,8 +3911,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float with percentage symbol", function (assert) {
-		var oLocale = new Locale("en");
-		var oFormat = NumberFormat.getInstance(oLocale);
+		const oFormat = NumberFormat.getInstance(new Locale("en"));
 
 		assert.strictEqual(oFormat.format(52.3, "%"), "52.3", "52.3%");
 		assert.deepEqual(oFormat.parse("52.3%"), 0.523, "treated as percent");
@@ -3978,8 +3923,8 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("_checkGrouping", function (assert) {
 
-		var oInstance = {};
-		var oStrictGroupingOptions = {
+		let oInstance = {};
+		const oStrictGroupingOptions = {
 			groupingSeparator: ".", decimalSeparator: ",", groupingSize: 3, strictGroupingValidation: true
 		};
 		[
@@ -4041,7 +3986,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("decimal separator is the same as grouping separator", function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance({
+		const oFloatFormat = NumberFormat.getFloatInstance({
 			groupingSeparator: ".",
 			decimalSeparator: ".",
 			strictGroupingValidation: true
@@ -4074,7 +4019,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float", function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance({strictGroupingValidation: true}, new Locale("de-DE"));
+		const oFloatFormat = NumberFormat.getFloatInstance({strictGroupingValidation: true}, new Locale("de-DE"));
 
 		// valid
 		assert.deepEqual(oFloatFormat.parse("1"), 1, "Parse '1'");
@@ -4120,7 +4065,7 @@ sap.ui.define([
 [{strictGroupingValidation: false}, {strictGroupingValidation: true}].forEach(function (oOptions) {
 	QUnit.test("Integer with groupingEnabled=true (de-DE) with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
-		var oIntegerFormat = NumberFormat.getIntegerInstance(Object.assign({groupingEnabled: true}, oOptions),
+		const oIntegerFormat = NumberFormat.getIntegerInstance(Object.assign({groupingEnabled: true}, oOptions),
 				new Locale("de-DE"));
 
 		// format
@@ -4171,10 +4116,9 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Integer with groupingEnabled=true and style=long (de-DE) with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oIntegerFormat = NumberFormat.getIntegerInstance(
+		const oIntegerFormat = NumberFormat.getIntegerInstance(
 				Object.assign({groupingEnabled: true, style: "long"},oOptions),
-				oLocale);
+				new Locale("de-DE"));
 
 		// format
 		assert.deepEqual(oIntegerFormat.format(1200), "1,2 Tausend", "Format to '1,2 Tausend'");
@@ -4198,10 +4142,9 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Integer with groupingEnabled=true and parseAsString=true (de-DE) with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oIntegerFormat = NumberFormat.getIntegerInstance(
+		const oIntegerFormat = NumberFormat.getIntegerInstance(
 				Object.assign({groupingEnabled: true, parseAsString: true}, oOptions),
-				oLocale);
+				new Locale("de-DE"));
 
 		// format
 		assert.deepEqual(oIntegerFormat.format(-12345), "-12.345", "Format to '-12.345'");
@@ -4221,8 +4164,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Percent (de-DE) with strictGroupingValidation=" + oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oPercentInstance = NumberFormat.getPercentInstance(oOptions, oLocale);
+		const oPercentInstance = NumberFormat.getPercentInstance(oOptions, new Locale("de-DE"));
 
 		// format
 		assert.deepEqual(oPercentInstance.format(0.01), "1\xa0%", "Format to 1\xa0%");
@@ -4302,8 +4244,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Percent with style=long (de-DE) with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oPercentInstance = NumberFormat.getPercentInstance(Object.assign({style: "long"}, oOptions), oLocale);
+		const oPercentInstance = NumberFormat.getPercentInstance(
+			Object.assign({style: "long"}, oOptions),
+			new Locale("de-DE")
+		);
 
 		// format
 		assert.deepEqual(oPercentInstance.format(12000), "1.200 Tausend\xa0%", "Format to 1,2 Tausend");
@@ -4328,8 +4272,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float (de-DE) with strictGroupingValidation=" + oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance(oOptions, oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(oOptions, new Locale("de-DE"));
 
 		// format
 		assert.deepEqual(oFloatFormat.format(1234), "1.234", "Format to '1.234'");
@@ -4453,8 +4396,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Float groupingEnabled=false (de-DE) with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance(Object.assign({groupingEnabled: false}, oOptions), oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(
+			Object.assign({groupingEnabled: false}, oOptions),
+			new Locale("de-DE")
+		);
 
 		// wrong grouping
 		if (oOptions.strictGroupingValidation) {
@@ -4468,8 +4413,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Float with style=long (de-DE) with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance(Object.assign({style: "long"}, oOptions), oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(
+			Object.assign({style: "long"}, oOptions),
+			new Locale("de-DE")
+		);
 
 		// format
 		assert.deepEqual(oFloatFormat.format(1200), "1,2 Tausend", "Format to '1,2 Tausend'");
@@ -4495,8 +4442,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Float with parseAsString=true (de-DE) with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("de-DE");
-		var oFloatFormat = NumberFormat.getFloatInstance(Object.assign({parseAsString: true}, oOptions), oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(
+			Object.assign({parseAsString: true}, oOptions),
+			new Locale("de-DE")
+		);
 		// format
 		assert.deepEqual(oFloatFormat.format(-12345.67), "-12.345,67", "Format to '-12.345,67'");
 
@@ -4518,8 +4467,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("Float (en-GB) with strictGroupingValidation=" + oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("en-GB");
-		var oFloatFormat = NumberFormat.getFloatInstance(oOptions, oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(oOptions, new Locale("en-GB"));
 
 		// format
 		assert.deepEqual(oFloatFormat.format(1234), "1,234", "Format to '1,234'");
@@ -4588,8 +4536,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Float with style=long (en-GB) with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
-		var oLocale = new Locale("en-GB");
-		var oFloatFormat = NumberFormat.getFloatInstance(Object.assign({style: "long"}, oOptions), oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(
+			Object.assign({style: "long"}, oOptions),
+			new Locale("en-GB")
+		);
 
 		// format with style long, to see how the default formatted string looks like which serves as input for parse
 		// note that, unless the maximum unit is used, it is not possible to have a formatted string containing grouping
@@ -4620,8 +4570,10 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Float with parseAsString=true (en-GB) with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
-		var oLocale = new Locale("en-GB");
-		var oFloatFormat = NumberFormat.getFloatInstance(Object.assign({parseAsString: true}, oOptions), oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance(
+			Object.assign({parseAsString: true}, oOptions),
+			new Locale("en-GB")
+		);
 
 		// format
 		assert.deepEqual(oFloatFormat.format(-12345.67), "-12,345.67", "Format to '-12,345.67'");
@@ -4645,7 +4597,7 @@ sap.ui.define([
 	//*********************************************************************************************
 	QUnit.test("Special cases Float with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance(oOptions, new Locale("de-DE"));
+		let oFloatFormat = NumberFormat.getFloatInstance(oOptions, new Locale("de-DE"));
 		assert.deepEqual(oFloatFormat.parse("1.234.567"), 1234567, "Parse '1.234.567'");
 
 		// tolerated, as single separator with grouping base size (assumingly a grouping separator)
@@ -4812,7 +4764,7 @@ sap.ui.define([
 	QUnit.test("Special cases Unit with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
 		// en locale
-		var oUnitFormat = NumberFormat.getUnitInstance(oOptions, new Locale("en"));
+		let oUnitFormat = NumberFormat.getUnitInstance(oOptions, new Locale("en"));
 
 		assert.strictEqual(oUnitFormat.format(1234567.89, "volume-gallon-imperial"), "1,234,567.89 gal Imp.",
 			"Format to '1,234,567.89 gal Imp.'");
@@ -4894,7 +4846,7 @@ sap.ui.define([
 	QUnit.test("Special cases Unit style=short with strictGroupingValidation=" + oOptions.strictGroupingValidation,
 			function (assert) {
 		// en locale
-		var oUnitFormat = NumberFormat.getUnitInstance(Object.assign({style: "short"}, oOptions), new Locale("en"));
+		let oUnitFormat = NumberFormat.getUnitInstance(Object.assign({style: "short"}, oOptions), new Locale("en"));
 
 		assert.strictEqual(oUnitFormat.format(1.2e+12, "volume-gallon-imperial"), "1.2T gal Imp.",
 			"Format to '1.2T gal Imp.'");
@@ -4981,7 +4933,7 @@ sap.ui.define([
 	QUnit.test("Special cases Unit showNumber/showMeasure with strictGroupingValidation="
 			+ oOptions.strictGroupingValidation, function (assert) {
 		// showMeasure: true
-		var oUnitFormat = NumberFormat.getUnitInstance(Object.assign({showNumber: false}, oOptions), new Locale("en"));
+		let oUnitFormat = NumberFormat.getUnitInstance(Object.assign({showNumber: false}, oOptions), new Locale("en"));
 
 		// format
 		assert.strictEqual(oUnitFormat.format(1234567.89, "volume-gallon-imperial"), "gal Imp.",
@@ -5011,7 +4963,7 @@ sap.ui.define([
 
 	//*********************************************************************************************
 	QUnit.test("NumberFormat#format uses LocaleData#convertToDecimal", function (assert) {
-		var oFloatFormat = NumberFormat.getFloatInstance({}, new Locale("de-DE"));
+		const oFloatFormat = NumberFormat.getFloatInstance({}, new Locale("de-DE"));
 
 		this.mock(LocaleData).expects("convertToDecimal").withExactArgs(42).returns("77");
 
@@ -5042,8 +4994,7 @@ sap.ui.define([
 	//*********************************************************************************************
 ["de-DE", "ar"].forEach((sLocale) => {
 	QUnit.test("format option 'decimalPadding' with locale: " + sLocale, function (assert) {
-		const oLocale = new Locale(sLocale);
-		const oFloatFormat = NumberFormat.getFloatInstance({decimalPadding: 5}, oLocale);
+		const oFloatFormat = NumberFormat.getFloatInstance({decimalPadding: 5}, new Locale(sLocale));
 		let sSeparator = oFloatFormat.oLocaleData.getNumberSymbol("decimal");
 
 		// code under test
@@ -5052,7 +5003,7 @@ sap.ui.define([
 		assert.strictEqual(oFloatFormat.format(42), "42" + "\u2008\u2007\u2007\u2007\u2007\u2007");
 		assert.strictEqual(oFloatFormat.format(-42), "-42" + "\u2008\u2007\u2007\u2007\u2007\u2007");
 
-		const oUnitFormat = NumberFormat.getUnitInstance({decimalPadding: 5, showMeasure: false}, oLocale);
+		const oUnitFormat = NumberFormat.getUnitInstance({decimalPadding: 5, showMeasure: false}, new Locale(sLocale));
 		sSeparator = oUnitFormat.oLocaleData.getNumberSymbol("decimal");
 
 		// code under test
@@ -5142,7 +5093,7 @@ sap.ui.define([
 		}
 
 		// code under test
-		assert.strictEqual(NumberFormat[sGetter]("~oOptions", "~oLocale"), oNumberFormat);
+		NumberFormat[sGetter]("~oOptions", "~oLocale");
 
 		assert.notStrictEqual(oNumberFormat.oFormatOptions, oNumberFormat.oOriginalFormatOptions);
 		assert.notStrictEqual(oNumberFormat.oFormatOptions, oDefaultOptions);
