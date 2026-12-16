@@ -255,10 +255,10 @@ sap.ui.define([
 	 * @override
 	 */
 	AnnotationPlugin.prototype.getParameters = function(oAction) {
-		let vValueType = ["string", "boolean", "object"];
+		let vValueType = ["string", "boolean", "object", "number"];
 		if (oAction?.type === AnnotationTypes.BooleanType) {
 			vValueType = "boolean";
-		} else if ([AnnotationTypes.StringType, AnnotationTypes.ValueListType].includes(oAction?.type)) {
+		} else if (oAction?.type === AnnotationTypes.StringType) {
 			vValueType = "string";
 		}
 		return [
@@ -283,7 +283,8 @@ sap.ui.define([
 				},
 				required: true,
 				description: "The annotation changes to apply. Select `annotationPath` from the chosen action's "
-					+ "`properties` in getContext. For ValueList actions, select `value` from the `possibleValues` keys."
+					+ "`properties` in getContext. For ValueList actions, select `value` from the `possibleValues` keys "
+					+ "and preserve the key's type (do not stringify object keys)."
 			}
 		];
 	};
