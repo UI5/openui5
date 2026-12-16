@@ -31,6 +31,10 @@ sap.ui.define([
 	 * as standard UI5 controls. For usage guidance and performance considerations when displaying
 	 * many features, see {@link sap.ui.geomap.Geomap}.
 	 *
+	 * <b>Note:</b> In some countries, such as China and India, only approved map providers can be
+	 * used. If your application is used there, you are responsible for using a compliant map provider.
+	 * For details, see the <i>Map Providers in Restricted Jurisdictions</i> section of {@link sap.ui.geomap.Geomap}.
+	 *
 	 * @namespace
 	 * @alias sap.ui.geomap
 	 * @author SAP SE

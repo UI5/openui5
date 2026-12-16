@@ -48,6 +48,24 @@ sap.ui.define([
 	 *   <li><b>Pick one owner per source/layer ID.</b> Mixing declarative children with direct calls on the underlying map instance for the same ID can produce duplicate or missing layers after a style change.</li>
 	 * </ul>
 	 *
+	 * <h3>Map Providers in Restricted Jurisdictions</h3>
+	 *
+	 * <b>Note:</b> The <code>Geomap</code> control does not contain map data. The tiles, boundaries,
+	 * and coordinates come from the map provider that the application configures. In some countries,
+	 * the law restricts which map providers can be used. If your application is used in one of
+	 * these countries, you are responsible for using a compliant map provider:
+	 * <ul>
+	 *   <li><b>China:</b> Use a licensed Chinese map provider. Generic providers based on the WGS-84
+	 *   coordinate system (for example, OpenStreetMap, Google Maps, or HERE) are not permitted for
+	 *   public map display in China. The GCJ-02 coordinate system is required there, and the display
+	 *   of political boundaries is regulated.</li>
+	 *   <li><b>India:</b> Use SAP HSS as the map provider, see {@link sap.ui.geomap.GeomapHssProvider}.
+	 *   Indian regulations require map data to be hosted on servers in India and/or delivered by an
+	 *   approved provider.</li>
+	 * </ul>
+	 * Using a generic map provider, such as the OpenStreetMap-based {@link sap.ui.geomap.GeomapProvider}
+	 * shown in the samples, for users in these countries violates these regulations.
+	 *
 	 * @extends module:sap/ui/geomap/gen/ui5/webcomponents_geomap/dist/Geomap
 	 *
 	 * @author SAP SE
