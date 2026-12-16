@@ -60515,6 +60515,51 @@ make root = ${bMakeRoot}`;
 });
 
 	//*********************************************************************************************
+	// Scenario: Bind a list to a create action's return value context while the root list is
+	// suspended. Resuming must request the child list only once.
+	// SNOW: DINC1138297
+	QUnit.test("Resume after create action", async function (assert) {
+		const oModel = this.createSpecialCasesModel();
+		const oRootBinding = oModel.bindList("/Artists");
+		const sView = `
+<Table id="publications" items="{_Publication}">
+	<Text id="publicationId" text="{PublicationID}"/>
+</Table>`;
+
+		this.expectChange("publicationId", []);
+
+		await this.createView(assert, sView, oModel);
+
+		this.expectRequest("POST Artists/special.cases.Create", {
+			ArtistID : "23", IsActiveEntity : false
+		});
+
+		const [oReturnValueContext] = await Promise.all([
+			oModel.bindContext("special.cases.Create(...)", oRootBinding.getHeaderContext())
+				.invoke(),
+			this.waitForChanges(assert, "invoke Create operation")
+		]);
+
+		// code under test
+		oRootBinding.suspend();
+
+		// code under test
+		this.oView.byId("publications").setBindingContext(oReturnValueContext);
+
+		this.expectRequest("Artists(ArtistID='23',IsActiveEntity=false)/_Publication"
+				+ "?$skip=0&$top=100", {
+				value : [{PublicationID : "7"}]
+			})
+			.expectChange("publicationId", ["7"]);
+
+		await Promise.all([
+			// code under test
+			oRootBinding.resumeAsync(),
+			this.waitForChanges(assert, "resume root list requests child list only once")
+		]);
+	});
+
+	//*********************************************************************************************
 	// Scenario: Fiori Elements Safeguard - Test 2 (Create)
 	// 1. Call create action bound to collection with $select for Messages,
 	//    $$patchWithoutSideEffects but w/o $$inheritExpandSelect because nothing can be

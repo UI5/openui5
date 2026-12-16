@@ -5170,8 +5170,10 @@ sap.ui.define([
 		} else {
 			this.removeReadGroupLock();
 		}
-		// Update after the refresh event, otherwise $count is fetched before the request
-		this.oHeaderContext.checkUpdate();
+		if (bRefresh) {
+			// Update after the refresh event, otherwise $count is fetched before the request
+			this.oHeaderContext.checkUpdate();
+		}
 	};
 
 	/**

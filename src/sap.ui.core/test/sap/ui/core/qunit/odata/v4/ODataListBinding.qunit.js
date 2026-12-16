@@ -9557,6 +9557,7 @@ sap.ui.define([
 		} else {
 			oBindingMock.expects("_fireRefresh").withExactArgs({reason : "~sResumeChangeReason~"});
 		}
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").withExactArgs();
 
 		// code under test
 		oBinding.resumeInternal();
@@ -9583,6 +9584,7 @@ sap.ui.define([
 		this.mock(oDependent1).expects("resumeInternal").withExactArgs(true, false);
 		this.mock(oBinding).expects("_fireRefresh").never();
 		this.mock(oBinding).expects("removeReadGroupLock").withExactArgs();
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").never();
 
 		// code under test
 		oBinding.resumeInternal(true/*ignored*/);
@@ -9610,6 +9612,7 @@ sap.ui.define([
 			.withExactArgs(sinon.match.same(oContext), false);
 		this.mock(oBinding).expects("_fireRefresh").never();
 		this.mock(oBinding).expects("removeReadGroupLock").withExactArgs();
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").withExactArgs();
 
 		// code under test
 		oBinding.resumeInternal(true/*ignored*/, true);
@@ -9628,6 +9631,7 @@ sap.ui.define([
 				// simulate a suspend and a sort
 				oBinding.sResumeChangeReason = ChangeReason.Sort;
 			});
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").withExactArgs();
 
 		// code under test
 		oBinding.resumeInternal(true/*ignored*/);
@@ -9646,6 +9650,7 @@ sap.ui.define([
 		this.mock(oBinding).expects("onChange").never();
 		this.mock(oBinding).expects("fetchCache").never();
 		this.mock(oBinding).expects("refreshKeptElements").never();
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").never();
 
 		// code under test
 		oBinding.resumeInternal(true/*ignored*/);
@@ -9664,6 +9669,7 @@ sap.ui.define([
 		this.mock(oBinding).expects("onChange").withExactArgs();
 		this.mock(oBinding).expects("fetchCache").never();
 		this.mock(oBinding).expects("refreshKeptElements").never();
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").never();
 
 		// code under test
 		oBinding.resumeInternal(true/*ignored*/);
@@ -9682,6 +9688,7 @@ sap.ui.define([
 			.withExactArgs(false);
 		const oRemoveCacheExpectation = this.mock(oBinding).expects("removeCachesAndMessages")
 			.withExactArgs("");
+		this.mock(oBinding.oHeaderContext).expects("checkUpdate").withExactArgs();
 
 		// code under test
 		oBinding.resumeInternal();
