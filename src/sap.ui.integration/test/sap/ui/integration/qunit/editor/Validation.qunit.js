@@ -153,7 +153,7 @@ sap.ui.define([
 							// sometimes the focus in not in the test browser, need to call the onfocusin function hardly to set the message strip
 							oField1.onfocusin();
 							var oMsgStrip = Element.getElementById(oField1.getAssociation("_messageStrip"));
-							var oI18nBundle = oField1.getModel("i18n").getResourceBundle();
+							var oI18nBundle = oField1.getResourceBundle();
 							assert.equal(oMsgStrip.getDomRef().style.opacity, "0", "Message strip invisible");
 							oField1._settingsButton.focus();
 							oField1.getAggregation("_field").setValue("a");
@@ -358,7 +358,7 @@ sap.ui.define([
 								oField1.onfocusin();
 								await nextUIUpdate();
 								var oMsgStrip = Element.getElementById(oField1.getAssociation("_messageStrip"));
-								var oI18nBundle = oField1.getModel("i18n").getResourceBundle();
+								var oI18nBundle = oField1.getResourceBundle();
 								assert.equal(oMsgStrip.getDomRef().style.opacity, "1", "Message strip visible");
 								assert.equal(oMsgStrip.getType(), "Warning", "Message strip Warning");
 								assert.equal(oI18nBundle.getText("int1err1", [1]), oMsgStrip.getText(), "Custom Min Val text");

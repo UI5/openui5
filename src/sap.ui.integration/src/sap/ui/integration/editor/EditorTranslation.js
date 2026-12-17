@@ -52,19 +52,16 @@ sap.ui.define([
 	 * Sets the "i18n" named model on the editor.
 	 *
 	 * @param {sap.ui.integration.editor.Editor} oEditor
-	 * @returns {Promise}
 	 */
-	EditorTranslation.loadDefaultTranslations = async function (oEditor) {
+	EditorTranslation.loadDefaultTranslations = function (oEditor) {
 		if (oEditor._defaultTranslationsLoaded) {
 			return;
 		}
 
 		var oResourceModel = new ResourceModel({
-			bundle: oEditor._oResourceBundle
+			bundle: oEditor._oResourceBundle,
+			async: true
 		});
-
-		// wait for the promise returned by #getResourceBundle to resolve before accessing model data
-		await oResourceModel.getResourceBundle();
 
 		oEditor.setModel(oResourceModel, "i18n");
 		oEditor._defaultTranslationsLoaded = true;
@@ -79,9 +76,9 @@ sap.ui.define([
 	 */
 	EditorTranslation.enhanceI18nModel = async function (oEditor, oResourceBundle) {
 		var oResourceModel = oEditor.getModel("i18n");
-		if (oResourceModel.getResourceBundle().oUrlInfo.url !== oResourceBundle.oUrlInfo.url) {
+		const oCurrentBundle = await oResourceModel.getResourceBundle();
+		if (!oCurrentBundle.oUrlInfo || !oResourceBundle.oUrlInfo || oCurrentBundle.oUrlInfo.url !== oResourceBundle.oUrlInfo.url) {
 			await oResourceModel.enhance(oResourceBundle);
-			oEditor._oResourceBundle = await oResourceModel.getResourceBundle();
 		}
 	};
 
@@ -139,7 +136,8 @@ sap.ui.define([
 			});
 
 			var oResourceModel = new ResourceModel({
-				bundle: oResourceBundle
+				bundle: oResourceBundle,
+				async: true
 			});
 
 			// wait for the promise returned by #getResourceBundle to resolve before accessing model data
