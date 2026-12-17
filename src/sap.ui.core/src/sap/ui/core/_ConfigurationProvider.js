@@ -4,8 +4,9 @@
 
 sap.ui.define([
 	"sap/base/Log",
+	"sap/base/util/JSTokenizer",
 	"sap/base/util/syncFetch"
-], function (Log, syncFetch) {
+], function (Log, JSTokenizer, syncFetch) {
 	"use strict";
 
 	/*
@@ -122,10 +123,10 @@ sap.ui.define([
 						// first try to parse the config as a plain JSON
 						oParsedConfig = JSON.parse("{" + sConfig + "}");
 					} catch (e) {
-						// if the JSON.parse fails, we fall back to the more lenient "new Function" eval for compatibility reasons
+						// if the JSON.parse fails, we fall back to the more lenient JSTokenizer for compatibility reasons
 						Log.error("JSON.parse on the data-sap-ui-config attribute failed. Please check the config for JSON syntax violations.");
 						/*eslint-disable no-new-func */
-						oParsedConfig = (new Function("return {" + sConfig + "};"))();
+						oParsedConfig = JSTokenizer.parseJS("{" + sConfig + "}");
 						/*eslint-enable no-new-func */
 					}
 					Object.assign(oCfg, normalize(oParsedConfig));
