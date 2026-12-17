@@ -15,9 +15,9 @@
 
 .sapUiTfCombo > span.sapUiTfValueHelpIcon {
 	display: inline-block;
-	font-size: @sapUiFontSize;
+	font-size: var(--sapFontSize);
 	text-align: center;
-	color: @sapUiDarkText;
+	color: ~'hsl(from var(--sapTextColor) h s calc(l + 20))';
 	cursor: default;
 }
 
