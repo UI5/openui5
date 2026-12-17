@@ -3,8 +3,8 @@
  */
 
 // Provides default renderer for control sap.ui.unified.ColorPicker
-sap.ui.define(['./ColorPickerDisplayMode', "sap/ui/Device", "sap/ui/core/Lib"],
-	function(ColorPickerDisplayMode, Device, Library) {
+sap.ui.define(['./ColorPickerDisplayMode', "sap/ui/Device", "sap/ui/core/Lib", "sap/ui/core/tooltip/TooltipEnablement"],
+	function(ColorPickerDisplayMode, Device, Library, TooltipEnablement) {
 	"use strict";
 
 
@@ -264,12 +264,16 @@ sap.ui.define(['./ColorPickerDisplayMode', "sap/ui/Device", "sap/ui/core/Lib"],
 		oRm.openEnd();
 		oRm.openStart("div", oControl.getId() + "-ocBox");
 		oRm.class("sapUiColorPicker-ColorPickerOldColor");
-		oRm.attr("title", oRb.getText("COLOR_PICKER_CURRENT_COLOR_TOOLTIP"));
+		if (!TooltipEnablement.isEnhancedTooltipEnabled()) {
+			oRm.attr("title", oRb.getText("COLOR_PICKER_CURRENT_COLOR_TOOLTIP"));
+		}
 		oRm.openEnd();
 		oRm.close("div");
 		oRm.openStart("div", oControl.getId() + "-ncBox");
 		oRm.class("sapUiColorPicker-ColorPickerNewColor");
-		oRm.attr("title", oRb.getText("COLOR_PICKER_NEW_COLOR_TOOLTIP"));
+		if (!TooltipEnablement.isEnhancedTooltipEnabled()) {
+			oRm.attr("title", oRb.getText("COLOR_PICKER_NEW_COLOR_TOOLTIP"));
+		}
 		oRm.openEnd();
 		oRm.close("div");
 		oRm.close("div");
