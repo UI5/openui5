@@ -930,6 +930,9 @@ sap.ui.define([
 			OverflowToolbarButton: {
 				title: "Test Page for sap.m.OverflowToolbarButton"
 			},
+			OverflowToolbarToggleButton: {
+				title: "Test Page for sap.m.OverflowToolbarToggleButton"
+			},
 			OverflowToolbarMenuButton: {
 				title: "Test Page for sap.m.OverflowToolbarMenuButton"
 			},

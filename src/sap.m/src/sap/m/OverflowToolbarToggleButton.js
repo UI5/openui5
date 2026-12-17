@@ -36,5 +36,13 @@ sap.ui.define(['sap/m/ToggleButton', 'sap/m/ToggleButtonRenderer'],
 			return this._bInOverflow ? ToggleButton.prototype._getText.call(this) : "";
 		};
 
+		OverflowToolbarToggleButton.prototype._getTooltip = function() {
+			var sTooltip = ToggleButton.prototype._getTooltip.call(this);
+			if (this._bInOverflow) {
+				return this._getText() === sTooltip ? "" : sTooltip;
+			}
+			return sTooltip;
+		};
+
 		return OverflowToolbarToggleButton;
 	});
