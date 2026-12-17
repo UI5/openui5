@@ -27,12 +27,20 @@ sap.ui.define([
 		rEndsWithTransientPredicate = /\(\$uid=[-\w]+\)$/,
 		rEquals = /\=/g,
 		rGroupID = /^(\$auto(\.\w+)?|\$direct|\w+)$/,
+		// see _Parser
+		rGuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
 		rHash = /#/g,
 		// matches the rest of a segment after '(' and any segment that consists only of a number
 		rNotMetaContext = /\([^/]*|\/-?\d+/g,
 		rPlus = /\+/g,
+		// see _Parser (sODataIdentifier); quotes allow an extensive character class within a single
+		// literal; enums can contain commas
+		rQuotedLiteral = /^[-+\w\u0080-\uFFFF.=,]*$/,
 		rSingleQuote = /'/g,
 		rSingleQuoteTwice = /''/g,
+		// ensures that unquoted literals are not references (odataIdentifier, see ABNF); MUST not
+		// contain whitespace, comma, & or %
+		rUnquotedLiteral = /^[-+]?\d[-+\w.:]*$/,
 		rWhitespace = /\s+/g,
 		/**
 		 * @alias sap.ui.model.odata.v4.lib._Helper
@@ -1356,11 +1364,18 @@ sap.ui.define([
 		 *   The literal according to "OData Version 4.01 Part 2: URL Conventions" section
 		 *   "5.1.1.14.1 Primitive Literals"
 		 * @throws {Error}
-		 *   If the value is undefined or the type is not supported
+		 *   If <code>vValue</code> has an unexpected type or invalid content or <code>sType</code>
+		 *   is not supported
 		 *
 		 * @public
 		 */
 		formatLiteral : function (vValue, sType, oTypeMetadata) {
+			function checkLiteral(sLiteral, rAllowedChars) {
+				if (!rAllowedChars.test(sLiteral)) {
+					throw new Error("Illegal value: " + sLiteral);
+				}
+			}
+
 			if (vValue === undefined) {
 				throw new Error("Illegal value: undefined");
 			}
@@ -1368,36 +1383,49 @@ sap.ui.define([
 				return "null";
 			}
 
+			const sValue = String(vValue);
 			switch (sType) {
 				case "Edm.Binary":
-					return "binary'" + vValue + "'";
+					checkLiteral(sValue, rQuotedLiteral);
+					return "binary'" + sValue + "'";
 
 				case "Edm.Boolean":
-				case "Edm.Byte":
-				case "Edm.Double":
-				case "Edm.Int16":
-				case "Edm.Int32":
-				case "Edm.SByte":
-				case "Edm.Single":
-					return String(vValue);
+					if (sValue !== "true" && sValue !== "false") {
+						throw new Error("Illegal value: " + sValue);
+					}
+					return sValue;
 
+				case "Edm.Byte":
 				case "Edm.Date":
 				case "Edm.DateTimeOffset":
 				case "Edm.Decimal":
-				case "Edm.Guid":
+				case "Edm.Double":
+				case "Edm.Int16":
+				case "Edm.Int32":
 				case "Edm.Int64":
+				case "Edm.SByte":
+				case "Edm.Single":
 				case "Edm.TimeOfDay":
-					return vValue;
+					if (sValue !== "INF" && sValue !== "-INF" && sValue !== "NaN") {
+						checkLiteral(sValue, rUnquotedLiteral);
+					}
+					return sValue;
 
 				case "Edm.Duration":
-					return "duration'" + vValue + "'";
+					checkLiteral(sValue, rQuotedLiteral);
+					return "duration'" + sValue + "'";
+
+				case "Edm.Guid":
+					checkLiteral(sValue, rGuid);
+					return sValue;
 
 				case "Edm.String":
-					return "'" + String(vValue).replace(rSingleQuote, "''") + "'";
+					return "'" + sValue.replace(rSingleQuote, "''") + "'";
 
 				default:
 					if (oTypeMetadata?.$kind === "EnumType") {
-						return sType + "'" + vValue + "'";
+						checkLiteral(sValue, rQuotedLiteral);
+						return sType + "'" + sValue + "'";
 					}
 					throw new Error("Unsupported type: " + sType);
 			}

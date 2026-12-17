@@ -824,16 +824,23 @@ sap.ui.define([
 	// l: the literal (if different to v)
 	// p: the parsed value (if different to v)
 	[
-		{t : "Edm.Binary", v : "1qkYNh/P5uvZ0zA+siScD=", l : "binary'1qkYNh/P5uvZ0zA+siScD='"},
+		{t : "Edm.Binary", v : "", l : "binary''"}, // empty value is allowed
+		{t : "Edm.Binary", v : "1qkYNh_P5uvZ0zA_siScD=", l : "binary'1qkYNh_P5uvZ0zA_siScD='"},
 		{t : "Edm.Boolean", v : true, l : "true"},
+		{t : "Edm.Boolean", v : false, l : "false"},
 		{t : "Edm.Byte", v : 255, l : "255"},
 		{t : "Edm.Date", v : "2016-01-19"},
 		{t : "Edm.DateTimeOffset", v : "2016-01-13T14:08:31Z"},
+		{t : "Edm.DateTimeOffset", v : "2016-01-13T14:08:31+01:00"},
+		{t : "Edm.DateTimeOffset", v : "2016-01-13T14:08:31-01:00"},
 		{t : "Edm.Decimal", v : "-255.55"},
+		{t : "Edm.Decimal", v : "+2"},
 		{t : "Edm.Double", v : 3.14, l : "3.14"},
+		{t : "Edm.Double", v : 1e21, l : "1e+21"},
+		{t : "Edm.Double", v : 1e-7, l : "1e-7"},
 		{t : "Edm.Double", v : "INF"},
-		{t : "Edm.Duration", v : "P1DT0H0M0S", l : "duration'P1DT0H0M0S'"},
-		{t : "Edm.Guid", v : "936DA01F-9ABD-4D9D-80C7-02AF85C822A8"},
+		{t : "Edm.Duration", v : "P1DT0H0M0.123S", l : "duration'P1DT0H0M0.123S'"},
+		{t : "Edm.Guid", v : "936da01f-9ABD-4D9D-80C7-02AF85C822A8"}, // case-insensitive
 		{t : "Edm.Int16", v : -32768, l : "-32768"},
 		{t : "Edm.Int32", v : 2147483647, l : "2147483647"},
 		{t : "Edm.Int64", v : "12345678901234568"},
@@ -847,8 +854,9 @@ sap.ui.define([
 		{t : "Edm.String", v : "foo", l : "'foo'"},
 		{t : "Edm.String", v : "string with 'quote'", l : "'string with ''quote'''"},
 		{t : "Edm.String", v : "more ''quotes''", l : "'more ''''quotes'''''"},
-		{t : "Edm.String", v : "s'om\"e", l : "'s''om\"e'"},
+		{t : "Edm.String", v : "s'o,m\"e", l : "'s''o,m\"e'"},
 		{t : "Edm.String", v : null, l : "null"},
+		{t : "Edm.String", v : "int. characters äα中", l : "'int. characters äα中'"},
 		{t : "Edm.TimeOfDay", v : "18:59:59.999"},
 		// "lenient" handling, format/parse not symmetric here!
 		{t : "Edm.String", v : 1234, l : "'1234'", p : "1234"}
@@ -873,13 +881,68 @@ sap.ui.define([
 	});
 
 	//*********************************************************************************************
-	QUnit.test("formatLiteral: error case", function (assert) {
+	QUnit.test("formatLiteral: error case: unsupported type", function (assert) {
 		assert.throws(function () {
 			_Helper.formatLiteral("foo", "Edm.bar");
 		}, new Error("Unsupported type: Edm.bar"));
 		assert.throws(function () {
 			_Helper.formatLiteral("foo", "special.cases.Address", {$kind : "ComplexType"});
 		}, new Error("Unsupported type: special.cases.Address"));
+	});
+
+	//*********************************************************************************************
+	QUnit.test("formatLiteral: error case: invalid boolean", function (assert) {
+		["1", "X", "foo", "INF", "NaN"].forEach(function (sValue) {
+			assert.throws(function () {
+				// code under test
+				_Helper.formatLiteral(sValue, "Edm.Boolean");
+			}, new Error("Illegal value: " + sValue));
+		});
+	});
+
+	//*********************************************************************************************
+	QUnit.test("formatLiteral: error case: invalid GUID", function (assert) {
+		const sGuid = "01234567-89ab-cdef-0123-456789abcdef";
+		[`foo ${sGuid}`, `${sGuid} foo`].forEach(function (sValue) {
+			assert.throws(function () {
+				// code under test
+				_Helper.formatLiteral(sValue, "Edm.Guid");
+			}, new Error("Illegal value: " + sValue));
+		});
+	});
+
+	//*********************************************************************************************
+	QUnit.test("formatLiteral: error case: invalid unquoted literal", function (assert) {
+		[
+			"Edm.Byte", "Edm.Date", "Edm.DateTimeOffset", "Edm.Decimal", "Edm.Double", "Edm.Int16",
+			"Edm.Int32", "Edm.Int64", "Edm.SByte", "Edm.Single", "Edm.TimeOfDay"
+		].forEach(function (sType) {
+			[
+				"true", "false", "--42",
+				// unexpected characters; add a leading digit to ensure it doesn't fail due to the
+				// odataIdentifier restriction
+				"1 ", "1\t", /*NBSP*/"1\u00a0", "1'", "1\"", "1)", "1/", "1&", "1%", "1,", "1;",
+				"1=", "1ä",
+				// unexpected odataIdentifier
+				"Price", "-Price", "--Price", "INFPrice", "NaNValue", "-INFPrice", "$it/Price"
+			].forEach(function (sValue) {
+				assert.throws(function () {
+					// code under test
+					_Helper.formatLiteral(sValue, sType);
+				}, new Error("Illegal value: " + sValue), sType);
+			});
+		});
+	});
+
+	//*********************************************************************************************
+	QUnit.test("formatLiteral: error case: invalid quoted literal", function (assert) {
+		// Edm.String escapes quotes by doubling them; all other quoted types mustn't contain quotes
+		["Edm.Binary", "Edm.Duration"].forEach(function (sType) {
+			assert.throws(function () {
+				// code under test
+				_Helper.formatLiteral("'", sType);
+			}, new Error("Illegal value: " + "'"), sType);
+		});
 	});
 
 	//*********************************************************************************************
@@ -890,15 +953,38 @@ sap.ui.define([
 			"enum member by name"
 		);
 		assert.strictEqual(
+			_Helper.formatLiteral("Read,Write", "com.example.Permission", {$kind : "EnumType"}),
+			"com.example.Permission'Read,Write'",
+			"enum member by name, comma separated 'flags' enum"
+		);
+		assert.strictEqual(
+			_Helper.formatLiteral("Grün", "com.example.Color", {$kind : "EnumType"}),
+			"com.example.Color'Grün'",
+			"enum member by name, extended character class allows e.g. umlauts"
+		);
+		assert.strictEqual(
 			_Helper.formatLiteral("1", "com.example.Priority", {$kind : "EnumType"}),
 			"com.example.Priority'1'",
 			"enum member by numeric string"
+		);
+		assert.strictEqual(
+			_Helper.formatLiteral("+1", "com.example.Priority", {$kind : "EnumType"}),
+			"com.example.Priority'+1'",
+			"enum member by numeric string, optional + character"
 		);
 		assert.strictEqual(
 			_Helper.formatLiteral(1, "com.example.Priority", {$kind : "EnumType"}),
 			"com.example.Priority'1'",
 			"enum member by numeric value"
 		);
+		assert.strictEqual(
+			_Helper.formatLiteral(-1, "com.example.Priority", {$kind : "EnumType"}),
+			"com.example.Priority'-1'",
+			"enum member by negative numeric value"
+		);
+		assert.throws(function () {
+			_Helper.formatLiteral("foo'bar", "com.example.Priority", {$kind : "EnumType"});
+		}, new Error("Illegal value: foo'bar"));
 	});
 
 	//*********************************************************************************************
