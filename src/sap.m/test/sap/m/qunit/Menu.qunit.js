@@ -16,7 +16,8 @@ sap.ui.define([
 	"sap/m/Label",
 	"sap/ui/events/KeyCodes",
 	"sap/ui/qunit/utils/nextUIUpdate",
-	"sap/ui/core/Core"
+	"sap/ui/core/Core",
+	"sap/base/i18n/Localization"
 ], function(
 	merge,
 	Device,
@@ -34,7 +35,8 @@ sap.ui.define([
 	Label,
 	KeyCodes,
 	nextUIUpdate,
-	oCore
+	oCore,
+	Localization
 ) {
 	"use strict";
 
@@ -1943,6 +1945,264 @@ sap.ui.define([
 		assert.strictEqual(this.oWrapper.oHoveredItem, aItems[4], "oHoveredItem is updated to target item");
 
 		oFocusStub.restore();
+	});
+
+	// Popup positions the popover with jQuery UI, which rounds the popover height and position to whole pixels.
+	// With a non-integer device pixel ratio (e.g. 125% or 150% display scaling), the element sizes are fractional,
+	// so the rendered distances and sizes can differ by up to 1px from the expected values.
+	const PIXEL_TOLERANCE = 1;
+
+	function assertCloseTo(assert, fActual, fExpected, sMessage) {
+		assert.ok(Math.abs(fActual - fExpected) <= PIXEL_TOLERANCE, sMessage + " (actual: " + fActual + "px)");
+	}
+
+	// tolerates sub-pixel positions at the viewport edges
+	function isInViewport(oRect) {
+		return Math.round(oRect.left) >= 0 && Math.round(oRect.right) <= document.documentElement.clientWidth;
+	}
+
+	QUnit.module("Submenu positioning", {
+		beforeEach: function () {
+			this.bOriginalRTL = Localization.getRTL();
+
+			// hide the page scrollbar of the test page, so the measured positions don't depend on the length
+			// of the test page; the page scrollbar is covered by a dedicated test
+			this.sOriginalOverflow = document.documentElement.style.overflow;
+			document.documentElement.style.overflow = "hidden";
+			// fixed container, so the opener can be placed at a known position in the viewport
+			this.oContainer = document.createElement("div");
+			this.oContainer.style.position = "fixed";
+			this.oContainer.style.top = "0";
+			document.body.appendChild(this.oContainer);
+
+			// makes the submenu too wide to fit next to a parent menu placed in the middle of the viewport
+			this.oStyle = document.createElement("style");
+			this.oStyle.textContent = ".sapMMenuTestWideItem { min-width: 60vw; }";
+			document.head.appendChild(this.oStyle);
+
+			/**
+			 * Opens a menu by a button placed at the given physical position and then opens a submenu.
+			 * @param {string} sPosition "left", "right" or "center"
+			 * @param {boolean} [bWideSubmenu=false] Whether the submenu is too wide to fit next to the parent menu
+			 * @param {boolean} [bBottom=false] Whether to place the button at the bottom of the viewport
+			 */
+			this.openSubmenu = async (sPosition, bWideSubmenu, bBottom) => {
+				// RTL changes replace the stylesheet without marking the theme as not applied.
+				await Promise.all(Array.from(document.querySelectorAll("link[id^='sap-ui-theme-']")).map((oLink) => {
+					if (oLink.sheet?.href === oLink.href) {
+						return Promise.resolve();
+					}
+					return new Promise((resolve, reject) => {
+						oLink.addEventListener("load", resolve, { once: true });
+						oLink.addEventListener("error", () => reject(new Error("Failed to load theme: " + oLink.href)), { once: true });
+					});
+				}));
+
+				// a previously opened menu is replaced
+				this.oMenu?.destroy();
+				this.oButton?.destroy();
+
+				this.oContainer.style.left = { left: "0", center: "50%" }[sPosition] || "";
+				this.oContainer.style.right = sPosition === "right" ? "0" : "";
+				this.oContainer.style.transform = sPosition === "center" ? "translateX(-50%)" : "";
+				this.oContainer.style.top = bBottom ? "" : "0";
+				this.oContainer.style.bottom = bBottom ? "0" : "";
+
+				this.oOpenerItem = new MenuItem({
+					text: "Share",
+					items: ["As Chat", "As Tab", "As PDF document"].map((sText) => new MenuItem({ text: sText }))
+				});
+				if (bWideSubmenu) {
+					this.oOpenerItem.getItems().forEach((oItem) => oItem.addStyleClass("sapMMenuTestWideItem"));
+				}
+
+				this.oMenu = new Menu({
+					items: [new MenuItem({ text: "Send Email" }), this.oOpenerItem, new MenuItem({ text: "Save as Tile" })]
+				});
+				this.oButton = new Button({ text: "Open Menu" });
+				this.oButton.placeAt(this.oContainer);
+				await nextUIUpdate(this.clock);
+
+				this.oMenu.openBy(this.oButton);
+				await nextUIUpdate(this.clock);
+
+				this.oOpenerItem._openSubmenu();
+				await nextUIUpdate(this.clock);
+
+				return this.getSubmenuInfo();
+			};
+
+			this.getSubmenuInfo = () => {
+				const oSubmenuPopover = this.oOpenerItem._getPopover().getAggregation("_popup");
+
+				return {
+					popover: oSubmenuPopover,
+					itemRect: this.oOpenerItem.getDomRef().getBoundingClientRect(),
+					submenuRect: oSubmenuPopover.getDomRef().getBoundingClientRect()
+				};
+			};
+		},
+		afterEach: async function () {
+			this.oMenu?.destroy();
+			this.oButton?.destroy();
+			this.oContainer.remove();
+			this.oSpacer?.remove();
+			this.oStyle.remove();
+			document.documentElement.style.overflow = this.sOriginalOverflow;
+			Localization.setRTL(this.bOriginalRTL);
+			await nextUIUpdate(this.clock);
+		}
+	});
+
+	QUnit.test("Submenu overlaps its parent both at the end and at the flipped start side", async function (assert) {
+		// Act - enough space at the end side
+		let { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("left");
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Right", "Submenu is opened at the end side");
+		assert.notOk(oPopover._bOverlapOpener, "Submenu is not in overlap mode");
+		assert.strictEqual(oPopover.getOffsetX(), -4, "Horizontal cascading offset is applied towards the parent");
+		assert.ok(oSubmenuRect.left < oItemRect.right && oSubmenuRect.left > oItemRect.left,
+			"Submenu slightly overlaps the end edge of the opener item");
+		assertCloseTo(assert, oSubmenuRect.top - oItemRect.top, 4, "Submenu is moved 4px below the top of the opener item");
+
+		// Act - no space at the end side, the submenu flips to the start side
+		({ popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("right"));
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Left", "Submenu is flipped to the start side");
+		assert.notOk(oPopover._bOverlapOpener, "Submenu is not in overlap mode");
+		assert.strictEqual(oPopover.getOffsetX(), 4, "Horizontal cascading offset is inverted");
+		assert.ok(oSubmenuRect.right > oItemRect.left && oSubmenuRect.right < oItemRect.right,
+			"Submenu slightly overlaps the start edge of the opener item");
+		assertCloseTo(assert, oSubmenuRect.top - oItemRect.top, 4, "Submenu is moved 4px below the top of the opener item");
+	});
+
+	QUnit.test("Submenu overlaps its parent below the opener item when there is no space at either side", async function (assert) {
+		// Act
+		const { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("center", true);
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Bottom", "Submenu is placed below the opener item");
+		assert.ok(oPopover._bOverlapOpener, "Submenu is in overlap mode");
+		assertCloseTo(assert, oItemRect.bottom - oSubmenuRect.top, 4, "Submenu overlaps the bottom of the opener item by 4px");
+		assert.ok(oSubmenuRect.left < oItemRect.right && oSubmenuRect.right > oItemRect.left,
+			"Submenu is moved horizontally inside the parent menu");
+		assert.ok(isInViewport(oSubmenuRect), "Submenu is fully visible in the viewport");
+		assert.ok(oSubmenuRect.width >= document.documentElement.clientWidth * 0.6,
+			"Submenu retains the width required by its items instead of being squeezed beside the parent");
+	});
+
+	QUnit.test("Submenu checks the opposite side with its inverted cascading offset before falling back vertically", async function (assert) {
+		const { popover: oPopover } = await this.openSubmenu("left"),
+			iViewportWidth = document.documentElement.clientWidth;
+
+		this.stub(this.oOpenerItem.getDomRef(), "getBoundingClientRect").returns({
+			left: 198, right: iViewportWidth - 195, width: iViewportWidth - 393,
+			top: 40, bottom: 80, height: 40
+		});
+		this.stub(oPopover.getDomRef(), "getBoundingClientRect").returns({
+			left: 0, right: 200, width: 200, top: 0, bottom: 120, height: 120
+		});
+
+		assert.strictEqual(oPopover._resolvePlacement(), "Left", "Submenu uses the opposite side, which fits with 4px overlap");
+		assert.notOk(oPopover._bOverlapOpener, "Vertical fallback is not needed");
+		assert.strictEqual(oPopover.getOffsetX(), 4, "The opposite side uses its final cascading offset");
+	});
+
+	[false, true].forEach((bRTL) => {
+		QUnit.test((bRTL ? "RTL: " : "") + "Submenu opens above a bottom-edge opener without clipping its content", async function (assert) {
+			Localization.setRTL(bRTL);
+			const { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("center", true, true),
+				iItemsHeight = this.oOpenerItem.getItems().reduce((iHeight, oItem) =>
+					iHeight + oItem.getDomRef().getBoundingClientRect().height, 0);
+
+			assert.strictEqual(oPopover._getCalculatedPlacement(), "Top", "Submenu uses the available space above the opener");
+			assertCloseTo(assert, oSubmenuRect.bottom - oItemRect.top, 4, "Submenu overlaps the top of the opener by 4px");
+			assert.ok(oSubmenuRect.height + PIXEL_TOLERANCE >= iItemsHeight, "All submenu items fit without vertical clipping");
+			assert.ok(oSubmenuRect.top >= 0 && oSubmenuRect.bottom <= document.documentElement.clientHeight,
+				"Submenu is vertically inside the viewport");
+			assert.ok(isInViewport(oSubmenuRect), "Submenu is horizontally inside the viewport");
+			assert.ok(oSubmenuRect.width >= document.documentElement.clientWidth * 0.6,
+				"Submenu retains the width required by its items");
+		});
+	});
+
+	QUnit.test("Regular cascading is restored when the submenu fits again", async function (assert) {
+		// Arrange
+		const { popover: oOverlapPopover } = await this.openSubmenu("center", true);
+		assert.ok(oOverlapPopover._bOverlapOpener, "Precondition: submenu is in overlap mode");
+		assert.strictEqual(oOverlapPopover.getOffsetY(), -4, "Precondition: vertical offset overlaps the opener item");
+
+		this.oOpenerItem.getItems().forEach((oItem) => oItem.removeStyleClass("sapMMenuTestWideItem"));
+		this.oOpenerItem._closeSubmenu();
+		await nextUIUpdate(this.clock);
+
+		// Act
+		this.oOpenerItem._openSubmenu();
+		await nextUIUpdate(this.clock);
+		const { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = this.getSubmenuInfo();
+
+		// Assert
+		assert.notOk(oPopover._bOverlapOpener, "Submenu is not in overlap mode anymore");
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Right", "Submenu is opened at the end side");
+		assert.strictEqual(oPopover.getOffsetY(), 4, "Vertical cascading offset is restored");
+		assertCloseTo(assert, oSubmenuRect.top - oItemRect.top, 4, "Submenu is moved 4px below the top of the opener item");
+	});
+
+	QUnit.test("Flipped submenu overlaps its parent when the page has a vertical scrollbar", async function (assert) {
+		// Arrange - content higher than the viewport makes the page scrollable
+		this.oSpacer = document.createElement("div");
+		this.oSpacer.style.height = "300vh";
+		document.body.appendChild(this.oSpacer);
+		document.documentElement.style.overflow = "";
+
+		// Act - no space at the end side, the submenu flips to the start side
+		const { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("right");
+		const iOverlap = Math.round(oSubmenuRect.right - oItemRect.left);
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Left", "Submenu is flipped to the start side");
+		assert.ok(iOverlap > 0 && iOverlap <= 4,
+			"Submenu overlaps the start edge of the opener item by the cascading offset only, actual overlap: " + iOverlap + "px");
+	});
+
+	QUnit.test("RTL: Submenu overlaps its parent both at the end and at the flipped start side", async function (assert) {
+		// Arrange
+		Localization.setRTL(true);
+
+		// Act - in RTL the end side is the physical left side, an opener at the physical right leaves enough space there
+		let { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("right");
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Right", "Submenu is opened at the end side");
+		assert.strictEqual(oPopover.getOffsetX(), 4, "Horizontal cascading offset is applied towards the parent");
+		assert.ok(oSubmenuRect.right > oItemRect.left && oSubmenuRect.right < oItemRect.right,
+			"Submenu slightly overlaps the physical left edge of the opener item");
+
+		// Act - an opener at the physical left leaves no space at the end side, the submenu flips to the start side
+		({ popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("left"));
+
+		// Assert
+		assert.strictEqual(oPopover._getCalculatedPlacement(), "Left", "Submenu is flipped to the start side");
+		assert.strictEqual(oPopover.getOffsetX(), -4, "Horizontal cascading offset is inverted");
+		assert.ok(oSubmenuRect.left < oItemRect.right && oSubmenuRect.left > oItemRect.left,
+			"Submenu slightly overlaps the physical right edge of the opener item");
+	});
+
+	QUnit.test("RTL: Submenu overlaps its parent below the opener item when there is no space at either side", async function (assert) {
+		// Arrange
+		Localization.setRTL(true);
+
+		// Act
+		const { popover: oPopover, itemRect: oItemRect, submenuRect: oSubmenuRect } = await this.openSubmenu("center", true);
+
+		// Assert
+		assert.ok(oPopover._bOverlapOpener, "Submenu is in overlap mode");
+		assertCloseTo(assert, oItemRect.bottom - oSubmenuRect.top, 4, "Submenu overlaps the bottom of the opener item by 4px");
+		assert.ok(isInViewport(oSubmenuRect), "Submenu is fully visible in the viewport");
+		assert.ok(oSubmenuRect.width >= document.documentElement.clientWidth * 0.6,
+			"Submenu retains the width required by its items instead of being squeezed beside the parent");
 	});
 
 });
