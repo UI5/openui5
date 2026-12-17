@@ -802,6 +802,7 @@ sap.ui.define([
 
 			const aMenuItems = await this.oSettingsPlugin.getMenuItems([oButtonOverlay]);
 			assert.strictEqual(aMenuItems[0].id, "CTX_SETTINGS", "'getMenuItems' returns the context menu item for the plugin");
+			assert.strictEqual(aMenuItems[0].parametersInContext, true, "settings actions defer parameter details to context");
 
 			aMenuItems[0].handler([oButtonOverlay]);
 

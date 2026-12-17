@@ -52,6 +52,7 @@ sap.ui.define([
 	 * envelope. The lightweight {@link sap.ui.rta.api.FrontendActionsAPI} facade
 	 * loads this module only when an action is executed.
 	 * Overlay discovery returns parameter summaries without nested object or array schemas.
+	 * Actions marked <code>parametersInContext</code> omit parameter details from discovery.
 	 * Call <code>getContext</code> for the selected control and action to obtain the complete
 	 * <code>actionParameters</code> before constructing its payload.
 	 *
@@ -176,19 +177,21 @@ sap.ui.define([
 		return Object.fromEntries(aEntries.filter(Boolean));
 	}
 
-	// Discovery carries parameter summaries; getContext supplies the full schemas
-	// for the selected action without the catalog's extra nesting levels.
+	// Plugins can defer parameter details to getContext for individual actions.
+	// Other actions retain descriptions in discovery, without nested schemas.
 	function serializeAction(oAction) {
 		const oBundle = Lib.getResourceBundleFor("sap.ui.rta");
 		return {
 			id: oAction.id,
 			label: oBundle.hasText?.(oAction.id) ? oBundle.getText(oAction.id) : oAction.id,
 			...(oAction.description && { description: oAction.description }),
-			parameters: (oAction.parameters || []).map((oParameter) => Object.fromEntries(
-				["name", "type", "required", "description", "enum", "minimum", "minItems", "additionalProperties"]
-				.filter((sKey) => oParameter[sKey] !== undefined)
-				.map((sKey) => [sKey, oParameter[sKey]])
-			))
+			...(oAction.parametersInContext ? { parametersInContext: true } : {
+				parameters: (oAction.parameters || []).map((oParameter) => Object.fromEntries(
+					["name", "type", "required", "description", "enum", "minimum", "minItems", "additionalProperties"]
+					.filter((sKey) => oParameter[sKey] !== undefined)
+					.map((sKey) => [sKey, oParameter[sKey]])
+				))
+			})
 		};
 	}
 

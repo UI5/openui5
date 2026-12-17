@@ -482,24 +482,38 @@ sap.ui.define([
 					}
 				]
 			});
+			aActions.push({
+				id: "CTX_TEST_CONTEXT_PARAMETERS",
+				description: "Parameter details are available through context",
+				parametersInContext: true,
+				parameters: aActions[2].parameters
+			});
 			sandbox.stub(oPlugin, "getMenuItems").resolves(aActions);
 
 			const oOverlaysResult = await FrontendActionsAPI.getOverlaysInformation();
 			assert.strictEqual(oOverlaysResult.isSuccess, true, "then overlay discovery succeeds");
 			assert.ok(oOverlaysResult.payload.overlays.length > 0, "then editable overlays are discovered");
 			for (const oAction of aActions) {
-				const aCatalogParameters = oOverlaysResult.payload.actionsCatalog[oAction.id].parameters;
-				assert.deepEqual(
-					aCatalogParameters,
-					oAction.parameters.map((oParameter) => {
-						const oSummary = { ...oParameter };
-						delete oSummary.items;
-						delete oSummary.signature;
-						delete oSummary.oneOf;
-						return oSummary;
-					}),
-					"then the catalog preserves parameter summaries without nested schemas"
-				);
+				const oCatalogAction = oOverlaysResult.payload.actionsCatalog[oAction.id];
+				if (oAction.parametersInContext) {
+					assert.strictEqual(oCatalogAction.parametersInContext, true, "then discovery advertises deferred parameters");
+					assert.notOk(Object.hasOwn(oCatalogAction, "parameters"), "then discovery omits deferred parameter details");
+				} else {
+					assert.notOk(oCatalogAction.parametersInContext, "then context is not mandatory for parameter discovery");
+					assert.deepEqual(
+						oCatalogAction.parameters,
+						oAction.parameters.map((oParameter) => {
+							const oSummary = { ...oParameter };
+							delete oSummary.items;
+							delete oSummary.signature;
+							delete oSummary.oneOf;
+							return oSummary;
+						}),
+						"then discovery preserves parameter descriptions and constraints without nested schemas"
+					);
+				}
+				assert.strictEqual(oCatalogAction.description, oAction.description,
+					"then discovery retains the action description");
 			}
 			// MessageBroker clones the bridge envelope, not just the RTA payload.
 			// Check the result's data shape independently of its class prototype.
@@ -512,7 +526,7 @@ sap.ui.define([
 				assert.strictEqual(oContextResult.isSuccess, true, "then context discovery succeeds");
 				assert.deepEqual(
 					oContextResult.payload.actionParameters, oAction.parameters,
-					"then context preserves the complete parameters"
+					"then context preserves the complete parameters including descriptions and nested schemas"
 				);
 				const oContextMessage = { correlationId: "test", payload: { ...oContextResult } };
 				assert.deepEqual(

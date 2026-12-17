@@ -604,6 +604,7 @@ sap.ui.define([
 			assert.strictEqual(typeof aMenuItems[0].createCommands, "function", "then the createCommands hook is exposed");
 			assert.strictEqual(typeof aMenuItems[0].getContext, "function", "then the getContext hook is exposed");
 			assert.strictEqual(aMenuItems[0].parameters.length, 2, "then the plugin parameters are attached to the menu item");
+			assert.strictEqual(aMenuItems[0].parametersInContext, true, "then annotation actions defer parameter details to context");
 		});
 
 		RtaQunitUtils.testGetParameters(function() {
