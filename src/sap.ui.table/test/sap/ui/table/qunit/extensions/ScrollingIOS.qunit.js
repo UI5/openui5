@@ -6,14 +6,19 @@ sap.ui.define([
 	"sap/ui/table/rowmodes/Fixed",
 	'sap/ui/Device',
 	"sap/ui/model/Filter",
-	"sap/ui/table/library"
+	"sap/ui/table/library",
+	"sap/base/i18n/Localization",
+	"sap/ui/thirdparty/jquery",
+	"sap/ui/dom/jquery/scrollLeftRTL"
 ], function(
 	TableQUnitUtils,
 	RowModeType,
 	FixedRowMode,
 	Device,
 	Filter,
-	library
+	library,
+	Localization,
+	jQuery
 ) {
 	"use strict";
 
@@ -113,6 +118,163 @@ sap.ui.define([
 		assert.ok(oTotalRowCountChangeSpy.calledOnce, "onTotalRowCountChanged hook has been called once");
 		assert.ok(oVSbIOS.parentElement.classList.contains("sapUiTableHidden") && oVSbThumb.style.height === "0px",
 			"Table content fits height -> Vertical scrollbar is not visible");
+	});
+
+	QUnit.test("Rerendering", async function(assert) {
+		const oScrollIOSExtension = this.oTable._getScrollIOSExtension();
+
+		this.oTable.getRowMode().setRowCount(3);
+		await this.oTable.qunit.rendered();
+
+		const oUpdateSizesSpy = sinon.spy(oScrollIOSExtension, "onUpdateTableSizes");
+		this.oTable.invalidate();
+		await this.oTable.qunit.rendered();
+
+		assert.ok(oUpdateSizesSpy.called, "onUpdateTableSizes has been called");
+		assert.ok(oScrollIOSExtension.getVerticalScrollbar(), "The custom vertical scrollbar exists after rerendering");
+		assert.notStrictEqual(oScrollIOSExtension.getVerticalScrollbarThumb().style.height, "0px", "The vertical scrollbar thumb is visible");
+		oUpdateSizesSpy.restore();
+	});
+
+	QUnit.test("Scroll container width and touch overlay", async function(assert) {
+		this.oTable.getRowMode().setRowCount(3);
+		await this.oTable.qunit.rendered();
+
+		const oTableDom = this.oTable.getDomRef();
+		const oVerticalScrollbar = this.oTable._getScrollIOSExtension().getVerticalScrollbar();
+		const oVerticalScrollbarContainer = this.oTable._getScrollExtension().getVerticalScrollbar().parentElement;
+
+		assert.ok(oTableDom.classList.contains("sapUiTableIOSScrollBar"), "iOS scrollbar class is set on the table");
+		assert.strictEqual(oVerticalScrollbarContainer.offsetWidth,
+			16 + parseFloat(getComputedStyle(oVerticalScrollbarContainer).borderLeftWidth),
+			"The scroll container retains its original width");
+		assert.strictEqual(getComputedStyle(oVerticalScrollbarContainer).width,
+			getComputedStyle(oVerticalScrollbar, "::before").width, "The visible track matches the scroll container");
+		assert.ok(oVerticalScrollbar.offsetWidth >= 24, "The touch overlay extends beyond the visible track");
+		assert.strictEqual(getComputedStyle(oVerticalScrollbar, "::before").borderLeftWidth,
+			getComputedStyle(oVerticalScrollbarContainer).borderLeftWidth, "The custom scrollbar keeps the container's left border width");
+		assert.strictEqual(getComputedStyle(oVerticalScrollbar, "::before").borderLeftColor,
+			getComputedStyle(oVerticalScrollbarContainer).borderLeftColor, "The custom scrollbar keeps the container's left border color");
+	});
+
+	QUnit.test("Horizontal scrollbar visibility and position", async function(assert) {
+		const oTable = this.oTable;
+		const oScrollExtension = oTable._getScrollExtension();
+		const oScrollIOSExtension = oTable._getScrollIOSExtension();
+
+		oTable.setWidth("500px");
+		oTable.getColumns()[0].setWidth("800px");
+		await oTable.qunit.rendered();
+
+		const oHSb = oScrollExtension.getHorizontalScrollbar();
+		const oHSbIOS = oScrollIOSExtension.getHorizontalScrollbar();
+		const oHSbThumb = oScrollIOSExtension.getHorizontalScrollbarThumb();
+
+		assert.ok(oHSbIOS && !oHSbIOS.classList.contains("sapUiTableHidden"), "The custom horizontal scrollbar is visible when needed");
+		assert.strictEqual(oHSbIOS.style.width, oHSb.clientWidth + "px", "The custom scrollbar matches the available horizontal scrollbar width");
+		assert.ok(Math.abs(oHSbIOS.getBoundingClientRect().bottom - oHSb.getBoundingClientRect().bottom) <= 1,
+			"The custom scrollbar is aligned with the bottom of the horizontal scrollbar");
+		assert.strictEqual(getComputedStyle(oHSbIOS, "::before").height, getComputedStyle(oHSb).height,
+			"The visible track matches the horizontal scrollbar height");
+		assert.ok(oHSbIOS.offsetHeight >= 24, "The touch overlay extends beyond the visible track");
+		assert.notStrictEqual(getComputedStyle(oHSbIOS, "::before").backgroundColor, "rgba(0, 0, 0, 0)", "The custom track color is applied");
+		assert.notStrictEqual(getComputedStyle(oHSbThumb, "::before").backgroundColor, "rgba(0, 0, 0, 0)", "The custom thumb color is applied");
+		assert.strictEqual(oHSbThumb.style.width, oScrollIOSExtension.getCalculateHorizontalThumbWidth() + "px",
+			"The thumb width matches the horizontal scroll range");
+
+		const pScrolled = oTable.qunit.hScrolled();
+		oHSb.scrollLeft = oHSb.scrollWidth - oHSb.clientWidth;
+		await pScrolled;
+		assert.strictEqual(oHSbThumb.style.left, oScrollIOSExtension.getCalculateHorizontalThumbOffset() + "px",
+			"The thumb follows horizontal scrolling");
+
+		const pScrolledToStart = oTable.qunit.hScrolled();
+		oHSb.scrollLeft = 0;
+		await pScrolledToStart;
+		const pThumbDragged = oTable.qunit.hScrolled();
+		oHSbIOS.dispatchEvent(new PointerEvent("pointerdown", {
+			clientX: oHSbIOS.getBoundingClientRect().right - 1
+		}));
+		await pThumbDragged;
+		assert.ok(oHSb.scrollLeft > 0, "Dragging the custom thumb updates the native horizontal scrollbar");
+	});
+
+	QUnit.test("Vertical scrollbar bottom follows horizontal scrollbar height", async function(assert) {
+		const oTable = this.oTable;
+		const oScrollExtension = oTable._getScrollExtension();
+		const oScrollIOSExtension = oTable._getScrollIOSExtension();
+
+		oTable.setWidth("500px");
+		oTable.getColumns()[0].setWidth("800px");
+		await oTable.qunit.rendered();
+
+		const oHSb = oScrollExtension.getHorizontalScrollbar();
+		oHSb.style.height = "32px";
+		oTable._updateTableSizes();
+
+		assert.strictEqual(oScrollIOSExtension.getVerticalScrollbar().style.bottom, "32px",
+			"The custom vertical track is positioned above the horizontal track");
+		assert.strictEqual(oScrollExtension.getVerticalScrollbar().style.bottom, "32px", "The native vertical track uses the same bottom offset");
+
+		oTable.getColumns()[0].setWidth("100px");
+		await oTable.qunit.rendered();
+
+		assert.notOk(oScrollExtension.isHorizontalScrollbarVisible(), "The horizontal scrollbar is no longer required");
+		assert.strictEqual(oScrollIOSExtension.getVerticalScrollbar().style.bottom, "0px",
+			"The custom vertical track no longer reserves horizontal scrollbar space");
+		assert.strictEqual(oScrollExtension.getVerticalScrollbar().style.bottom, "0px",
+			"The native vertical track no longer reserves horizontal scrollbar space");
+	});
+
+	QUnit.test("Thumb targets are at least 24 by 24 pixels", async function(assert) {
+		const oTable = this.oTable;
+		const oScrollIOSExtension = oTable._getScrollIOSExtension();
+		const sHtmlClass = document.documentElement.className;
+		const oFixture = document.getElementById("qunit-fixture");
+		const sFixtureHeight = oFixture.style.height;
+
+		oTable.setWidth("500px");
+		oTable.getColumns()[0].setWidth("800px");
+		oTable.getRowMode().setRowCount(3);
+		await oTable.qunit.rendered();
+
+		try {
+			oFixture.style.height = "auto";
+
+			for (const sDeviceClass of ["sap-desktop", "sap-tablet"]) {
+				document.documentElement.classList.remove("sap-desktop", "sap-tablet", "sap-phone");
+				document.documentElement.classList.add(sDeviceClass);
+				oTable._updateTableSizes();
+
+				const oNativeVertical = oTable._getScrollExtension().getVerticalScrollbar().parentElement;
+				const oNativeHorizontal = oTable._getScrollExtension().getHorizontalScrollbar();
+				const oVerticalThumb = oScrollIOSExtension.getVerticalScrollbarThumb();
+				const oHorizontalThumb = oScrollIOSExtension.getHorizontalScrollbarThumb();
+				const oVerticalRect = oVerticalThumb.getBoundingClientRect();
+				const oHorizontalRect = oHorizontalThumb.getBoundingClientRect();
+				const iExpectedSize = sDeviceClass === "sap-desktop" ? 16 : 8;
+
+				assert.strictEqual(oNativeVertical.offsetWidth,
+					iExpectedSize + parseFloat(getComputedStyle(oNativeVertical).borderLeftWidth),
+					sDeviceClass + ": The vertical scrollbar retains its original layout width");
+				assert.strictEqual(oNativeHorizontal.offsetHeight, iExpectedSize,
+					sDeviceClass + ": The horizontal scrollbar retains its original layout height");
+				assert.ok(oVerticalRect.width >= 24 && oVerticalRect.height >= 24,
+					sDeviceClass + ": Vertical thumb target is at least 24 by 24 pixels");
+				assert.ok(oHorizontalRect.width >= 24 && oHorizontalRect.height >= 24,
+					sDeviceClass + ": Horizontal thumb target is at least 24 by 24 pixels");
+				assert.strictEqual(parseFloat(getComputedStyle(oVerticalThumb, "::before").width), 12, "The visible vertical thumb stays narrow");
+				assert.strictEqual(parseFloat(getComputedStyle(oHorizontalThumb, "::before").height), 12,
+					"The visible horizontal thumb stays narrow");
+				assert.strictEqual(document.elementFromPoint(oVerticalRect.left + 1, oVerticalRect.top + oVerticalRect.height / 2),
+					oVerticalThumb, "The transparent vertical padding is part of the target");
+				assert.strictEqual(document.elementFromPoint(oHorizontalRect.left + oHorizontalRect.width / 2, oHorizontalRect.top + 1),
+					oHorizontalThumb, "The transparent horizontal padding is part of the target");
+			}
+		} finally {
+			document.documentElement.className = sHtmlClass;
+			oFixture.style.height = sFixtureHeight;
+		}
 	});
 
 	QUnit.module("Scrolling", {

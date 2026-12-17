@@ -5515,46 +5515,6 @@ sap.ui.define([
 			Device.support.pointer = this.bOriginalPointerSupport;
 			Device.support.touch = this.bOriginalTouchSupport;
 			this.oTable.destroy();
-		},
-		/**
-		 * Waits for momentum scrolling to complete by checking if scroll position stabilizes.
-		 * @param {Element} oScrollbar - The scrollbar element to monitor
-		 * @param {number} [iTimeout=2000] - Maximum wait time in ms
-		 * @returns {Promise} Resolves when scrolling stops or timeout is reached
-		 */
-		waitForMomentumEnd: function(oScrollbar, iTimeout) {
-			iTimeout = iTimeout || 2000;
-			return new Promise((resolve) => {
-				let iLastScrollPosition = oScrollbar.scrollTop || oScrollbar.scrollLeft;
-				let iStableCount = 0;
-				const iStartTime = Date.now();
-
-				function checkScrollComplete() {
-					const iCurrentPosition = oScrollbar.scrollTop || oScrollbar.scrollLeft;
-
-					if (iCurrentPosition === iLastScrollPosition) {
-						iStableCount++;
-						// Consider stable after 3 consecutive checks (~50ms of no movement)
-						if (iStableCount >= 3) {
-							resolve();
-							return;
-						}
-					} else {
-						iStableCount = 0;
-						iLastScrollPosition = iCurrentPosition;
-					}
-
-					if (Date.now() - iStartTime >= iTimeout) {
-						resolve(); // Timeout fallback
-						return;
-					}
-
-					setTimeout(checkScrollComplete, 16); // Check every frame (~60fps)
-				}
-
-				// Start checking after a small delay to allow animation to begin
-				setTimeout(checkScrollComplete, 50);
-			});
 		}
 	});
 
@@ -5582,7 +5542,7 @@ sap.ui.define([
 		TableQUnitUtils.endTouchScrolling();
 
 		// Wait for momentum animation to complete
-		await this.waitForMomentumEnd(oVSb);
+		await TableQUnitUtils.waitForMomentumScrollEnd(oVSb);
 
 		const iScrollTopAfterMomentum = oVSb.scrollTop;
 		// Momentum should scroll beyond the initial touch distance (240px total touch movement)
@@ -5652,7 +5612,7 @@ sap.ui.define([
 		TableQUnitUtils.endTouchScrolling();
 
 		// Wait for momentum to complete
-		await this.waitForMomentumEnd(oHSb);
+		await TableQUnitUtils.waitForMomentumScrollEnd(oHSb);
 
 		const iScrollLeftAfterMomentum = oHSb.scrollLeft;
 		assert.ok(iScrollLeftAfterMomentum > iInitialScrollLeft + 160,

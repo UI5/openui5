@@ -1401,6 +1401,41 @@ sap.ui.define([
 		return oTouchEvent;
 	};
 
+	/**
+	 * Waits until momentum scrolling has ended, i.e. until the scroll position of the scrollbar is stable for ~50ms.
+	 *
+	 * @param {HTMLElement} oScrollbar The scrollbar element to monitor
+	 * @param {int} [iTimeout=2000] Maximum wait time in milliseconds
+	 * @returns {Promise} Resolves when scrolling stops or the timeout is reached
+	 */
+	TableQUnitUtils.waitForMomentumScrollEnd = function(oScrollbar, iTimeout = 2000) {
+		return new Promise((resolve) => {
+			let iLastScrollTop = oScrollbar.scrollTop;
+			let iLastScrollLeft = oScrollbar.scrollLeft;
+			let iStableCount = 0;
+			const iStartTime = Date.now();
+
+			function check() {
+				if (oScrollbar.scrollTop === iLastScrollTop && oScrollbar.scrollLeft === iLastScrollLeft) {
+					iStableCount++;
+				} else {
+					iStableCount = 0;
+					iLastScrollTop = oScrollbar.scrollTop;
+					iLastScrollLeft = oScrollbar.scrollLeft;
+				}
+
+				if (iStableCount >= 3 || Date.now() - iStartTime >= iTimeout) {
+					resolve();
+				} else {
+					setTimeout(check, 16);
+				}
+			}
+
+			// Start checking after a small delay to allow the animation to begin
+			setTimeout(check, 50);
+		});
+	};
+
 	TableQUnitUtils.createScrollEvent = function() {
 		return new window.Event("scroll");
 	};

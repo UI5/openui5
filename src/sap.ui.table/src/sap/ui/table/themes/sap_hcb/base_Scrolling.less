@@ -12,11 +12,11 @@
 @_sap_ui_table_Scrolling_ScrollbarSize: 16px;
 @_sap_ui_table_Scrolling_ScrollbarSizeMobile: 8px;
 
-@_sap_ui_table_Scrolling_HScrollbarHeight: @_sap_ui_table_Scrolling_ScrollbarSize;
-@_sap_ui_table_Scrolling_HScrollbarHeightMobile: @_sap_ui_table_Scrolling_ScrollbarSizeMobile;
+@_sap_ui_table_Scrolling_HScrollbarHeight: var(--_sap_ui_table_Scrolling_HScrollbarHeight, @_sap_ui_table_Scrolling_ScrollbarSize);
+@_sap_ui_table_Scrolling_HScrollbarHeightMobile: var(--_sap_ui_table_Scrolling_HScrollbarHeightMobile, @_sap_ui_table_Scrolling_ScrollbarSizeMobile);
 
-@_sap_ui_table_Scrolling_VScrollbarWidth: calc(@_sap_ui_table_Scrolling_ScrollbarSize ~"+" @_sap_ui_table_BaseBorderWidth);
-@_sap_ui_table_Scrolling_VScrollbarWidthMobile: calc(@_sap_ui_table_Scrolling_ScrollbarSizeMobile ~"+" @_sap_ui_table_BaseBorderWidth);
+@_sap_ui_table_Scrolling_VScrollbarWidth: var(--_sap_ui_table_Scrolling_VScrollbarWidth, calc(@_sap_ui_table_Scrolling_ScrollbarSize ~"+" @_sap_ui_table_BaseBorderWidth));
+@_sap_ui_table_Scrolling_VScrollbarWidthMobile: var(--_sap_ui_table_Scrolling_VScrollbarWidthMobile, calc(@_sap_ui_table_Scrolling_ScrollbarSizeMobile ~"+" @_sap_ui_table_BaseBorderWidth));
 
 @_sap_ui_table_Scrolling_ScrollbarBackground: @sapUiListHeaderBackground;
 
