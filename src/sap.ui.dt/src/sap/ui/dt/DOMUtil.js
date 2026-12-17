@@ -5,12 +5,14 @@
 // Provides object sap.ui.dt.DOMUtil.
 sap.ui.define([
 	"sap/base/i18n/Localization",
+	"sap/ui/core/Element",
 	"sap/ui/thirdparty/jquery",
 	"sap/ui/Device",
 	"sap/ui/dom/jquery/zIndex",
 	"sap/ui/dom/jquery/scrollLeftRTL"
 ], function(
 	Localization,
+	Element,
 	jQuery,
 	Device
 ) {
@@ -136,6 +138,25 @@ sap.ui.define([
 		// and moves positively to the right
 		const iMaxScrollValue = oElement.scrollWidth - oElement.clientWidth;
 		return iScrollLeftRTL - iMaxScrollValue;
+	};
+
+	/**
+	 * Returns the effective numeric z-index of a DOM element.
+	 * If the element itself has no numeric z-index, its ancestors are checked up to (excluding) the next UI5 element boundary.
+	 * @param {HTMLElement} oDomRef - DOM element
+	 * @returns {number|string} The numeric z-index or the non-numeric computed value (e.g. "auto")
+	 */
+	DOMUtil.getZIndex = function(oDomRef) {
+		let zIndex = null;
+		let oCurrentDomRef = oDomRef;
+		do {
+			zIndex = window.getComputedStyle(oCurrentDomRef).getPropertyValue("z-index");
+			oCurrentDomRef = oCurrentDomRef.parentElement;
+			if (!oCurrentDomRef || (oCurrentDomRef.id && Element.getElementById(oCurrentDomRef.id))) {
+				break;
+			}
+		} while (isNaN(zIndex));
+		return isNaN(zIndex) ? zIndex : +zIndex;
 	};
 
 	/**

@@ -650,8 +650,8 @@ sap.ui.define([
 
 	Overlay.prototype._applySizes = function(oGeometry, oRenderingParent, bForceScrollbarSync) {
 		this._setPosition(this.getDomRef(), oGeometry, oRenderingParent, bForceScrollbarSync);
-		if (oGeometry.domRef && this.isRoot()) {
-			this.getDomRef().style.zIndex = ZIndexConstants.OVERLAY_Z_INDEX;
+		if (oGeometry.domRef) {
+			this._setZIndex(oGeometry);
 		}
 		// We need to know when all our children have correct positions
 		const aPromises = this.getChildren()
@@ -667,6 +667,31 @@ sap.ui.define([
 			});
 		});
 		return Promise.all(aPromises);
+	};
+
+	/**
+	 * Applies the z-index of the overlay. The z-index of the application is not copied, only the fixed levels of
+	 * {@link sap.ui.dt.ZIndexConstants} are used:
+	 * - root overlays get the overlay level
+	 * - overlays which are not inside a scroll container of their parent element overlay and whose control is explicitly
+	 *   stacked above the regular content (numeric z-index &gt; 0, e.g. a floating footer) get a level above the
+	 *   scroll container overlays, so they are not covered by them
+	 * - all other overlays get no z-index
+	 * @param {object} oGeometry - Geometry object of the overlay
+	 */
+	Overlay.prototype._setZIndex = function(oGeometry) {
+		const oDomRef = this.getDomRef();
+		if (this.isRoot()) {
+			oDomRef.style.zIndex = ZIndexConstants.OVERLAY_Z_INDEX;
+			return;
+		}
+		const iZIndex = DOMUtil.getZIndex(oGeometry.domRef);
+		// Only the scroll containers of the parent element overlay are relevant. Scroll containers of
+		// outer element overlays are separate stacking contexts and must not be taken into account.
+		const oNearestContext = oDomRef.parentElement?.closest(".sapUiDtOverlayScrollContainer, .sapUiDtElementOverlay");
+		const bInOwnParentScrollContainer = !!oNearestContext?.classList.contains("sapUiDtOverlayScrollContainer");
+		const bAboveContent = Util.isInteger(iZIndex) && iZIndex > 0 && !bInOwnParentScrollContainer;
+		oDomRef.style.zIndex = bAboveContent ? ZIndexConstants.ABOVE_SCROLL_CONTAINER_Z_INDEX : "";
 	};
 
 	/**

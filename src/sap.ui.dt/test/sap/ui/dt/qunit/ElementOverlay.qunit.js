@@ -23,6 +23,7 @@ sap.ui.define([
 	"sap/ui/dt/Overlay",
 	"sap/ui/dt/OverlayRegistry",
 	"sap/ui/dt/Util",
+	"sap/ui/dt/ZIndexConstants",
 	"sap/ui/layout/HorizontalLayout",
 	"sap/ui/layout/VerticalLayout",
 	"sap/ui/qunit/utils/nextUIUpdate",
@@ -54,6 +55,7 @@ sap.ui.define([
 	Overlay,
 	OverlayRegistry,
 	Util,
+	ZIndexConstants,
 	HorizontalLayout,
 	VerticalLayout,
 	nextUIUpdate,
@@ -1432,6 +1434,164 @@ sap.ui.define([
 			}.bind(this));
 
 			oScrollContainer.scrollTop = 300;
+		});
+	});
+
+	QUnit.module("z-index of overlays in relation to scroll container overlays", {
+		async beforeEach(assert) {
+			const fnDone = assert.async();
+			this.oLayout = new ObjectPageLayout("zIndexLayout", {
+				height: "300px",
+				sections: [new ObjectPageSection({
+					subSections: [new ObjectPageSubSection({
+						blocks: [new Button({ text: "abc" })]
+					})]
+				})],
+				headerTitle: new ObjectPageHeader({
+					objectTitle: "Title"
+				}),
+				footer: new Bar({
+					contentMiddle: [new Button("zIndexFooterButton", { text: "footer" })]
+				}),
+				showFooter: true
+			});
+			this.oVBox = new VBox({
+				items: [this.oLayout]
+			}).placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			this.oDesignTime = new DesignTime({
+				rootElements: [this.oVBox]
+			});
+			this.oDesignTime.attachEventOnce("synced", function() {
+				this.oLayoutOverlay = OverlayRegistry.getOverlay(this.oLayout);
+				fnDone();
+			}.bind(this));
+		},
+		afterEach() {
+			this.oDesignTime.destroy();
+			this.oVBox.destroy();
+		}
+	}, function() {
+		QUnit.test("when the control of an overlay outside of a scroll container is stacked above the page content (floating footer)", function(assert) {
+			const oFooterOverlay = this.oLayoutOverlay.getAggregationOverlay("footer");
+			const oScrollContainer = this.oLayoutOverlay.getScrollContainerById(0);
+			assert.ok(
+				Number(window.getComputedStyle(this.oLayout.getDomRef("footerWrapper") || this.oLayout.getFooter().getDomRef()).zIndex) > 0,
+				"precondition: the footer is stacked above the content"
+			);
+			assert.strictEqual(
+				oScrollContainer.style.zIndex,
+				ZIndexConstants.INTERACTIVE_Z_INDEX,
+				"the scroll container overlay is on the interactive level"
+			);
+			assert.strictEqual(
+				oFooterOverlay.getDomRef().style.zIndex,
+				ZIndexConstants.ABOVE_SCROLL_CONTAINER_Z_INDEX,
+				"the footer overlay is above the scroll container overlay"
+			);
+		});
+
+		QUnit.test("when the footer button is hit at its centre", function(assert) {
+			const oButtonOverlay = OverlayRegistry.getOverlay("zIndexFooterButton");
+			const { left, top, width, height } = oButtonOverlay.getDomRef().getBoundingClientRect();
+			const oHitElement = document.elementFromPoint(left + width / 2, top + height / 2);
+			assert.ok(
+				oButtonOverlay.getDomRef().contains(oHitElement),
+				"then the button overlay and not the scroll container overlay receives the interaction"
+			);
+		});
+
+		QUnit.test("when overlays are inside of the scroll container or are root overlays", function(assert) {
+			const oScrollContainer = this.oLayoutOverlay.getScrollContainerById(0);
+			assert.strictEqual(
+				OverlayRegistry.getOverlay(this.oVBox).getDomRef().style.zIndex,
+				ZIndexConstants.OVERLAY_Z_INDEX,
+				"root overlay is on the overlay level"
+			);
+			oScrollContainer.querySelectorAll(".sapUiDtOverlay").forEach(function(oOverlayDomRef) {
+				assert.notStrictEqual(
+					oOverlayDomRef.style.zIndex,
+					ZIndexConstants.ABOVE_SCROLL_CONTAINER_Z_INDEX,
+					"overlays inside the scroll container are not raised above it"
+				);
+			});
+		});
+	});
+
+	QUnit.module("z-index of overlays of a control nested in a scroll container of an outer control", {
+		async beforeEach(assert) {
+			const fnDone = assert.async();
+			this.oLayout = new ObjectPageLayout("nestedZIndexLayout", {
+				height: "300px",
+				sections: [new ObjectPageSection({
+					subSections: [new ObjectPageSubSection({
+						blocks: [new Button({ text: "abc" })]
+					})]
+				})],
+				headerTitle: new ObjectPageHeader({
+					objectTitle: "Title"
+				}),
+				footer: new Bar({
+					contentMiddle: [new Button("nestedZIndexFooterButton", { text: "footer" })]
+				}),
+				showFooter: true
+			});
+			// the ObjectPageLayout is placed inside a scroll container of the outer control
+			this.oOuterScrollControl = new SimpleScrollControl("nestedZIndexOuter", {
+				content1: [this.oLayout]
+			});
+			this.oVBox = new VBox({
+				items: [this.oOuterScrollControl]
+			}).placeAt("qunit-fixture");
+			await nextUIUpdate();
+
+			this.oDesignTime = new DesignTime({
+				rootElements: [this.oVBox]
+			});
+			this.oDesignTime.attachEventOnce("synced", function() {
+				this.oLayoutOverlay = OverlayRegistry.getOverlay(this.oLayout);
+				fnDone();
+			}.bind(this));
+		},
+		afterEach() {
+			this.oDesignTime.destroy();
+			this.oVBox.destroy();
+		}
+	}, function() {
+		QUnit.test("when the footer of the nested ObjectPageLayout is outside of its own scroll container", function(assert) {
+			const oFooterOverlay = this.oLayoutOverlay.getAggregationOverlay("footer");
+			const oOwnScrollContainer = this.oLayoutOverlay.getScrollContainerById(0);
+			const oOuterScrollContainer = oFooterOverlay.getDomRef().closest(".sapUiDtOverlayScrollContainer");
+
+			assert.ok(oOuterScrollContainer, "precondition: the footer overlay is inside the scroll container of the outer control");
+			assert.notStrictEqual(oOuterScrollContainer, oOwnScrollContainer, "precondition: it is not the scroll container of the ObjectPageLayout");
+			assert.strictEqual(
+				oFooterOverlay.getDomRef().style.zIndex,
+				ZIndexConstants.ABOVE_SCROLL_CONTAINER_Z_INDEX,
+				"the footer overlay is above the scroll container overlay of the ObjectPageLayout"
+			);
+		});
+
+		QUnit.test("when the footer button of the nested ObjectPageLayout is hit at its centre", function(assert) {
+			const oButtonOverlay = OverlayRegistry.getOverlay("nestedZIndexFooterButton");
+			const { left, top, width, height } = oButtonOverlay.getDomRef().getBoundingClientRect();
+			const oHitElement = document.elementFromPoint(left + width / 2, top + height / 2);
+			assert.ok(
+				oButtonOverlay.getDomRef().contains(oHitElement),
+				"then the button overlay and not a scroll container overlay receives the interaction"
+			);
+		});
+
+		QUnit.test("when overlays are inside of the scroll container of the nested ObjectPageLayout", function(assert) {
+			const oOwnScrollContainer = this.oLayoutOverlay.getScrollContainerById(0);
+			oOwnScrollContainer.querySelectorAll(".sapUiDtOverlay").forEach(function(oOverlayDomRef) {
+				assert.notStrictEqual(
+					oOverlayDomRef.style.zIndex,
+					ZIndexConstants.ABOVE_SCROLL_CONTAINER_Z_INDEX,
+					"overlays inside the own scroll container are not raised above it"
+				);
+			});
 		});
 	});
 
