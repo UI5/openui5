@@ -778,7 +778,7 @@ sap.ui.define([
 	 *
 	 * @private
 	 */
-	 // @override sap.ui.model.Binding#fireDataReceived
+	// @override sap.ui.model.Binding#fireDataReceived
 	ODataBinding.prototype.fireDataReceived = function (oParameters, bPreventBubbling) {
 		this.fireEvent("dataReceived", oParameters, /*bAllowPreventDefault*/false,
 			/*bEnableEventBubbling*/!bPreventBubbling);
@@ -793,7 +793,7 @@ sap.ui.define([
 	 *
 	 * @private
 	 */
-	 // @override sap.ui.model.Binding#fireDataRequested
+	// @override sap.ui.model.Binding#fireDataRequested
 	ODataBinding.prototype.fireDataRequested = function (bPreventBubbling) {
 		this.fireEvent("dataRequested", undefined, /*bAllowPreventDefault*/false,
 			/*bEnableEventBubbling*/!bPreventBubbling);

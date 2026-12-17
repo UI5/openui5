@@ -6740,7 +6740,7 @@ sap.ui.define([
 			that = this;
 
 		oRequestor.oOptimisticBatch = {key : sKey}; // simulate sendOptimisticBatch just happen
-		 this.mock(oModelInterface).expects("getOptimisticBatchEnabler")
+		this.mock(oModelInterface).expects("getOptimisticBatchEnabler")
 			.withExactArgs()
 			.returns(fnEnabler);
 		that.oLogMock.expects("info")

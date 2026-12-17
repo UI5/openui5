@@ -36,7 +36,7 @@
 					"ignoreUrls": true
 				}],
 				"no-inner-declarations": ["error", "both"],
-				"no-mixed-spaces-and-tabs": "error", // override "smart-tabs"
+				"no-mixed-spaces-and-tabs": ["error", false], // override "smart-tabs"
 				"no-unused-vars": ["error", {"argsIgnorePattern": "^_", "args": "all"}],
 
 				// stylistic (JIRA: CPOUI5ODATAV4-1325)

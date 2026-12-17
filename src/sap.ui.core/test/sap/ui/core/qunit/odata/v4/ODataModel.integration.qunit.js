@@ -173,7 +173,7 @@ sap.ui.define([
 				// no others must do so
 				strictEqual(oElement["@$ui5.context.isTransient"] !== undefined
 						&& !oAggregation.createInPlace,
-					 _Helper.hasPrivateAnnotation(oElement, "context"),
+					_Helper.hasPrivateAnnotation(oElement, "context"),
 					`"context" @ level ${iLevel}`, oElement);
 				if (_Helper.hasPrivateAnnotation(oElement, "context")) {
 					strictEqual(oElement["@$ui5.context.isTransient"],
@@ -2427,7 +2427,7 @@ sap.ui.define([
 			function isList(bInList) {
 				if (sControlId in that.mIsListByControlId) {
 					if (bInList !== that.mIsListByControlId[sControlId]
-							 && !sControlId.endsWith("__VERBOSE")) {
+							&& !sControlId.endsWith("__VERBOSE")) {
 						throw new Error("Inconsistent usage of array values for " + sControlId);
 					}
 				} else {
@@ -25846,7 +25846,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 				"/SalesOrderList('24')",
 				"/SalesOrderList($isTotal=true)"
 			], [ // isOutdated|isExpanded|isTotal|level|LifecycleStatus|GrossAmount|SalesOrderID
-				 //   |SO_2_BP/Address/City
+				//   |SO_2_BP/Address/City
 				[false, "true", "true", "0", "", "15", "", ""],
 				["", "", "false", "1", "Y", "7", "25", "Walldorf"],
 				["", "", "false", "1", "X", "8", "24", ""],
@@ -39455,7 +39455,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 
 			that.expectChange("count", "2");
 
-			 // code under test
+			// code under test
 			that.oView.byId("count").setBindingContext(oListBinding.getHeaderContext());
 
 			return that.waitForChanges(assert, "$count");
@@ -41780,7 +41780,7 @@ constraints:{'maxLength':5},formatOptions:{'parseKeepsEmptyString':true}\
 		//   1 Beta (deleted)
 		//     2 Gamma (visible during the delete)
 		//        3 Delta (visible during the delete)
-	    //     4 Epsilon (invisible during the delete)
+		//     4 Epsilon (invisible during the delete)
 		//  5 Zeta (only helps with the eventing)
 		this.expectRequest("EMPLOYEES?$apply=com.sap.vocabularies.Hierarchy.v1.TopLevels("
 					+ "HierarchyNodes=$root/EMPLOYEES,HierarchyQualifier='OrgChart'"
@@ -57012,7 +57012,7 @@ make root = ${bMakeRoot}`;
 		oAlpha.collapse();
 
 		this.expectRequest(sUrl + ",ExpandLevels=" + JSON.stringify([{NodeID : "0", Levels : null}])
-				 + sSelect + "&$count=true&$skip=0&$top=3", {
+				+ sSelect + "&$count=true&$skip=0&$top=3", {
 				"@odata.count" : "3",
 				value : [{
 					DescendantCount : "2",
@@ -61779,7 +61779,7 @@ make root = ${bMakeRoot}`;
 			oParentContext,
 			that = this;
 
-		 // code under test (JIRA: CPOUI5ODATAV4-1580)
+		// code under test (JIRA: CPOUI5ODATAV4-1580)
 		return oModel.requestKeyPredicate("/Artists", oEntity).then(function (sKeyPredicate) {
 			oParentContext = oModel.bindContext("/Artists" + sKeyPredicate).getBoundContext();
 
@@ -66593,7 +66593,7 @@ make root = ${bMakeRoot}`;
 			var oInput = oTable.getItems()[0].getCells()[0];
 
 			assert.strictEqual(oEmployeeCreatedContext.getPath(),
-				 "/TEAMS('23')/TEAM_2_EMPLOYEES('7')");
+				"/TEAMS('23')/TEAM_2_EMPLOYEES('7')");
 			assert.strictEqual(oInput.getBindingContext().getPath(),
 				oEmployeeCreatedContext.getPath(), "we got the right input control");
 
@@ -85713,7 +85713,7 @@ make root = ${bMakeRoot}`;
 					EMPLOYEE_2_EQUIPMENTS : {\
 						$select : \'Category,ID\',\
 						$expand : { EQUIPMENT_2_PRODUCT : '
-							 + (sSelect ? "{$select :'" + sSelect + "'}" : "true") + '\
+							+ (sSelect ? "{$select :'" + sSelect + "'}" : "true") + '\
 						}\
 					}\
 				}\

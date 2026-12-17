@@ -2498,7 +2498,7 @@ sap.ui.define([
 			assert.throws(function () {
 				// code under test
 				oBinding.handleOperationResult("~oOperationMetadata~", {/*oResponseEntity*/},
-					 bReplaceWithRVC);
+					bReplaceWithRVC);
 			}, new Error("Cannot replace w/o return value context"));
 		} else {
 			assert.strictEqual(

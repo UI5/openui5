@@ -5264,7 +5264,7 @@ sap.ui.define([
 				`<In id="flag"/>`,
 				`</template:if>`,
 				`<ExtensionPoint name="{path: 'unrelated>/', type: 'sap.ui.model.type.Boolean'}"/>`,
-				 // warning "Constant test condition"; "_type" must be ignored
+				// warning "Constant test condition"; "_type" must be ignored
 				`<template:if test="{_type: 'Constant', value : false}">`,
 				`<Out/>`,
 				`</template:if>`,
