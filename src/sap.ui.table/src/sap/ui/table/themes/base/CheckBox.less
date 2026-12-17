@@ -9,22 +9,33 @@
 	--_sap_ui_table_CheckBox_BackgroundColorHover: var(--sapField_Selector_Hover_Background);
 }
 
+/* Box element: border, background, border-radius. Rendered as a child div so mask-image on ::after doesn't clip the border. */
+.sapUiTableCheckBoxBox {
+	width: var(--_sap_ui_table_CheckBox_Size);
+	height: var(--_sap_ui_table_CheckBox_Size);
+	border-radius: var(--sapField_BorderCornerRadius);
+	border: var(--sapField_BorderWidth) var(--sapField_Selector_BorderStyle) var(--sapField_BorderColor);
+	background-color: var(--sapField_Background);
+	box-sizing: border-box;
+	margin: auto;
+	position: absolute;
+	top: 0;
+	left: 0;
+	bottom: 0;
+	right: 0;
+	pointer-events: none;
+
+	.sapUiSizeCozy & {
+		width: var(--_sap_ui_table_CheckBox_SizeCozy);
+		height: var(--_sap_ui_table_CheckBox_SizeCozy);
+	}
+}
+
 .sapUiTableCheckBox {
+	/* Icon layer: mask-image paints the checkmark. Separate from box so mask doesn't clip the border. */
 	&::after {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		text-align: center;
-		content: '';
 		width: var(--_sap_ui_table_CheckBox_Size);
 		height: var(--_sap_ui_table_CheckBox_Size);
-		font-family: var(--sapContent_IconFontFamily);
-		font-size: 0.625rem;
-		border-radius: var(--sapField_BorderCornerRadius);
-		border: var(--sapField_BorderWidth) var(--sapField_Selector_BorderStyle) var(--sapField_BorderColor);
-		background-color: var(--sapField_Background);
-		color: var(--_sap_ui_table_CheckBox_CheckMarkColor);
-		box-sizing: border-box;
 		margin: auto;
 		position: absolute;
 		top: 0;
@@ -35,16 +46,27 @@
 		.sapUiSizeCozy & {
 			width: var(--_sap_ui_table_CheckBox_SizeCozy);
 			height: var(--_sap_ui_table_CheckBox_SizeCozy);
-			font-size: 1rem;
 		}
 	}
 
-	&.sapUiTableCheckBoxSelected::after {
-		content: '\e05b';
+	&.sapUiTableCheckBoxSelected > .sapUiTableCheckBoxBox {
 		border-color: var(--sapContent_FocusColor);
 	}
 
-	&:hover::after {
+	&.sapUiTableCheckBoxSelected::after {
+		content: '';
+		mask-image: var(--sapIcons_accept);
+		mask-size: 0.625rem;
+		mask-repeat: no-repeat;
+		mask-position: center;
+		background-color: var(--_sap_ui_table_CheckBox_CheckMarkColor);
+
+		.sapUiSizeCozy & {
+			mask-size: 1rem;
+		}
+	}
+
+	&:hover > .sapUiTableCheckBoxBox {
 		border-color: var(--sapField_Hover_BorderColor);
 		background-color: var(--_sap_ui_table_CheckBox_BackgroundColorHover);
 		box-shadow: var(--sapContent_Interaction_Shadow);

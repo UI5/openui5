@@ -21,6 +21,20 @@
 		height: 100%;
 		width: 100%;
 
+		> .sapUiTableCheckBoxBox {
+			/* The checkbox should always be at the bottom if a custom column header height is specified, or the table has multiple header rows */
+			top: auto;
+			bottom: ~"calc((var(--_sap_ui_table_ColumnHeaderHeight) - var(--_sap_ui_table_CheckBox_Size)) / 2)";
+
+			.sapUiSizeCozy & {
+				bottom: ~"calc((var(--_sap_ui_table_ColumnHeaderHeightCozy) - var(--_sap_ui_table_CheckBox_SizeCozy)) / 2)";
+			}
+
+			.sapUiTableRowHighlights & {
+				left: var(--_sap_ui_table_RowHighlightWidth);
+			}
+		}
+
 		&::after {
 			/* The checkbox should always be at the bottom if a custom column header height is specified, or the table has multiple header rows */
 			top: auto;
