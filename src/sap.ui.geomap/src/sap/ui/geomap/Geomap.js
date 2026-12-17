@@ -55,16 +55,16 @@ sap.ui.define([
 	 * the law restricts which map providers can be used. If your application is used in one of
 	 * these countries, you are responsible for using a compliant map provider:
 	 * <ul>
-	 *   <li><b>China:</b> Use a licensed Chinese map provider. Generic providers based on the WGS-84
-	 *   coordinate system (for example, OpenStreetMap, Google Maps, or HERE) are not permitted for
-	 *   public map display in China. The GCJ-02 coordinate system is required there, and the display
-	 *   of political boundaries is regulated.</li>
+	 *   <li><b>China:</b> Use a licensed Chinese map provider. In China, the GCJ-02 coordinate system
+	 *   is required by law, and the display of political boundaries is regulated. Providers based on
+	 *   the WGS-84 coordinate system (for example, OpenStreetMap, Google Maps, or HERE) are not
+	 *   permitted for public map display.</li>
 	 *   <li><b>India:</b> Use SAP HSS as the map provider, see {@link sap.ui.geomap.GeomapHssProvider}.
 	 *   Indian regulations require map data to be hosted on servers in India and/or delivered by an
 	 *   approved provider.</li>
 	 * </ul>
-	 * Using a generic map provider, such as the OpenStreetMap-based {@link sap.ui.geomap.GeomapProvider}
-	 * shown in the samples, for users in these countries violates these regulations.
+	 * Using a generic map provider such as the OpenStreetMap-based {@link sap.ui.geomap.GeomapProvider}
+	 * shown in the samples violates these regulations for applications in China or India.
 	 *
 	 * @extends module:sap/ui/geomap/gen/ui5/webcomponents_geomap/dist/Geomap
 	 *
