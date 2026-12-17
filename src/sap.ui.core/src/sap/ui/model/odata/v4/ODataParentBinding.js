@@ -1328,7 +1328,7 @@ sap.ui.define([
 			this.oModel.getDependentBindings(oContext).forEach(function (oBinding) {
 				oBinding.resetChanges();
 			});
-			this.setOutdated?.("deleteWithoutGrandTotalUpdate", undefined, undefined, oContext);
+			this.setOutdated?.("deleteWithoutGrandTotalUpdate", undefined, oContext);
 
 			return this.delete(null, sCanonicalPath.slice(1), oContext);
 		}
