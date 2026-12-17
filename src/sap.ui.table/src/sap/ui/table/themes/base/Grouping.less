@@ -43,12 +43,17 @@
 
 .sapUiTableGroupIcon::before,
 .sapUiTableTreeIcon::before {
-	font-family: var(--sapContent_IconFontFamily);
-	font-size: 0.75rem;
-	color: var(--sapContent_IconColor);
+	display: inline-block;
+	width: 0.75rem;
+	height: 0.75rem;
+	background-color: var(--sapContent_IconColor);
+	mask-size: contain;
+	mask-repeat: no-repeat;
+	mask-position: center;
 
 	.sapUiSizeCozy & {
-		font-size: 1rem;
+		width: 1rem;
+		height: 1rem;
 	}
 }
 
@@ -70,20 +75,14 @@
 
 .sapUiTableGroupIcon.sapUiTableGroupIconOpen::before,
 .sapUiTableTreeIcon.sapUiTableTreeIconNodeOpen::before {
-	content: '\e1e2';
+	content: '';
+	mask-image: var(--sapIcons_navigation-down-arrow);
 }
 
 .sapUiTableGroupIcon.sapUiTableGroupIconClosed::before,
 .sapUiTableTreeIcon.sapUiTableTreeIconNodeClosed::before {
-	content: '\e066';
-}
-
-html[dir=rtl] {
-
-	.sapUiTableGroupIcon.sapUiTableGroupIconClosed::before,
-	.sapUiTableTreeIcon.sapUiTableTreeIconNodeClosed::before {
-		content: '\e067';
-	}
+	content: '';
+	mask-image: var(--sapIcons_navigation-right-arrow);
 }
 
 .sapUiTableTreeIcon.sapUiTableTreeIconLeaf {

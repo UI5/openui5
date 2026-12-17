@@ -433,12 +433,13 @@ html.sap-phone {
 	}
 
 	.sapUiTableVScrHandleGrip {
-		font-family: SAP-icons;
-		font-size: var(--sapFontSmallSize);
-		color: var(--sapContent_ContrastTextColor);
-
-		&::before {
-			content: "\e1fa";
-		}
+		display: inline-block;
+		width: var(--sapFontSmallSize);
+		height: var(--sapFontSmallSize);
+		background-color: var(--sapContent_ContrastTextColor);
+		mask-image: var(--sapIcons_vertical-grip);
+		mask-size: contain;
+		mask-repeat: no-repeat;
+		mask-position: center;
 	}
 }

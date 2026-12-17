@@ -538,20 +538,27 @@ tr.sapMListTblHeaderNone > .sapMTableTH {
 /* sort icons */
 [aria-sort=ascending] > .sapMColumnHeader::after,
 [aria-sort=descending] > .sapMColumnHeader::after {
-	font-family: var(--sapContent_IconFontFamily);
-	font-size: @sapMFontMediumSize;
-	font-weight: normal;
+	display: inline-block;
+	flex-shrink: 0;
+	width: @sapMFontMediumSize;
+	height: @sapMFontMediumSize;
+	background-color: currentColor;
+	mask-size: contain;
+	mask-repeat: no-repeat;
+	mask-position: center;
+	mask-origin: content-box;
 	align-self: center;
 	padding-left: 0.5rem;
-	box-sizing: border-box;
 }
 
 [aria-sort=ascending] > .sapMColumnHeader::after {
-	content: '\e1fd';
+	content: '';
+	mask-image: var(--sapIcons_sort-ascending);
 }
 
 [aria-sort=descending] > .sapMColumnHeader::after {
-	content: '\e1fc';
+	content: '';
+	mask-image: var(--sapIcons_sort-descending);
 }
 
 /* Focus border workaround for dummy column */
