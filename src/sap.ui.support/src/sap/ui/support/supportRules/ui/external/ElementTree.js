@@ -2,8 +2,8 @@
  * ${copyright}
  */
 
-sap.ui.define(["sap/base/Log", "sap/ui/thirdparty/jquery"],
-	function (Log, jQuery) {
+sap.ui.define(["sap/base/Log", "sap/base/security/encodeXML", "sap/ui/thirdparty/jquery"],
+	function (Log, encodeXML, jQuery) {
 		"use strict";
 
 		function _isObject(data) {
@@ -34,7 +34,7 @@ sap.ui.define(["sap/base/Log", "sap/ui/thirdparty/jquery"],
 		 * @private
 		 */
 		function _startElementTreeListItem(options, hasIssue) {
-			var html = "<li data-id=\"" + options.id + "\" ";
+			var html = "<li data-id=\"" + encodeXML(options.id) + "\" ";
 			if (hasIssue) {
 				html += "issue";
 			}
@@ -83,11 +83,11 @@ sap.ui.define(["sap/base/Log", "sap/ui/thirdparty/jquery"],
 			var nameSpace = control.name.replace(name, "");
 			var hideShowClass = (numberOfIssues > 0) ? "showNumbOfIssues" : "hideNumbOfIssues";
 
-			return "<tag data-search=\"" + control.name + control.id + "\">" +
+			return "<tag data-search=\"" + encodeXML(control.name + control.id) + "\">" +
 				"&#60;" +
-				"<namespace>" + nameSpace + "</namespace>" +
-				name +
-				"<attribute>&#32;id=\"<attribute-value>" + control.id + "</attribute-value>\"</attribute>" +
+				"<namespace>" + encodeXML(nameSpace) + "</namespace>" +
+				encodeXML(name) +
+				"<attribute>&#32;id=\"<attribute-value>" + encodeXML(control.id) + "</attribute-value>\"</attribute>" +
 				"&#62;" +
 				"</tag>" + "<span class = " + hideShowClass  + ">[" + numberOfIssues + "  issue(s)] </span>";
 		}
@@ -259,7 +259,7 @@ sap.ui.define(["sap/base/Log", "sap/ui/thirdparty/jquery"],
 				return;
 			}
 
-			selectedElement = this._ElementTreeContainer.querySelector("[data-id='" + elementID + "']");
+			selectedElement = this._ElementTreeContainer.querySelector("[data-id='" + CSS.escape(elementID) + "']");
 
 			if (selectedElement === null) {
 				Log.warning("The selected element is not a child of the ElementTree");
