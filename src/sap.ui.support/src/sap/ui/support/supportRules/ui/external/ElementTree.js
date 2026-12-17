@@ -2,8 +2,8 @@
  * ${copyright}
  */
 
-sap.ui.define(["jquery.sap.global"],
-	function (jQuery) {
+sap.ui.define(["jquery.sap.global", "sap/base/security/encodeXML", "sap/base/security/encodeCSS"],
+	function (jQuery, encodeXML, encodeCSS) {
 		"use strict";
 
 		function _isObject(data) {
@@ -34,7 +34,7 @@ sap.ui.define(["jquery.sap.global"],
 		 * @private
 		 */
 		function _startElementTreeListItem(options, hasIssue) {
-			var html = "<li data-id=\"" + options.id + "\" ";
+			var html = "<li data-id=\"" + encodeXML(options.id) + "\" ";
 			if (hasIssue) {
 				html += "issue";
 			}
@@ -83,11 +83,11 @@ sap.ui.define(["jquery.sap.global"],
 			var nameSpace = control.name.replace(name, "");
 			var hideShowClass = (numberOfIssues > 0) ? "showNumbOfIssues" : "hideNumbOfIssues";
 
-			return "<tag data-search=\"" + control.name + control.id + "\">" +
+			return "<tag data-search=\"" + encodeXML(control.name + control.id) + "\">" +
 				"&#60;" +
-				"<namespace>" + nameSpace + "</namespace>" +
-				name +
-				"<attribute>&#32;id=\"<attribute-value>" + control.id + "</attribute-value>\"</attribute>" +
+				"<namespace>" + encodeXML(nameSpace) + "</namespace>" +
+				encodeXML(name) +
+				"<attribute>&#32;id=\"<attribute-value>" + encodeXML(control.id) + "</attribute-value>\"</attribute>" +
 				"&#62;" +
 				"</tag>" + "<span class = " + hideShowClass  + ">[" + numberOfIssues + "  issue(s)] </span>";
 		}
@@ -246,7 +246,7 @@ sap.ui.define(["jquery.sap.global"],
 				return;
 			}
 
-			selectedElement = this._ElementTreeContainer.querySelector("[data-id='" + elementID + "']");
+			selectedElement = this._ElementTreeContainer.querySelector("[data-id='" + encodeCSS(elementID) + "']");
 
 			if (selectedElement === null) {
 				jQuery.sap.log.warning("The selected element is not a child of the ElementTree");
