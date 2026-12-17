@@ -13796,7 +13796,7 @@ sap.ui.define([
 			// code under test
 			oBinding.isAncestorOf(oAncestor, oDescendant);
 		}, new Error("Not currently part of a recursive hierarchy: "
-			 + (iIndex ? "~oDescendant~" : "~oAncestor~")));
+			+ (iIndex ? "~oDescendant~" : "~oAncestor~")));
 	});
 });
 

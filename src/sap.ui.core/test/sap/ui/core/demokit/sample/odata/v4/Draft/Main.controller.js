@@ -41,7 +41,7 @@ sap.ui.define([
 
 					if (!oUIModel.getProperty("/sError")) {
 						oUIModel.setProperty("/sError", "Entity: " + oEvent.getParameter("path")
-							 + " " + oError.toString());
+							+ " " + oError.toString());
 						UIComponent.getRouterFor(that).navTo("error", {}, true);
 					}
 				}

@@ -370,7 +370,7 @@ sap.ui.define([
 			}
 
 			aFilters = aFilters.filter(function (oFilter) {
-				 return oFilter.getPath() !== "SOITEM_2_PRODUCT/ProductID";
+				return oFilter.getPath() !== "SOITEM_2_PRODUCT/ProductID";
 			});
 
 			if (sQuery) {

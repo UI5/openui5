@@ -11643,7 +11643,7 @@ sap.ui.define([
 			"sap-client" : "123"
 		};
 		const oExtractMergeableQueryOptionsExpectation
-			 = this.mock(_Helper).expects("extractMergeableQueryOptions")
+			= this.mock(_Helper).expects("extractMergeableQueryOptions")
 				.withExactArgs(mExpectedQueryOptions).returns("~mMergeableQueryOptions~");
 		this.mock(_Helper).expects("getUsedPaths")
 			.withExactArgs("~aPaths~", "~mMergeableQueryOptions~")

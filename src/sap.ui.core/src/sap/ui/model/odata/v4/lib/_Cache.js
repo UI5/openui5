@@ -3514,7 +3514,7 @@ sap.ui.define([
 				this.aElements.$created + this.iLimit);
 
 		if (iTransientElements
-			 && (aReadIntervals.length > 1
+			&& (aReadIntervals.length > 1
 				|| aReadIntervals.length && aReadIntervals[0].start > this.aElements.$created)) {
 			oGroupLock.unlock();
 
