@@ -611,6 +611,24 @@ sap.ui.define([
 			return this.oAnnotationPlugin;
 		}, ["featureKey", "changes"]);
 
+		[
+			{ name: "no action", type: undefined, expected: ["string", "boolean", "object", "number"] },
+			{ name: "String action", type: AnnotationTypes.StringType, expected: "string" },
+			{ name: "Boolean action", type: AnnotationTypes.BooleanType, expected: "boolean" },
+			{ name: "ValueList action", type: AnnotationTypes.ValueListType, expected: ["string", "boolean", "object", "number"] }
+		].forEach((oCase) => {
+			QUnit.test(`When getParameters is called with ${oCase.name}`, function(assert) {
+				const oAction = oCase.type ? { type: oCase.type } : undefined;
+				const aParameters = this.oAnnotationPlugin.getParameters(oAction);
+				const oChangesParameter = aParameters.find((oParameter) => oParameter.name === "changes");
+				assert.deepEqual(oChangesParameter.items.signature.value, {
+					type: oCase.expected,
+					required: true,
+					additionalProperties: true
+				}, "then the schema declares the supported value types and permits object key properties");
+			});
+		});
+
 		QUnit.test("When getContext is called for an overlay with an annotation action", async function(assert) {
 			const oGetChangeInfoStub = sandbox.stub().resolves({
 				serviceUrl: "testServiceUrl",
@@ -1013,6 +1031,9 @@ sap.ui.define([
 		].forEach((oCase) => {
 			QUnit.test(`accepts ${oCase.name} without interaction`, async function(assert) {
 				this.oAction.type = oCase.type;
+				const oChangesParameter = this.oPlugin.getParameters(this.oAction).find((oParameter) => oParameter.name === "changes");
+				const vValueType = oChangesParameter.items.signature.value.type;
+				assert.ok([].concat(vValueType).includes(typeof oCase.value), "then the parameter schema accepts the value's type");
 				const fnValidator = sandbox.stub().returns(true);
 				this.oAction.validators = [{ validatorFunction: fnValidator }];
 				if (oCase.possibleValues) {
