@@ -1,0 +1,27 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "7c250f746fac31598e2b5a331deb503a138d9e09",
+        "type": "FIX",
+        "text": " sap.ui.integration.editor.Editor: use async ResourceModel for i18n bundle"
+      },
+      {
+        "id": "0ed5d38c4bb2d83be110b02b7cdd1784a57152f0",
+        "type": "FIX",
+        "text": " sap.f.CalendarInCard, sap.ui.integration.CalendarContent: non-Gregorian calendar support"
+      },
+      {
+        "id": "6336a52425b92ddfb8a7a46c16383892d6b7f368",
+        "type": "FEATURE",
+        "text": " core/IconPool: implement SVG icon strategy and rendering"
+      },
+      {
+        "id": "c5c52147803f43e79fdfcecd7dea8eb9259b3155",
+        "type": "FEATURE",
+        "text": " sap.ui.integration: WebPage card title property is added for iframe"
+      }
+    ]
+  }
+}

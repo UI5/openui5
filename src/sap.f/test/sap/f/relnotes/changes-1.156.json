@@ -1,0 +1,32 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "0ed5d38c4bb2d83be110b02b7cdd1784a57152f0",
+        "type": "FIX",
+        "text": " sap.f.CalendarInCard, sap.ui.integration.CalendarContent: non-Gregorian calendar support"
+      },
+      {
+        "id": "4c6a5333a4b0c91fdb87b6c0001c690913a8b53d",
+        "type": "FIX",
+        "text": " sap.f: fire invalidate event when rendering is suppressed"
+      },
+      {
+        "id": "6706e38595d88f96fd4b206d9015db9feb5e91e9",
+        "type": "FEATURE",
+        "text": " SidePanel: Add SideMenuItem badge functionality"
+      },
+      {
+        "id": "443187ec08cf25af4369f20672d705fe168282e2",
+        "type": "FIX",
+        "text": " sap.f.SidePanel: preserve content when opening resize menu"
+      },
+      {
+        "id": "bb910cfc6c19b1e588aa7d2a8f5bdde57b081018",
+        "type": "FIX",
+        "text": " sap.f.GridList: no scroll jump on mousedown inside large items"
+      }
+    ]
+  }
+}

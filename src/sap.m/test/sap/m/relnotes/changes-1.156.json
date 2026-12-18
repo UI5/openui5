@@ -1,11 +1,196 @@
 {
   "1.156.0": {
-    "date": "November 2026",
+    "date": "December 2026",
     "notes": [
+      {
+        "id": "5c29d39a5b025d87374fb2685aec73b2925cf6f9",
+        "type": "FIX",
+        "text": " sap.m.Menu: submenu overlaps parent when it cannot open beside it"
+      },
+      {
+        "id": "44dba007c13327586fe452ec7ff485441da4da2a",
+        "type": "FEATURE",
+        "text": " TooltipEnablement is integrated in sap.m.ColorPalette and sap.ui.uinified.ColorPicker"
+      },
+      {
+        "id": "424b34865bebc7edd960f6a90c6c1a8d2be82d33",
+        "type": "FIX",
+        "text": " We now correctly center the no-data illustrated message in an empty UploadSetwithTable"
+      },
+      {
+        "id": "b8fbfbd45afc24c897ac03f5da61cb570070fcff",
+        "type": "FIX",
+        "text": " We now ensure that screen readers announce whether one or multiple files can be selected with the Upload button in UploadSetwithTable"
+      },
+      {
+        "id": "6f3880245fa6eb14460cf2608f2c83fed33cbefb",
+        "type": "FIX",
+        "text": " We've resolved an issue where screen readers announced the label of the Upload button in a table toolbar twice"
+      },
+      {
+        "id": "ea5b0f1f73b7f27c30ad002ef26e2286a167f3aa",
+        "type": "FEATURE",
+        "text": " core/Popup: Use native Popover API for z-axis management"
+      },
+      {
+        "id": "f616cc82893d54323e5196cdee89d21eff2bf0be",
+        "type": "FIX",
+        "text": " sap.m.Wizard: Sample enhancement"
+      },
+      {
+        "id": "91824f08245b3be3605a76d105323179046901d6",
+        "type": "FIX",
+        "text": " sap.m.IconTabFilter: Ignore expand arrow press after filter is removed"
+      },
+      {
+        "id": "c3bde77099b62f757360551fe378dc92c18f92e9",
+        "type": "FIX",
+        "text": " We've now fixed an issue where the sender name of a FeedListItem was truncated when no action button was present"
+      },
+      {
+        "id": "fb8bb0995da6441d4ccfbca2113e95accfdfcf98",
+        "type": "FIX",
+        "text": " We've resolved an issue where the sender name of a FeedListItem was announced as a link by screen readers even when it was not interactive"
+      },
+      {
+        "id": "595f323cd81744d53529ad2e5031116df58e2f27",
+        "type": "FIX",
+        "text": " sap.m.DateTimePicker: date is not applied on cancel"
+      },
+      {
+        "id": "372c6d62a0ab8ddcfa52df9f132d822b225166f3",
+        "type": "FIX",
+        "text": " sap.m.upload.ActionsPlaceholder: We've now fixed an issue where toolbar actions were unreachable at 200% text zoom or missing from the overflow menu"
+      },
+      {
+        "id": "f14f6aa81272291a0b9083bd8e4a3d152d3782f7",
+        "type": "FIX",
+        "text": " UploadSetItem: We've now fixed an issue where \".undefined\" was shown in the rename input for attachments without a file extension"
+      },
+      {
+        "id": "212abc0077477953a1d9176245076c8651b6419d",
+        "type": "FIX",
+        "text": " sap.m.OverflowToolbarToggleButton: suppress duplicate tooltip in overflow menu"
+      },
+      {
+        "id": "e66deabed245fbf5463e3f978e663846705d32e2",
+        "type": "FIX",
+        "text": " sap.m.StepInput: display is fixed now"
+      },
+      {
+        "id": "754994c17605467f6323f29b6e597c703663da43",
+        "type": "FIX",
+        "text": " sap.m.PlanningCalendarLegend: correct screen reader reading order"
+      },
+      {
+        "id": "27da74468d73a1480c622768ea1f563c2a5a036a",
+        "type": "FIX",
+        "text": " sap.m.SinglePlanningCalendar: \"Blockers\" announcement text is"
+      },
+      {
+        "id": "4fbcfdd44453482321715c881739db59599e3766",
+        "type": "FIX",
+        "text": " sap.m.InputBase: value lost when set during busy state"
+      },
+      {
+        "id": "978fb92eac28790915b35132560d6da2fc0f9d9c",
+        "type": "FEATURE",
+        "text": " sap.m.Panel: Extended Keyboard Navigation"
+      },
+      {
+        "id": "84659e4abc702b5da1607742a7a5e7699650ab96",
+        "type": "FIX",
+        "text": " sap.m.DynamicDateRange: resized correctly in Compact mode"
+      },
+      {
+        "id": "bca4fd7ff3a2ee294a613503b92650af0cad36cd",
+        "type": "FIX",
+        "text": " sap.m.MessageStrip: Remove max-height restriction on message area"
+      },
+      {
+        "id": "52fa151065320289d1d6fca3317a79756bf40f89",
+        "type": "FIX",
+        "text": " sap.m.StepInput: Keep raw user input during binding re-sync on precision error"
+      },
+      {
+        "id": "906633ab98b29774510212bdb95ad83ef3996436",
+        "type": "FIX",
+        "text": " sap.m.ProgressIndicator: include value-state text in getAccessibilityInfo"
+      },
+      {
+        "id": "4672408cf9f41d84cc9106edfef8ce9aae1c9418",
+        "type": "FIX",
+        "text": " sap.m.StepInput: prevent aria-hidden focus conflict on increment/decrement buttons"
+      },
+      {
+        "id": "7df87ec438312ef8e8c8d7aad15090b92b69ed3a",
+        "type": "FIX",
+        "text": " sap.m.QuickViewPage: correct heading hierarchy"
+      },
+      {
+        "id": "3d9ac9bbe0fb9a609f6b1055c95881d188f6ba73",
+        "type": "FIX",
+        "text": " sap.m.SegmentedButton: Tooltip is announced when the button has"
+      },
+      {
+        "id": "75737e22934cb16b4f91e761154ec261eb2a1c3d",
+        "type": "FIX",
+        "text": " sap.m.MenuButton: prevent menu from opening on disabled button"
+      },
+      {
+        "id": "d8e48f3f8799047e2b46441dd31f904cb6ae3083",
+        "type": "FIX",
+        "text": " sap.m.Switch: improve ACC samples"
+      },
+      {
+        "id": "d2e3572fcaaf9b4c131884a2094d9aa3530db9a4",
+        "type": "FEATURE",
+        "text": " sap.m.MultiInput: enable enhanced tooltip in test page"
+      },
+      {
+        "id": "0560363ec8d44dedc8c717f44f933c4f7829064a",
+        "type": "FIX",
+        "text": " sap.ui.unified: interval-aware prev/next calendar header texts"
+      },
+      {
+        "id": "6336a52425b92ddfb8a7a46c16383892d6b7f368",
+        "type": "FEATURE",
+        "text": " core/IconPool: implement SVG icon strategy and rendering"
+      },
+      {
+        "id": "a75dc96e686c246d3190180ebda4be0f4ae7d8fd",
+        "type": "FIX",
+        "text": " We now ensure that slide indicator radio buttons in sap.m.SlideTile have unique and descriptive text alternatives"
+      },
+      {
+        "id": "31ff561ff91bffe4153eef046ba177f3f5c82ff4",
+        "type": "FIX",
+        "text": " We now correctly expose an errorType parameter on the PDFViewer error event enabling consumers to distinguish the plugin-not-enabled case from real load failures"
+      },
+      {
+        "id": "7dca60b40dde1ccb27d76845c571d38dab4b4465",
+        "type": "FIX",
+        "text": " sap.m.Popover: arrow overlaps opener in RTL with PreferredOrFlip"
+      },
+      {
+        "id": "c4322072b97b21e5dc2a9841b9883da5e4a23741",
+        "type": "FEATURE",
+        "text": " sap.m.DatePicker: add showWeekNumbers property"
+      },
       {
         "id": "5d575e1fcb64e90dcdee21e8f216f4a3d4b17b5c",
         "type": "FEATURE",
         "text": " Enhanced Tooltip is integrated in sap.m.DatePicker, sap.m.DateRangeSelection, sap.m.TimePicker and sap.ui.unified.Calendar."
+      },
+      {
+        "id": "e389923df772e780940239b0466a71184c6bde81",
+        "type": "FEATURE",
+        "text": " sap.m.Token: Use EnhancedTooltip for delete icon tooltip"
+      },
+      {
+        "id": "e4c239c6a73590fe9787f1ca4f5dd88fe217fb51",
+        "type": "FIX",
+        "text": " sap.m.p13n.BasePanel: destroy move buttons"
       },
       {
         "id": "ad904b9dbbf041c537f5e0de6a2a770fc1825069",

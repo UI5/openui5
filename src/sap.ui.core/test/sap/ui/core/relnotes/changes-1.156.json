@@ -1,7 +1,42 @@
 {
   "1.156.0": {
-    "date": "November 2026",
+    "date": "December 2026",
     "notes": [
+      {
+        "id": "e62884c5c9d5623a7a0fb7d2606669208f82d3f0",
+        "type": "FIX",
+        "text": " sap.ui.core: replace broken SCN link in setLanguage docs"
+      },
+      {
+        "id": "2ac3728e11464c16f54c9bf24b688ca9812ca671",
+        "type": "FIX",
+        "text": " sap.ui.model.Sorter: use getFullYear in vGroup example"
+      },
+      {
+        "id": "ea5b0f1f73b7f27c30ad002ef26e2286a167f3aa",
+        "type": "FEATURE",
+        "text": " core/Popup: Use native Popover API for z-axis management"
+      },
+      {
+        "id": "78c62b4b8aa02575794ff70be5094e7e1e966945",
+        "type": "FIX",
+        "text": " base/ManagedObject: correct groupHeaderFactory key type in JSDoc"
+      },
+      {
+        "id": "6ce9986651652f8e1deee03c253c0a18b6c75636",
+        "type": "FIX",
+        "text": " sap.ui.core.theming.Parameters: correct URL parsing"
+      },
+      {
+        "id": "6336a52425b92ddfb8a7a46c16383892d6b7f368",
+        "type": "FEATURE",
+        "text": " core/IconPool: implement SVG icon strategy and rendering"
+      },
+      {
+        "id": "3fda82b34e1366daed8eb7832a63d3fd5dd315a6",
+        "type": "FIX",
+        "text": " XMLTemplateProcessor,sap.html: ensure complex text-content bindings are resolved correctly"
+      },
       {
         "id": "e39b58a46d790f2cae1b80a2cb17eb6ff97377b5",
         "type": "FIX",

@@ -1,0 +1,17 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "bca4fd7ff3a2ee294a613503b92650af0cad36cd",
+        "type": "FIX",
+        "text": " sap.m.MessageStrip: Remove max-height restriction on message area"
+      },
+      {
+        "id": "6336a52425b92ddfb8a7a46c16383892d6b7f368",
+        "type": "FEATURE",
+        "text": " core/IconPool: implement SVG icon strategy and rendering"
+      }
+    ]
+  }
+}

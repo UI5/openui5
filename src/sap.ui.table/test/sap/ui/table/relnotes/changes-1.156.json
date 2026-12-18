@@ -1,0 +1,12 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "490c3f7d9976daf8775b90e76a6856b500870aff",
+        "type": "FEATURE",
+        "text": " ui.Table: Enhance custom scrollbar implementation for iOS"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "aa972b9e81ef55ca6c5a183f24a7f946a1b9045c",
+        "type": "FIX",
+        "text": " sap.tnt.SideNavigation: list no longer snaps in on small screens"
+      },
+      {
+        "id": "1c0c810f9a1f7248d1eddf38e9e0176d24abb29c",
+        "type": "FIX",
+        "text": " sap.tnt.SideNavigation: collapsed item label no longer clipped in a NavContainer"
+      },
+      {
+        "id": "1245ddc8cbdc15aa1de96d768806c05cb1822254",
+        "type": "FEATURE",
+        "text": " sap.tnt.NavigationListItem: two independent click zones for link and expander"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "0e570f2b4a0164832ecb8f90835a5c2fbf2c23e3",
+        "type": "FIX",
+        "text": " sap.uxap.ObjectPageSubSection: enable rename after an empty title"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "d1913c639f04b9f1f59956c66fb3cdf5952c9ea1",
+        "type": "FIX",
+        "text": " sap.m.InputBase: Horizon end icon hover border height"
+      },
+      {
+        "id": "51f4a02817c673ff5b9e95baa7d9c16620ed49df",
+        "type": "FIX",
+        "text": " sap.m.RadioButton: fix clipped/asymmetric focus outline"
+      },
+      {
+        "id": "fc7c1d9b132dfe9f5bb746ce6f1f7941c4d6ddcc",
+        "type": "FIX",
+        "text": " sap.ui.unified.Calendar: fix special date and selection styling"
+      },
+      {
+        "id": "5820181bcf5165ee3fb2ee93942f2ffea7771a44",
+        "type": "FIX",
+        "text": " sap.ui.unified.Calendar: improve ACC samples"
+      },
+      {
+        "id": "0b0211f31c171998a46e1b5fd108ccfe3ddb9d1d",
+        "type": "FIX",
+        "text": " sap.tnt.ToolHeader: SearchField focus outline no longer clipped"
+      },
+      {
+        "id": "12c44520fcc5d783d6764b1dda98eeb66dca665f",
+        "type": "FIX",
+        "text": " sap.m.ProgressIndicator: fix vertical centering in sap.m.Bar"
+      }
+    ]
+  }
+}

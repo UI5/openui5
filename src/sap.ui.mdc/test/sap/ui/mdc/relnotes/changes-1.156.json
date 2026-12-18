@@ -1,0 +1,52 @@
+{
+  "1.156.0": {
+    "date": "December 2026",
+    "notes": [
+      {
+        "id": "4f03d2f3acd1bb3d04a956ac8d1311f75d10c043",
+        "type": "FIX",
+        "text": " sap.ui.mdc.p13n.panels.FilterPanel: focus now stays on the field"
+      },
+      {
+        "id": "278a6c98fa1b87af0dc45ff7fb40190646bfb1cd",
+        "type": "FIX",
+        "text": " mdc.FilterBar: SearchField no longer has empty aria-labelledBy"
+      },
+      {
+        "id": "3c265f071353ad0600e4b91078af8c2c3e96ffee",
+        "type": "FIX",
+        "text": " Chart: tooltip of legend visibility toggle button is fixed"
+      },
+      {
+        "id": "9b142b4ef059f986067889c3b3027b24f2420d1c",
+        "type": "FIX",
+        "text": " mdc.Chart: read out title when chart body is focused"
+      },
+      {
+        "id": "579eaea9d4f5b5be2b0be88ae301af830133235c",
+        "type": "FIX",
+        "text": " ValueHelp: wrong header level for table"
+      },
+      {
+        "id": "813b65f50d76173db65b459f318e489c146768f3",
+        "type": "FIX",
+        "text": " Field: Unit/Currency rendered as text - \"number\" announced"
+      },
+      {
+        "id": "2cd1ba8367c4e5386b4e46fd4ea44683382f9c9e",
+        "type": "FIX",
+        "text": " Field: if multiple controls - update synchronously"
+      },
+      {
+        "id": "54754ae9a199268157b2d9bb2387767e8dfad281",
+        "type": "FEATURE",
+        "text": " Field: Make unit/currency always left-aligned"
+      },
+      {
+        "id": "444caa620b5bdba7c7168a32ae094c6990f42b34",
+        "type": "FEATURE",
+        "text": " sap.ui.mdc Chart: support static Common.Timezone"
+      }
+    ]
+  }
+}

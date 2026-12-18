@@ -1,7 +1,57 @@
 {
   "1.156.0": {
-    "date": "November 2026",
+    "date": "December 2026",
     "notes": [
+      {
+        "id": "44dba007c13327586fe452ec7ff485441da4da2a",
+        "type": "FEATURE",
+        "text": " TooltipEnablement is integrated in sap.m.ColorPalette and sap.ui.uinified.ColorPicker"
+      },
+      {
+        "id": "ea5b0f1f73b7f27c30ad002ef26e2286a167f3aa",
+        "type": "FEATURE",
+        "text": " core/Popup: Use native Popover API for z-axis management"
+      },
+      {
+        "id": "509dbcd3f1360845b0aec7cb836fc09885cbdc47",
+        "type": "FIX",
+        "text": " sap.ui.unified.CalendarTimeInterval: interval-aware header texts"
+      },
+      {
+        "id": "754994c17605467f6323f29b6e597c703663da43",
+        "type": "FIX",
+        "text": " sap.m.PlanningCalendarLegend: correct screen reader reading order"
+      },
+      {
+        "id": "099af3e9bb6194402c1cd1ec2ccbd7b1c74bec7f",
+        "type": "FIX",
+        "text": " sap.ui.unified.Calendar: Prevent error when only end date is set"
+      },
+      {
+        "id": "1e77d1803f018d903e1b5fb5733174a0273570eb",
+        "type": "FIX",
+        "text": " sap.ui.unified: year-range picker prev/next header texts"
+      },
+      {
+        "id": "614eb2f005508800f0ea2da8cf76918a20e80cb2",
+        "type": "FIX",
+        "text": " sap.ui.unified: enhanced tooltip for MonthsRow and TimesRow grid cells"
+      },
+      {
+        "id": "df9403643b9df665d797e073b2e7fe5b51ddd43e",
+        "type": "FIX",
+        "text": " sap.ui.unified.FileUploader: display file name set via value/binding"
+      },
+      {
+        "id": "5820181bcf5165ee3fb2ee93942f2ffea7771a44",
+        "type": "FIX",
+        "text": " sap.ui.unified.Calendar: improve ACC samples"
+      },
+      {
+        "id": "0560363ec8d44dedc8c717f44f933c4f7829064a",
+        "type": "FIX",
+        "text": " sap.ui.unified: interval-aware prev/next calendar header texts"
+      },
       {
         "id": "5d575e1fcb64e90dcdee21e8f216f4a3d4b17b5c",
         "type": "FEATURE",
