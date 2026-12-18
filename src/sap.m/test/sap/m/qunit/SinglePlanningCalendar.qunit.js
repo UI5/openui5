@@ -2133,6 +2133,14 @@ sap.ui.define([
 		assert.strictEqual($oColumnHeadersAreaRef.attr("role"), "grid", "Column headers area has correct ARIA role");
 		assert.ok($oColumnHeadersAreaRef.attr("aria-labelledby").indexOf(sColumnHeadersAreaLabelId) > -1,
 				"Column headers area has appropriate hidden label");
+		assert.notOk($oColumnHeadersAreaRef.attr("aria-multiselectable"), "In SingleSelect - DateSelectionMode column header doesn't have aria-multiselectable");
+
+		// Act
+		oSPC.setDateSelectionMode("MultiSelect");
+		await nextUIUpdate();
+
+		// Assert
+		assert.strictEqual($oColumnHeadersAreaRef.attr("aria-multiselectable"), "true", "In MultiSelect - DateSelectionMode column header have aria-multiselectable");
 
 		// Cleanup
 		oSPC.destroy();
