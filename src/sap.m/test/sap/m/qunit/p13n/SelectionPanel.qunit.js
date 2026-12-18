@@ -1122,4 +1122,58 @@ sap.ui.define([
 
 		oPanel2.destroy();
 	});
+
+	QUnit.test("Check checkbox aria-labelledBy points to field label after rendering", async function(assert) {
+		// Arrange: wait for updateFinished which fires the _updateCheckboxLabels hook
+		const oPanel = this.oSelectionPanel;
+		const oUpdateFinished = new Promise((resolve) => {
+			oPanel._oListControl.attachEventOnce("updateFinished", resolve);
+		});
+		oPanel.setP13nData(this.getTestData());
+		await oUpdateFinished;
+
+		// Assert: each rendered item's multiselect checkbox must reference the Label in cell[0]
+		oPanel._oListControl.getItems().forEach(function(oItem, iIndex) {
+			const oCheckBox = oItem.getMultiSelectControl();
+			const oLabel = oItem.getCells()[0].getItems()[0];
+
+			assert.ok(oCheckBox, "Item " + iIndex + " has a multiselect checkbox");
+			assert.ok(oLabel, "Item " + iIndex + " has a label in the first cell");
+			assert.ok(
+				oCheckBox.getAriaLabelledBy().includes(oLabel.getId()),
+				"Item " + iIndex + ": checkbox aria-labelledBy references the field label '" + oLabel.getText() + "'"
+			);
+		});
+	});
+
+	QUnit.test("Check checkbox aria-labelledBy references correct label text after setP13nData update", async function(assert) {
+		// Arrange: initial data
+		const oPanel = this.oSelectionPanel;
+		let oUpdateFinished = new Promise((resolve) => {
+			oPanel._oListControl.attachEventOnce("updateFinished", resolve);
+		});
+		oPanel.setP13nData(this.getTestData());
+		await oUpdateFinished;
+
+		// Act: update with new data, wait for next updateFinished
+		oUpdateFinished = new Promise((resolve) => {
+			oPanel._oListControl.attachEventOnce("updateFinished", resolve);
+		});
+		const aUpdatedData = this.getTestData().map(function(oItem) {
+			return Object.assign({}, oItem, { label: oItem.label + " (updated)" });
+		});
+		oPanel.setP13nData(aUpdatedData);
+		await oUpdateFinished;
+
+		// Assert: association still holds after a data update
+		oPanel._oListControl.getItems().forEach(function(oItem, iIndex) {
+			const oCheckBox = oItem.getMultiSelectControl();
+			const oLabel = oItem.getCells()[0].getItems()[0];
+
+			assert.ok(
+				oCheckBox.getAriaLabelledBy().includes(oLabel.getId()),
+				"Item " + iIndex + ": checkbox aria-labelledBy still references the label after data update"
+			);
+		});
+	});
 });

@@ -117,6 +117,11 @@ sap.ui.define([
 				done();
 			}.bind(this));
 		},
+		async after() {
+			this.oDesignTime.destroy();
+			this.oPseudoPublicParent.destroy();
+			await nextUIUpdate();
+		},
 		afterEach() {
 			ActionExtractor.clearCache();
 			sandbox.restore();
@@ -179,8 +184,10 @@ sap.ui.define([
 				};
 			});
 
-			// Treat every control as available with a stable ID and a change handler
-			sandbox.stub(OverlayRegistry, "getOverlay").returns({});
+			// Preserve real overlay lookups outside the controls evaluated by this test.
+			const oGetOverlayStub = sandbox.stub(OverlayRegistry, "getOverlay").callThrough();
+			oGetOverlayStub.withArgs(this.oParentA).returns({});
+			oGetOverlayStub.withArgs(this.oParentB).returns({});
 			sandbox.stub(Lib, "load").resolves();
 			this.oPlugin = {
 				hasStableId: () => true,
@@ -210,6 +217,7 @@ sap.ui.define([
 		afterEach() {
 			this.oParentA.destroy();
 			this.oParentB.destroy();
+			this.oDTMetadata.destroy();
 			ActionExtractor.clearCache();
 			sandbox.restore();
 		}
