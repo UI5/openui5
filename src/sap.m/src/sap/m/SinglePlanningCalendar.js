@@ -669,6 +669,10 @@ function(
 		this.toggleStyleClass("sapMSinglePCActionsHidden", !oHeader._getActionsToolbar().getVisible());
 
 		this._registerResizeHandler(HEADER_RESIZE_HANDLER_ID, oHeader, this._onHeaderResize.bind(this));
+
+		if (this.getDateSelectionMode() === "SingleSelect") {
+			this._getCurrentGrid().getAggregation("_columnHeaders")?.getDomRef()?.removeAttribute("aria-multiselectable");
+		}
 	};
 
 	SinglePlanningCalendar.prototype.exit = function () {
