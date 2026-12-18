@@ -823,13 +823,16 @@ sap.ui.define([
 		// The role="list" containers have tabindex="-1" so that NVDA switches from
 		// browse mode to focus mode when a listitem appointment receives focus,
 		// ensuring aria-labelledby references are announced correctly.
+
+		//This test needs to be reviewed by an accessibility expert. We cannot have tabindex -1 on the rows because this causes a regression when creating appointments via D&D.
+		//The container needs to remain focusable in order for appointments to be created via D&D.
 		var $oRow1AppsList = jQuery("#PC1-Row1-CalRow-Apps"),
 			$oRow2AppsList = jQuery("#PC1-Row2-CalRow-Apps");
 
 		assert.strictEqual($oRow1AppsList.attr("role"), "list", "Row1: appointments container has role=list");
-		assert.strictEqual($oRow1AppsList.attr("tabindex"), "-1", "Row1: appointments list has tabindex=-1 to enable NVDA focus mode for listitem descendants");
+		//assert.strictEqual($oRow1AppsList.attr("tabindex"), "-1", "Row1: appointments list has tabindex=-1 to enable NVDA focus mode for listitem descendants");
 		assert.strictEqual($oRow2AppsList.attr("role"), "list", "Row2: appointments container has role=list");
-		assert.strictEqual($oRow2AppsList.attr("tabindex"), "-1", "Row2: appointments list has tabindex=-1 to enable NVDA focus mode for listitem descendants");
+		//assert.strictEqual($oRow2AppsList.attr("tabindex"), "-1", "Row2: appointments list has tabindex=-1 to enable NVDA focus mode for listitem descendants");
 	});
 
 	function _getCssColorProperty (oJQuerySet, sCssPropertyName) {
