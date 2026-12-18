@@ -461,6 +461,10 @@ async function main() {
 		const rest = allTestFiles.filter((f) => !f.includes(`/src/${libraryHint}/`));
 		orderedTestFiles = [...preferred, ...rest];
 	}
+	if (isFilePath) {
+		const requestedFile = toForwardSlash(path.resolve(repoRoot, moduleInput.replace(/\.qunit\.html$/, ".qunit.js")));
+		orderedTestFiles = orderedTestFiles.filter((f) => f === requestedFile);
+	}
 
 	// 4-6. For each candidate test file, find matching testsuite and build URL.
 	// Collect ALL matches so the user can choose when ambiguous.
@@ -507,6 +511,13 @@ async function main() {
 		// Search testsuites for this library
 		const testDir = path.join(repoRoot, "src", lib, "test");
 		const testsuiteFiles = findFiles(testDir, /^testsuite.*\.qunit\.js$/, { excludeDemokit: true });
+		// Prefer enclosing suites over unrelated suites with the same test key.
+		testsuiteFiles.sort((a, b) => {
+			const aDir = toForwardSlash(path.dirname(a)) + "/";
+			const bDir = toForwardSlash(path.dirname(b)) + "/";
+			return (candidateFile.startsWith(bDir) ? bDir.length : 0)
+				- (candidateFile.startsWith(aDir) ? aDir.length : 0);
+		});
 
 		let found = false;
 		for (const ck of candidateKeys) {
@@ -629,12 +640,11 @@ async function main() {
 		}
 	}
 
-	// Deduplicate matches — the same lib + key can appear more than once when
-	// multiple .qunit.js files in the same library match the same testsuite key.
+	// Multiple files may resolve to one suite entry; different suites remain distinct.
 	{
 		const seen = new Set();
 		finalMatches = finalMatches.filter(m => {
-			const k = `${m.library}:${m.foundKey}`;
+			const k = `${m.testsuite}:${m.foundKey}`;
 			if (seen.has(k)) return false;
 			seen.add(k);
 			return true;
