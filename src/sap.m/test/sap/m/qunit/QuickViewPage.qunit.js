@@ -213,6 +213,16 @@ sap.ui.define([
 		assert.strictEqual(this.oQuickViewPage.$().length, 1, "should render");
 	});
 
+	QUnit.test("Page header content has sapMQuickViewPageHeader CSS class for separator styling", function (assert) {
+		// Act
+		var oHeader = this.oQuickViewPage._mPageContent.header;
+
+		// Assert
+		assert.ok(oHeader, "Header should be present when title/avatar are set");
+		assert.ok(oHeader.hasStyleClass("sapMQuickViewPageHeader"),
+			"Header layout should have 'sapMQuickViewPageHeader' class for the separator line");
+	});
+
 	QUnit.test("Testing if the QuickView Header is created when it is with no content", function (assert) {
 		mData.title = "";
 		mData.description = "";

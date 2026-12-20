@@ -40,21 +40,21 @@
     "npm": ">= 8"
   },
   "devDependencies": {
-    "@npmcli/arborist": "^9.9.3",
+    "@npmcli/arborist": "^6.2.5",
     "@stylistic/stylelint-plugin": "^5.1.0",
-    "@ui5/builder": "^4.2.0",
-    "@ui5/cli": "^4.0.57",
+    "@ui5/builder": "^2.9.0",
+    "@ui5/cli": "^3.11.14",
     "@ui5/cli-next": "npm:@ui5/cli@next",
-    "@ui5/project": "^4.0.17",
-    "@ui5/server": "^4.0.15",
+    "@ui5/project": "^2.6.0",
+    "@ui5/server": "^4.0.1",
     "async": "^3.2.6",
-    "cheerio": "1.0.0",
+    "cheerio": "^0.22.0",
     "cookie": "^2.0.0",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "grunt": "~1.6.2",
-    "grunt-contrib-clean": "^1.1.0",
-    "grunt-contrib-concat": "^1.0.1",
-    "grunt-contrib-connect": "^1.0.2",
+    "grunt-contrib-clean": "^0.7.0",
+    "grunt-contrib-concat": "^0.1.1",
+    "grunt-contrib-connect": "^5.0.1",
     "grunt-contrib-copy": "^1.0.0",
     "grunt-contrib-uglify": "^5.2.2",
     "grunt-git": "^1.1.1",
@@ -87,5 +87,8 @@
   },
   "workspaces": [
     "src/*"
-  ]
+  ],
+  "dependencies": {
+    "ui5-tooling-modules": "0.8.0"
+  }
 }
