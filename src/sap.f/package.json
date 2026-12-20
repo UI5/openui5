@@ -14,6 +14,7 @@
     "url": "https://github.com/UI5/openui5.git"
   },
   "dependencies": {
+    "@npmcli/arborist": "6.2.5",
     "@openui5/sap.m": "1.156.0-SNAPSHOT",
     "@openui5/sap.ui.core": "1.156.0-SNAPSHOT",
     "@openui5/sap.ui.layout": "1.156.0-SNAPSHOT"
@@ -25,7 +26,7 @@
     "@ui5/webcomponents-icons-business-suite": "2.27.2",
     "@ui5/webcomponents-icons-tnt": "2.27.2",
     "fs-extra": "11.4.0",
-    "ui5-tooling-modules": "3.42.0"
+    "ui5-tooling-modules": "^0.8.0"
   },
   "scripts": {
     "build-webcomponents": "ui5 build --dest ./src/sap/f --output-style flat --config ui5-build.yaml --exclude-task \\* --include-task ui5-tooling-modules-task",

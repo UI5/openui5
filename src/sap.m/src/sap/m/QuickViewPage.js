@@ -498,6 +498,7 @@ sap.ui.define([
 		}
 
 		if (oHLayout.getContent().length) {
+			oHLayout.addStyleClass("sapMQuickViewPageHeader");
 			return oHLayout;
 		}
 
