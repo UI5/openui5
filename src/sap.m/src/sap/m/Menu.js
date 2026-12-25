@@ -301,7 +301,7 @@ sap.ui.define([
 		/**
 		 * Closes the <code>Menu</code> if the <code>beforeClose</code> event isn`t prevented.
 		 *
-		 * @param {sap.ui.base.Event} oEvent closePopover event
+		 * @param {sap.ui.base.Event} [oEvent] closePopover event
 		 * @returns {this} <code>this</code> to allow method chaining
 		 * @public
 		 */
