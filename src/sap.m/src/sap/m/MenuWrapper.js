@@ -449,6 +449,10 @@ sap.ui.define([
 
 		if (oItem._hasSubmenu()) { // item has submenu
 			this._handleSubmenusAppearance(oItem, !bWithClick/*, !bSkipDelay*/);
+			if (oItem.isInteractive && oItem.isInteractive()) {
+				// "itemSelected" is only for items without a submenu, "press" is for every item
+				oItem.firePress({item: oItem});
+			}
 		} else if (oItem.isInteractive && oItem.isInteractive()) { // item is allowed to be pressed
 
 			if (oItem._getItemSelectionMode && oItem._getItemSelectionMode() !== ItemSelectionMode.None) {
