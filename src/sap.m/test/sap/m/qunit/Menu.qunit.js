@@ -402,6 +402,46 @@ sap.ui.define([
 		assert.strictEqual(this.sut.getItems().length, 4, "MenuItem's press event is now handled");
 	});
 
+	QUnit.test("MenuItem press event is fired for an item with a submenu", async function (assert) {
+		// Prepare
+		const oItem = this.sut.getItems()[0],
+			oPressSpy = this.spy(),
+			oItemSelectedSpy = this.spy();
+
+		oItem.attachPress(oPressSpy);
+		this.sut.attachItemSelected(oItemSelectedSpy);
+		this.sut.openBy();
+		await nextUIUpdate(this.clock);
+
+		// Act
+		oItem.$().trigger("mouseover");
+
+		// Assert
+		assert.ok(oItem._getPopover().isOpen(), "Hovering the item opens its submenu");
+		assert.ok(oPressSpy.notCalled, "Hovering the item doesn't fire press");
+
+		// Act
+		oItem.$().trigger("click");
+
+		// Assert
+		assert.strictEqual(oPressSpy.callCount, 1, "Clicking the item fires press once");
+		assert.ok(oItem._getPopover().isOpen(), "The submenu stays open");
+
+		// Act
+		oItem.$().trigger({ type: "keydown", keyCode: KeyCodes.ARROW_RIGHT });
+
+		// Assert
+		assert.strictEqual(oPressSpy.callCount, 1, "Opening the submenu with the arrow key doesn't fire press");
+
+		// Act
+		oItem.$().trigger({ type: "keydown", keyCode: KeyCodes.ENTER });
+		oItem.$().trigger({ type: "keyup", keyCode: KeyCodes.ENTER });
+
+		// Assert
+		assert.strictEqual(oPressSpy.callCount, 2, "Pressing Enter on the item fires press");
+		assert.ok(oItemSelectedSpy.notCalled, "itemSelected of the menu isn't fired for an item with a submenu");
+	});
+
 	QUnit.test("Clone operation", function(assert) {
 		// Prepare
 		var oMenu = this.sut,
